@@ -97,7 +97,7 @@ function pattern(id,colors){const k=id+colors.join();if(patterns[k])return patte
 function themeStage(g){const st=$('dew-stage');['--g0','--g1','--g2','--g3','--g4'].forEach((k,i)=>st.style.setProperty(k,g.theme[i]));st.dataset.game=g.id;st.style.setProperty('--stage-pattern',pattern(g.id,['#261f33',g.theme[0],'#3a3047']));}
 async function activate(id,{fromSession=false,quick=false,historyEntry=true,transition=true}={}){
  const g=findGame(id);if(!g)return;
- if(session&&!fromSession&&session.info().game!==id){switchOptions={quick,historyEntry};if(!session.requestSwitch(id)){switchOptions=null;status(text('The room host chooses the next game.','Sonraki oyunu oda sahibi seçer.'));return;}return;}
+ if(session&&!fromSession&&session.info().game!==id){switchOptions={quick,historyEntry};if(!session.requestSwitch(id)){switchOptions=null;const i=session.info();if(view==='world'){world?.resume?.();world?.returnFrom?.(id);}if(i.role==='guest'){session.send({kind:'want',game:id});status(text(`asked the host to start ${g.name}`,`oda sahibine ${g.name} açmasını sordun`));}else status(text('The room host chooses the next game.','Sonraki oyunu oda sahibi seçer.'));return;}return;}
  const token=++generation;
  // Load first while the (zoomed) world is still on screen, so entering never cuts to an empty frame.
  const fromWorld=view==='world';let preload=null;if(fromWorld)document.body.classList.add('entering');
@@ -126,10 +126,15 @@ let presenceOff=null,chatWatch=null;
 function presence(){
  presenceOff?.();presenceOff=null;world?.setPeers?.([]);
  if(!session||!sharedArcade())return;
- presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'}]);});
+ presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='want'&&session.info().role==='host'&&player===1&&findGame(payload.game)){askHost(payload.game);return;}if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'}]);});
  {const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});session.send({kind:'pos-ask'});}
  if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const who=li.querySelector('b')?.textContent||'',what=li.querySelector('span')?.textContent||'';if(!what)continue;const mine=who===String(i.names?.[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
 }
+function askHost(id){const g=findGame(id),i=session.info(),who=String(i.names?.[1]||text('your friend','arkadaşın')).slice(0,12);sfx.chime();
+ const {d,panel}=dialogShell('want-dialog',text(`${who} wants to play ${g.name}`,`${who} ${g.name} oynamak istiyor`));
+ const go=document.createElement('button');go.className='px-btn primary';go.textContent=text("let's go","gidelim");go.onclick=()=>{d.close();activate(id);};
+ const no=document.createElement('button');no.className='px-btn ghost';no.textContent=text('not now','şimdi değil');no.onclick=()=>d.close();
+ const actions=document.createElement('div');actions.className='px-actions';actions.append(go,no);panel.append(actions);d.showModal();go.focus();}
 // Clicking a machine in the room: the world walks there and plays its own transition.
 async function enterFromWorld(id){if(world?.enter&&!reduced())await world.enter(id);activate(id);}
 
