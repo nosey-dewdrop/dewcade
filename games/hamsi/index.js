@@ -2,7 +2,8 @@
 // screen is the sea and the camera sinks with the score. Seven questions, any answer from the list,
 // rarer answers dive deeper. The server owns the run (a signed token) and the 25 second clock
 // (api/hamsi/[action].js); this adapter draws, asks, suggests and corrects.
-// Solo only for now: in a room everyone dives on their own.
+// In a room the two players dive the same seven questions together; each keeps an own signed run
+// and only progress travels (round, score, depth, last tier, and answers both have already given).
 import { crisp, reducedMotion } from '../common/pixel.js';
 import { sfx } from '../common/sfx.js';
 import { overlay, best, theme, h } from '../common/screens.js';
@@ -32,7 +33,14 @@ const STR = {
     net: 'bağlantı koptu. tekrar dene.', lost: 'bu dalış artık açılamıyor. yenisini başlat.', retry: 'tekrar dene', home: 'başa dön', oops: 'olmadı',
     pips: (d, n) => `${n} sorudan ${d} tanesi bitti`, timerLabel: s => `${s} saniye`, log: 'bu dalıştaki cevapların',
     notes: ["karadeniz'in 150 metreden derini oksijensizdir, orada balık yaşamaz.", 'hamsi sürüyle yüzer. bu oyunda sürüden ayrılan kazanır.', 'en derin tüplü dalış 332 metre. sen yazarak daha derine iniyorsun.', 'dipteki sandık yalnız tam puanla açılır.', 'ahtapotu rahatsız etme, mürekkep atar.', 'martı simit sever. sende simit yok.'],
-    aria: 'hamsi: günlük dalış'
+    aria: 'hamsi: günlük dalış',
+    togetherTag: 'birlikte dalış: aynı 7 soru, herkes kendi cevabını verir.', host: 'oda sahibi', friend: 'arkadaşın',
+    waitingFor: n => `${n} bekleniyor. hazır olunca söyle.`, isReady: n => `${n} hazır.`, notReady: n => `${n} henüz hazır değil, yine de başlatabilirsin.`,
+    youReady: n => `hazırsın. ${n} başlatınca dalıyoruz.`, asked: n => `istek gitti, ${n} başlatıyor.`, ready: 'hazırım', start: 'başla',
+    stillDiving: n => `${n} hâlâ dalıyor`, friendAt: (n, r, m) => `${n}: soru ${r} / 7, ${m} m`, friendDone: (n, p) => `${n} bitirdi: ${p} puan`, left: n => `${n} odadan ayrıldı`,
+    you: 'sen', deeper: n => `${n} daha derine indi!`, youDeeper: 'sen daha derine indin!', tie: 'aynı derinlik!', vs: (a, sa, b, sb) => `${a} ${sa} puan, ${b} ${sb} puan.`,
+    again: 'bir dalış daha', watching: 'izliyorsun', diving: (a, b) => `${a} ve ${b} dalıyor`, watchLobby: (a, b) => `${a} ve ${b} birazdan dalacak.`,
+    pairQ: r => `${r}. soru`, dailyReplay: 'günün sorularını bugün zaten çözdün: bu dalış alıştırma sayılır.', waitAgain: n => `${n} yeni dalışı başlatıyor.`
   },
   en: {
     title: 'hamsi', tagline: 'seven questions a day. the answer everyone thinks of barely moves the little anchovy; a rare one sends it deep.',
@@ -51,7 +59,14 @@ const STR = {
     net: 'the connection dropped. try again.', lost: 'this dive can no longer be opened. start a new one.', retry: 'try again', home: 'back', oops: 'oops',
     pips: (d, n) => `${d} of ${n} questions done`, timerLabel: s => `${s} seconds`, log: 'your answers this dive',
     notes: ['below 150 metres the black sea has no oxygen. no fish live there.', 'anchovies swim in schools. here, leaving the school wins.', 'the deepest scuba dive is 332 metres. you go deeper by typing.', 'the chest on the floor opens only for a perfect dive.', "don't poke the octopus. it squirts ink.", 'the gull loves simit. you have no simit.'],
-    aria: 'hamsi: a daily dive'
+    aria: 'hamsi: a daily dive',
+    togetherTag: 'a dive together: the same 7 questions, each of you answers on your own.', host: 'the host', friend: 'your friend',
+    waitingFor: n => `waiting for ${n}. say when you are ready.`, isReady: n => `${n} is ready.`, notReady: n => `${n} is not ready yet; you can still start.`,
+    youReady: n => `you are ready. we dive when ${n} starts.`, asked: n => `asked ${n} to start.`, ready: 'ready', start: 'start',
+    stillDiving: n => `${n} is still diving`, friendAt: (n, r, m) => `${n}: question ${r} / 7, ${m} m`, friendDone: (n, p) => `${n} finished: ${p} points`, left: n => `${n} left the room`,
+    you: 'you', deeper: n => `${n} went deeper!`, youDeeper: 'you went deeper!', tie: 'the same depth!', vs: (a, sa, b, sb) => `${a} ${sa} points, ${b} ${sb} points.`,
+    again: 'dive again', watching: 'watching', diving: (a, b) => `${a} and ${b} are diving`, watchLobby: (a, b) => `${a} and ${b} will dive soon.`,
+    pairQ: r => `question ${r}`, dailyReplay: "you already dove today's set: this one counts as practice.", waitAgain: n => `${n} is starting a new dive.`
   }
 };
 
@@ -128,14 +143,32 @@ const CSS = `
 .hamsi-answers .a.miss{color:var(--mt3)}
 .hamsi-answers .more{grid-column:2 / 4;font-size:16px;color:var(--cr2);opacity:.85;margin-top:var(--u)}
 .hamsi-answers .more em{font-style:normal;color:var(--g4)}
+.hamsi-duo{position:absolute;z-index:3;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.5);max-width:calc(100% - 24px);pointer-events:none;text-align:center}
+.hamsi-duo[hidden]{display:none}
+.hamsi-duo>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(var(--u)*2);font-size:19px;line-height:1.15;color:var(--cr1);background:rgba(15,20,48,.78);padding:calc(var(--u)*1) calc(var(--u)*4) calc(var(--u)*1.5);clip-path:var(--step)}
+.hamsi-duo>div:empty{display:none}
+.hamsi-duo em{font-style:normal;color:var(--g4)}
+.hamsi-duo .row{display:inline-flex;align-items:center;gap:calc(var(--u)*1.5);max-width:100%}
+.hamsi-duo .row b{min-width:0;max-width:min(52vw,320px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hamsi-duo>div:first-child{column-gap:calc(var(--u)*6)}
+.hamsi.watching .hamsi-depth,.hamsi.watching .hamsi-pips{visibility:hidden}
+.hamsi.port .hamsi-duo>div:last-child{flex-direction:column;gap:var(--u)}
+.hamsi-duo b{font-weight:400;color:var(--cr0)}
+.hamsi-duo .wait{animation:hamsi-breathe 2.4s steps(4) infinite}
+@keyframes hamsi-breathe{50%{opacity:.55}}
+.hamsi-card.watch .hamsi-field,.hamsi-card.watch .hamsi-keys,.hamsi-card.watch .hamsi-timer,.hamsi-card.watch .hamsi-sec{display:none}
+.hamsi-lobby .hamsi-status{font-size:20px;opacity:1;color:var(--g4)}
+.hamsi-answers .duo{grid-column:2 / 4;display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(var(--u)*2);font-size:19px;color:var(--cr1);margin-top:var(--u)}
+.hamsi-answers .duo em{font-style:normal;color:var(--g4)}
 @media (max-width:640px){
+  .hamsi-duo>div{font-size:17px}
   .hamsi-input{font-size:24px}
   .hamsi-strip .px-btn{font-size:20px;padding-left:calc(var(--u)*4);padding-right:calc(var(--u)*4)}
   .hamsi-mode{display:none}
   .hamsi-answers .a{font-size:20px}
   .hamsi-say b,.hamsi-say .metres{font-size:24px}
 }
-@media (prefers-reduced-motion:reduce){.hamsi-pips i.now,.hamsi-strip.nope,.hamsi-letter,.hamsi-fix{animation:none}}
+@media (prefers-reduced-motion:reduce){.hamsi-pips i.now,.hamsi-strip.nope,.hamsi-letter,.hamsi-fix,.hamsi-duo .wait{animation:none}}
 `;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -182,7 +215,9 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const card = h('div', { class: 'hamsi-card away', role: 'group', 'aria-labelledby': 'hamsi-question' }, h('div', { class: 'hamsi-top' }, qn, timerCv, sec), q, h('div', { class: 'hamsi-field' }, strip), keys, say);
   const letter = h('div', { class: 'hamsi-letter', hidden: true, role: 'note' });
   const timerSr = h('span', { class: 'hamsi-sr', role: 'timer', 'aria-live': 'off' });
-  const root = h('div', { class: 'hamsi' }, h('style', {}, CSS), cv, hud, card, letter, timerSr);
+  const duoLine = h('div', { 'aria-live': 'polite' }), duoPair = h('div', {});
+  const duo = h('div', { class: 'hamsi-duo', hidden: true }, duoLine, duoPair);
+  const root = h('div', { class: 'hamsi' }, h('style', {}, CSS), cv, hud, duo, card, letter, timerSr);
   theme(root, th || ['#1a2550', '#2a3f7a', '#4767ad', '#7a9ddb', '#bcd5f5']);
   container.replaceChildren(root);
   const ctx = crisp(cv.getContext('2d')), tctx = crisp(timerCv.getContext('2d'));
@@ -220,6 +255,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const ts = Math.max(1, Math.floor(Math.min(cw * 0.5, 380) * dpr / timerCv.width)) / dpr;
     Object.assign(timerCv.style, { width: timerCv.width * ts + 'px', height: timerCv.height * ts + 'px' });
     L = { s, ox, oy, W, H, hudBottom, port };
+    duo.style.top = Math.round(hudBottom - 2) + 'px';
     const top = placeCard();
     // the sea keeps the card's lane free: fish beside it on wide screens, under it on tall ones
     const toA = v => v / s;
@@ -255,13 +291,14 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   window.visualViewport?.addEventListener('scroll', () => placeCard(), opt);
 
   // *-*-*-*-*-*-*-*-*-*-*-* state *-*-*-*-*-*-*-*-*-*-*-*
+  let runTogether = false, runCounts = true, runId = 0;
   let game = null, phase = 'title', offset = 0, busy = false, expiredSent = false, retryAt = 0, dead = false, paused = false;
   let suggested = null, revealTimer = 0, resultTimer = 0, lastSec = -1, lastBest = null, noteIndex = Math.floor(Math.random() * T.notes.length), timerLeft = 25;
   const reported = new Set();
 
   function loadDaily() { try { const v = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null'); return v && v.day === today() && validGame(v.game) ? v : null; } catch { return null; } }
   function saveDaily(extra = {}) {
-    if (game?.mode !== 'daily') { return; }
+    if (game?.mode !== 'daily' || (runTogether && !runCounts)) { return; }
     try { const prev = loadDaily(); localStorage.setItem(DAILY_KEY, JSON.stringify({ day: game.day, game, reported: !!prev?.reported && prev.game.id === game.id, best: prev?.best || null, ...extra })); } catch {}
   }
   async function api(action, body, signal) {
@@ -360,6 +397,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   // *-*-*-*-*-*-*-*-*-*-*-* the dive *-*-*-*-*-*-*-*-*-*-*-*
   async function start(mode) {
     if (busy || dead) { return; }
+    runTogether = false; runCounts = true; scene.setMates([]); scene.setWatching(false); duo.hidden = true; card.classList.remove('watch');
     ov.hide(); clearTimeout(revealTimer); clearTimeout(resultTimer); lastBest = null;
     if (mode === 'daily') {
       const saved = loadDaily();
@@ -435,6 +473,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     phase = 'reveal'; setControls(false);
     const tierName = res.tier >= 0 ? T.tiers[res.tier] : null;
     scene.answer(res, game.score, { tier: tierName, pass: T.passed, timeout: T.timeout });
+    shareProgress();
     if (res.tier >= 0) {
       const chip = h('span', { class: 'hamsi-chip' }, `${tierName} +${res.score}`); chip.style.setProperty('--tc', A.TIER_HEX[res.tier]);
       setSay('', [h('b', { lang: 'tr' }, dash(res.answer)), chip, h('span', { class: 'metres' }, `+${metresFor(res.score)} m`)]);
@@ -453,19 +492,22 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (perfect) { scene.perfect(); sfx.win(); }
     report();
     clearTimeout(resultTimer);
-    resultTimer = setTimeout(() => { if (!dead && phase === 'over') { showCard(false); showResult(); } }, perfect ? 3200 : 1600);
+    shareProgress();
+    resultTimer = setTimeout(() => { if (!dead && phase === 'over') { showCard(false); if (runTogether) { endTogether(); } else { showResult(); } } }, perfect ? 3200 : 1600);
   }
   function report() {
     if (!game || reported.has(game.id)) { return; }
     reported.add(game.id);
-    if (game.mode === 'daily') {
+    const mode = runTogether && game.mode === 'daily' && !runCounts ? 'practice' : game.mode;
+    if (mode === 'daily') {
       const saved = loadDaily();
       if (saved?.reported) { lastBest = saved.best || null; return; }
       lastBest = best('hamsi', 'daily', game.score);
       saveDaily({ reported: true, best: lastBest });
     } else { lastBest = best('hamsi', 'practice', game.score); }
     const found = game.results.filter(r => r.tier >= 0).length;
-    try { onResult({ game: 'hamsi', mode: game.mode, difficulty: 'tr', score: game.score, result: [game.score, found], players: ['you'] }); } catch (e) { console.error(e); }
+    const players = runTogether ? [room.names[room.me], room.names[friendIx()]] : ['you'];
+    try { onResult({ game: 'hamsi', mode, difficulty: 'tr', score: game.score, result: [game.score, found], players }); } catch (e) { console.error(e); }
   }
   function fail(e, retry) {
     if (dead) { return; }
@@ -477,6 +519,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
 
   // *-*-*-*-*-*-*-*-*-*-*-* cards *-*-*-*-*-*-*-*-*-*-*-*
   function showTitle() {
+    if (together()) { showLobby(); return; }
     clearTimeout(revealTimer); clearTimeout(resultTimer);
     phase = 'title'; setControls(false); showCard(false);
     qn.textContent = T.qn(1); setQuestion(T.ready); setSay('');
@@ -516,6 +559,235 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       list.style.maxHeight = Math.max(220, root.clientHeight - 96) + 'px';
     } else { panel.querySelector('.px-actions')?.after(list); }
   }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* together *-*-*-*-*-*-*-*-*-*-*-*
+  // The host is the hub: it owns the room state (mode, seed, run, phase, ready) and relays the guest's
+  // progress so spectators see both divers. Each player answers through an own signed run; only
+  // progress travels, and an answer's text only once both players are past that question.
+  const blank = () => ({ round: 0, score: 0, depth: 0, tier: null, answers: [], done: false });
+  const room = { role: null, me: 0, names: [T.host, T.friend], run: 0, mode: 'daily', pick: 'daily', seed: null, phase: 'lobby', ready: [true, false], p: [blank(), blank()], asked: false };
+  const roomInfo = () => { try { return session?.info?.() || null; } catch { return null; } };
+  const together = () => { const i = roomInfo(); return !!(i && i.connected && (i.role === 'host' || i.role === 'guest' || i.role === 'watch')); };
+  const cleanName = n => typeof n === 'string' ? n.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12) : '';
+  function syncRoomInfo() { const i = roomInfo() || {}; room.role = i.role || null; room.me = i.role === 'guest' ? 1 : i.role === 'host' ? 0 : -1; room.names = [cleanName(i.names?.[0]) || T.host, cleanName(i.names?.[1]) || T.friend]; }
+  const friendIx = () => room.me === 1 ? 0 : 1;
+  const send = payload => { try { return !!session?.send?.(payload); } catch { return false; } };
+  const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+  const POINTS = [0, 10, 30, 60, 85, 100];
+  function cleanProgress(p) {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { return null; }
+    if (!int(p.run, 1, 1e6) || !int(p.player, 0, 1) || !int(p.round, 0, 7) || !int(p.score, 0, MAX) || !int(p.depth, 0, FLOOR_M) || !(p.tier === null || int(p.tier, -1, 4)) || typeof p.done !== 'boolean') { return null; }
+    if (!Array.isArray(p.answers) || p.answers.length > p.round || (p.done && p.round !== 7)) { return null; }
+    const answers = [];
+    for (const x of p.answers) {
+      if (!x || typeof x !== 'object' || !(x.a === null || (typeof x.a === 'string' && x.a.length <= 100)) || !int(x.tier, -1, 4) || !POINTS.includes(x.score) || (x.tier < 0) !== (x.score === 0)) { return null; }
+      answers.push({ a: x.a === null ? null : dash(x.a), tier: x.tier, score: x.score });
+    }
+    if (answers.reduce((sum, x) => sum + x.score, 0) > p.score || p.depth !== metresFor(p.score)) { return null; }
+    return { round: p.round, score: p.score, depth: p.depth, tier: p.tier, answers, done: p.done };
+  }
+  function cleanRoom(r) {
+    const modes = ['daily', 'practice'];
+    if (!r || typeof r !== 'object' || !int(r.run, 0, 1e6) || !modes.includes(r.mode) || !modes.includes(r.pick) || !['lobby', 'dive', 'over'].includes(r.phase)) { return null; }
+    if (!(r.seed === null || (typeof r.seed === 'string' && /^[a-z0-9]{8,32}$/.test(r.seed))) || !Array.isArray(r.ready) || r.ready.length !== 2 || !r.ready.every(b => typeof b === 'boolean')) { return null; }
+    return { run: r.run, mode: r.mode, pick: r.pick, seed: r.seed, phase: r.phase, ready: r.ready.slice() };
+  }
+  const roomMessage = () => ({ kind: 'hamsi-room', run: room.run, mode: room.mode, pick: room.pick, seed: room.seed, phase: room.phase, ready: room.ready.slice() });
+  const progressMessage = ix => ({ kind: 'hamsi-progress', run: room.run, player: ix, ...room.p[ix] });
+  function broadcastRoom() { if (room.role === 'host') { send(roomMessage()); } }
+  function myProgress() {
+    const res = game?.results || [], friend = room.p[friendIx()], both = Math.min(res.length, friend.round);
+    return { round: res.length, score: game?.score || 0, depth: metresFor(game?.score || 0), tier: res.length ? res[res.length - 1].tier : null,
+      answers: res.slice(0, both).map(r => ({ a: r.answer ? String(r.answer).slice(0, 100) : null, tier: r.tier, score: r.score })), done: !!game && !game.question };
+  }
+  function shareProgress() {
+    if (!runTogether || room.me < 0 || !game || room.run !== runId) { return; }
+    room.p[room.me] = myProgress();
+    send(progressMessage(room.me));
+    afterProgress();
+  }
+  function afterProgress() {
+    // the friend moved on: answers both have given can now be shown
+    if (runTogether && game && room.me >= 0 && Math.min(game.results.length, room.p[friendIx()].round) > room.p[room.me].answers.length) { shareProgress(); return; }
+    if (room.role === 'host' && room.phase === 'dive' && room.p[0].done && room.p[1].done) { room.phase = 'over'; broadcastRoom(); }
+    updateMates(); updateDuo();
+    if (phase === 'over' && runTogether) { endTogether(); }
+    if (phase === 'watch') { watchEnd(); }
+  }
+  function updateMates() {
+    if (phase === 'watch' || (room.role === 'watch' && room.phase !== 'lobby')) {
+      scene.setMates([0, 1].map(i => ({ key: 'p' + i, name: room.names[i], frac: room.p[i].score / MAX, suit: i ? 'teal' : 'plum', gone: !together() })));
+    } else if (runTogether) {
+      const f = friendIx(); scene.setMates([{ key: 'p' + f, name: room.names[f], frac: room.p[f].score / MAX, suit: 'teal', gone: !together() }]);
+    } else { scene.setMates([]); }
+  }
+  const tierChip = (tier, score) => { const c = h('span', { class: 'hamsi-chip' }, tier >= 0 ? `${T.tiers[tier]} +${score}` : '0'); c.style.setProperty('--tc', tier >= 0 ? A.TIER_HEX[tier] : '#a3a0b2'); return c; };
+  const answerText = x => x.a ? x.a : x.tier < 0 ? T.passed : '?';
+  function updateDuo() {
+    const watching = phase === 'watch';
+    duo.hidden = !(runTogether || watching);
+    if (duo.hidden) { return; }
+    const f = friendIx(), fp = room.p[f], mine = room.p[room.me] || blank(), name = room.names[f];
+    // the line: where the friend is, or a gentle wait
+    let line = '', waiting = false;
+    if (watching) { duoLine.replaceChildren(...[0, 1].map(i => h('span', {}, room.p[i].done ? T.friendDone(room.names[i], room.p[i].score) : T.friendAt(room.names[i], Math.min(7, room.p[i].round + 1), room.p[i].depth)))); line = null; }
+    else if (!together()) { line = T.left(name); }
+    else if (fp.done) { line = T.friendDone(name, fp.score); }
+    else if (mine.round > fp.round || mine.done) { line = T.stillDiving(name); waiting = true; }
+    else { line = T.friendAt(name, Math.min(7, fp.round + 1), fp.depth); }
+    if (line !== null) { duoLine.textContent = line; }
+    duoLine.classList.toggle('wait', waiting);
+    // the newest question both have answered, side by side for a few seconds
+    const a = watching ? room.p[0] : mine, b = watching ? room.p[1] : fp, r = Math.min(a.answers.length, b.answers.length) - 1;
+    if (r < 0 || r === pairShown) { return; }
+    pairShown = r; clearTimeout(pairTimer);
+    const who = watching ? [room.names[0], room.names[1]] : [T.you, name];
+    const row = (label, x) => h('span', { class: 'row' }, h('span', {}, label + ':'), h('b', { lang: 'tr' }, answerText(x)), tierChip(x.tier, x.score));
+    duoPair.replaceChildren(h('em', {}, T.pairQ(r + 1)), row(who[0], a.answers[r]), row(who[1], b.answers[r]));
+    pairTimer = setTimeout(() => { if (!dead) { duoPair.replaceChildren(); } }, 7000);
+  }
+  let pairShown = -1, pairTimer = 0;
+
+  // the start card in a room: the host picks and starts, the guest says ready or asks to start
+  function showLobby() {
+    syncRoomInfo();
+    clearTimeout(revealTimer); clearTimeout(resultTimer);
+    phase = 'title'; runTogether = false; setControls(false); showCard(false); duo.hidden = true;
+    scene.setWatching(room.role === 'watch'); updateMates();
+    renderLobby();
+  }
+  function renderLobby() {
+    if (phase !== 'title' || !together()) { return; }
+    const hostName = room.names[0], guestName = room.names[1], isHost = room.role === 'host', isGuest = room.role === 'guest';
+    const modes = [['daily', T.daily, T.dailyDesc, '★'], ['practice', T.practice, T.practiceDesc, '~']];
+    const list = h('div', { class: 'px-modes', role: 'radiogroup', 'aria-label': 'mode' }, ...modes.map(([id, label, desc, icon]) => h('button', {
+      class: 'px-btn px-mode' + (room.pick === id ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(room.pick === id), 'data-mode': id, disabled: !isHost,
+      onclick: () => { if (!isHost) { return; } room.pick = id; sfx.tick(); broadcastRoom(); renderLobby(); }
+    }, h('span', { 'aria-hidden': 'true' }, icon), h('span', {}, label, h('small', {}, desc)))));
+    const status = isHost ? (room.ready[1] ? T.isReady(guestName) : T.notReady(guestName)) : isGuest ? (room.asked ? T.asked(hostName) : room.ready[1] ? T.youReady(hostName) : T.waitingFor(hostName)) : T.watchLobby(hostName, guestName);
+    const notes = [lang === 'tr' ? '' : T.turkish, room.pick === 'daily' && room.me >= 0 && loadDaily() ? T.dailyReplay : ''].filter(Boolean).join(' ');
+    const button = (label, cls, fn, id) => h('button', { class: 'px-btn ' + cls, type: 'button', id, onclick: () => { sfx.click(); fn(); } }, label);
+    const actions = [];
+    if (isHost) { actions.push(button(T.start, 'primary', () => hostStart(room.pick), 'hamsi-room-start')); }
+    if (isGuest) {
+      const readyBtn = button(T.ready, room.ready[1] ? 'primary' : '', () => { room.ready[1] = !room.ready[1]; send({ kind: 'hamsi-ask', what: 'ready', ready: room.ready[1] }); renderLobby(); }, 'hamsi-room-ready');
+      readyBtn.setAttribute('aria-pressed', String(room.ready[1]));
+      actions.push(readyBtn, button(T.start, room.ready[1] ? 'primary' : '', () => { room.asked = true; send({ kind: 'hamsi-ask', what: 'start' }); renderLobby(); }, 'hamsi-room-start'));
+    }
+    const panel = h('div', { class: 'px-panel dark hamsi-lobby' }, h('div', { class: 'px-art' }, domCanvas(A.titleArt('happy'), 'hamsi-title-art')), h('h2', {}, T.title), h('p', {}, T.togetherTag), list,
+      h('p', { class: 'px-keys hamsi-status', 'aria-live': 'polite' }, status), notes ? h('p', { class: 'px-keys' }, notes) : null, actions.length ? h('div', { class: 'px-actions' }, ...actions) : null, h('p', { class: 'px-keys' }, T.rules));
+    const focused = document.activeElement?.id;
+    ov.el.replaceChildren(panel); ov.el.hidden = false;
+    requestAnimationFrame(() => (panel.querySelector('#' + (focused || 'hamsi-room-start')) || panel.querySelector('button:not([disabled])'))?.focus?.({ preventScroll: true }));
+  }
+  function hostStart(mode) {
+    if (room.role !== 'host' || busy) { return; }
+    room.run += 1; room.mode = mode; room.pick = mode; room.seed = mode === 'practice' ? Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join('') + 'x0' : null;
+    room.phase = 'dive'; room.p = [blank(), blank()]; room.ready = [true, false];
+    broadcastRoom(); beginTogether();
+  }
+  async function beginTogether() {
+    if (dead) { return; }
+    if (busy) { setTimeout(beginTogether, 300); return; }
+    syncRoomInfo();
+    if (room.role === 'watch') { beginWatch(); return; }
+    runId = room.run; runTogether = true; runCounts = room.mode === 'daily' && !loadDaily(); room.asked = false; card.classList.remove('watch'); root.classList.remove('watching'); pairShown = -1; duoPair.replaceChildren();
+    ov.hide(); clearTimeout(revealTimer); clearTimeout(resultTimer); lastBest = null; scene.setWatching(false);
+    phase = 'load'; setControls(false); showCard(true); setQuestion(T.loading); qn.textContent = T.qn(1); setSay(''); updateDuo();
+    busy = true;
+    try { game = null; setGame(await api('start', room.seed ? { mode: room.mode, seed: room.seed } : { mode: room.mode })); }
+    catch (e) { busy = false; return fail(e, beginTogether); }
+    busy = false;
+    if (runId !== room.run) { return; }
+    scene.reset(); scene.enter(); scene.setBest(best('hamsi', room.mode)); syncHud(); shareProgress();
+    next();
+  }
+  function endTogether() {
+    if (phase !== 'over' || !runTogether) { return; }
+    const f = friendIx(), fp = room.p[f];
+    if (!fp.done && together()) {
+      ov.message(T.stillDiving(room.names[f]), `${T.you}: ${game.score} ${T.points}. ${T.friendAt(room.names[f], Math.min(7, fp.round + 1), fp.depth)}`, [], domCanvas(A.profileArt(game.results, { perfect: game.score >= MAX }), 'hamsi-profile'));
+      return;
+    }
+    if (ov.el.querySelector('.hamsi-duo-end')) { return; }
+    const mine = game.score, theirs = fp.score, name = room.names[f];
+    const again = () => { if (room.role === 'host') { hostStart('practice'); } else { send({ kind: 'hamsi-ask', what: 'again' }); ov.message(T.again, T.waitAgain(room.names[0]), []); } };
+    ov.result({
+      art: domCanvas(A.profileArt(game.results, { perfect: mine >= MAX }), 'hamsi-profile'), title: !together() && !fp.done ? T.left(name) : mine > theirs ? T.youDeeper : mine < theirs ? T.deeper(name) : T.tie,
+      score: mine, label: T.vs(T.you, mine, name, theirs), best: null, isBest: false, lines: [], onAgain: together() ? again : null, againLabel: T.again, onQuit: onQuit ? () => onQuit() : null
+    });
+    const panel = ov.el.querySelector('.px-panel'); if (!panel) { return; }
+    panel.classList.add('hamsi-wide', 'hamsi-duo-end');
+    const list = h('ol', { class: 'hamsi-answers', 'aria-label': T.log }, ...game.results.map((r, i) => {
+      const theirsAt = fp.answers[i];
+      return h('li', {}, h('span', { class: 'n' }, String(i + 1)), h('span', {}, h('span', { class: 'q', lang: 'tr' }, display(r.question)), h('b', { class: 'a' + (r.tier >= 0 ? '' : ' miss'), lang: 'tr' }, r.answer ? dash(r.answer) : reasonText(r))), tierChip(r.tier, r.score),
+        h('span', { class: 'duo' }, h('em', {}, name + ':'), theirsAt ? h('b', { lang: 'tr' }, answerText(theirsAt)) : h('span', {}, '...'), theirsAt ? tierChip(theirsAt.tier, theirsAt.score) : null));
+    }));
+    if (!root.classList.contains('port') && root.clientWidth >= 760) {
+      panel.replaceChildren(h('div', { class: 'hamsi-sum' }, ...Array.from(panel.childNodes)), list); panel.classList.add('two'); list.style.maxHeight = Math.max(220, root.clientHeight - 96) + 'px';
+    } else { panel.querySelector('.px-actions')?.after(list); }
+    sfx[mine >= theirs ? 'win' : 'good']?.();
+  }
+  // spectators: both divers in the sea, nothing to answer
+  function beginWatch() {
+    runTogether = false; phase = 'watch'; ov.hide(); setControls(false);
+    pairShown = -1; duoPair.replaceChildren(); card.classList.add('watch'); root.classList.add('watching'); showCard(true); qn.textContent = T.watching;
+    modeName.textContent = room.mode === 'daily' ? T.modeDaily : T.modePractice; modeSub.textContent = ''; setQuestion(T.diving(room.names[0], room.names[1])); setSay('');
+    scene.reset(); scene.setWatching(true); updateMates(); updateDuo();
+  }
+  function watchEnd() {
+    if (!(room.p[0].done && room.p[1].done)) { return; }
+    const [a, b] = room.p, n = room.names;
+    showCard(false);
+    ov.message(a.score > b.score ? T.deeper(n[0]) : a.score < b.score ? T.deeper(n[1]) : T.tie, T.vs(n[0], a.score, n[1], b.score), []);
+    phase = 'watched';
+  }
+  function applyRoom(r) {
+    const newRun = r.run !== room.run;
+    Object.assign(room, r);
+    if (newRun) { room.p = [blank(), blank()]; }
+    if (r.phase === 'dive' && newRun) { beginTogether(); return; }
+    if (r.phase === 'lobby' && (phase === 'title' || phase === 'watched')) { if (phase === 'watched') { showLobby(); } else { renderLobby(); } }
+    if (r.phase !== 'lobby' && room.role === 'watch' && phase === 'title' && !newRun) { beginWatch(); }
+  }
+  const offData = session?.onData?.(({ payload, player } = {}) => {
+    if (dead || !payload || typeof payload !== 'object' || Array.isArray(payload)) { return; }
+    syncRoomInfo();
+    const kind = payload.kind;
+    if (room.role === 'host') {
+      if (player !== 1) { return; }
+      if (kind === 'hamsi-hello') { broadcastRoom(); send(progressMessage(0)); send(progressMessage(1)); }
+      else if (kind === 'hamsi-ask') {
+        if (payload.what === 'ready' && typeof payload.ready === 'boolean') { room.ready[1] = payload.ready; broadcastRoom(); renderLobby(); }
+        else if (payload.what === 'start' && room.phase !== 'dive' && phase === 'title') { hostStart(room.pick); }
+        else if (payload.what === 'again' && room.phase === 'over') { hostStart('practice'); }
+      } else if (kind === 'hamsi-progress') {
+        const p = cleanProgress(payload);
+        if (!p || payload.player !== 1 || payload.run !== room.run || room.phase === 'lobby') { return; }
+        room.p[1] = p; send(progressMessage(1)); afterProgress();
+      }
+      return;
+    }
+    if (player !== 0) { return; }
+    if (kind === 'hamsi-room') { const r = cleanRoom(payload); if (r) { applyRoom(r); } }
+    else if (kind === 'hamsi-progress') {
+      const p = cleanProgress(payload);
+      if (!p || payload.run !== room.run || (room.role === 'guest' && payload.player === 1)) { return; }
+      room.p[payload.player] = p; afterProgress();
+    }
+  });
+  // joins, leaves and a heartbeat so late spectators and lost messages catch up
+  let wasTogether = false, beat = 0;
+  const roomTimer = session ? setInterval(() => {
+    if (dead) { return; }
+    const now = together();
+    if (now !== wasTogether) {
+      wasTogether = now; syncRoomInfo();
+      if (now && phase === 'title') { showLobby(); if (room.role !== 'host') { send({ kind: 'hamsi-hello' }); } }
+      else if (!now) { if (phase === 'title') { showTitle(); } updateMates(); updateDuo(); if (phase === 'over' && runTogether) { endTogether(); } }
+    }
+    if (now && room.role === 'host' && ++beat % 3 === 0) { broadcastRoom(); if (room.phase !== 'lobby') { send(progressMessage(0)); send(progressMessage(1)); } }
+  }, 1000) : 0;
 
   // *-*-*-*-*-*-*-*-*-*-*-* the bottle letter *-*-*-*-*-*-*-*-*-*-*-*
   let letterTimer = 0;
@@ -575,14 +847,16 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   if (typeof navigator !== 'undefined' && navigator.webdriver) { root.hamsiState = () => ({ phase, game, scene: scene.state }); root.hamsiPoints = () => scene.points(); }
 
   layout(); drawTimer(25, false);
-  if (initialState && validGame(initialState.game) && initialState.game.mode === 'practice' && initialState.game.question) {
+  wasTogether = together();
+  if (wasTogether) { showLobby(); if (room.role !== 'host') { send({ kind: 'hamsi-hello' }); } }
+  else if (initialState && validGame(initialState.game) && initialState.game.mode === 'practice' && initialState.game.question) {
     game = initialState.game; offset = 0; syncHud(); scene.restore(game.score); scene.enter(); scene.setBest(best('hamsi', 'practice'));
     next();
   } else { showTitle(); }
   raf = requestAnimationFrame(frame);
 
   return {
-    destroy() { dead = true; cancelAnimationFrame(raf); clearInterval(clock); clearTimeout(revealTimer); clearTimeout(resultTimer); clearTimeout(letterTimer); clearTimeout(pointerTimer); closeSuggest(); abort.abort(); ro?.disconnect(); ov.hide(); container.replaceChildren(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); clearInterval(clock); clearInterval(roomTimer); clearTimeout(pairTimer); offData?.(); clearTimeout(revealTimer); clearTimeout(resultTimer); clearTimeout(letterTimer); clearTimeout(pointerTimer); closeSuggest(); abort.abort(); ro?.disconnect(); ov.hide(); container.replaceChildren(); },
     // No pause card: the 25 second clock is the server's and cannot stop. Pausing only rests the drawing.
     pause() { paused = true; },
     resume() { paused = false; last = performance.now(); tick(); },

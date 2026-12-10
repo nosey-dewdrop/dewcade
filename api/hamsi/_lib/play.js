@@ -1,5 +1,6 @@
 // hamsi (dewcade) stateless play, ported from hamsilyon lib/play.js (sha256 c3ac4970…).
-// Differences: the import path, and readToken() so suggest.js can check the same signature.
+// Differences: the import path, readToken() so suggest.js can check the same signature, and an
+// optional practice seed so two players in a room get the same seven questions.
 // *-*-*-*-*-*-*-*-*-*-*-* oyunun sunucu tarafı *-*-*-*-*-*-*-*-*-*-*-*
 // sunucu hiçbir şey saklamaz: oyunun durumu imzalı bir jetonla tarayıcıda taşınır, her istekte doğrulanır
 // aynı kod hem yerelde (server.js) hem vercel işlevinde (api/[action].js) çalışır
@@ -32,7 +33,9 @@ export function play(action, body) {
   if (action === 'start') {
     const mode = body.mode === 'practice' ? 'practice' : 'daily';
     const day = dayKey(), id = randomUUID();
-    return [200, view({ id, day, mode, ids: selectQuestions(mode === 'daily' ? day : id), results: [], endsAt: null })];
+    // a room seed only picks the practice questions; the run, its id and its token stay this player's own
+    const seed = mode === 'practice' && typeof body.seed === 'string' && /^[a-z0-9]{8,32}$/.test(body.seed) ? 'room:' + body.seed : null;
+    return [200, view({ id, day, mode, ids: selectQuestions(mode === 'daily' ? day : seed || id), results: [], endsAt: null })];
   }
   const run = open(body.token);
   if (!run) { return [404, { error: 'Oyun bulunamadı.' }]; }

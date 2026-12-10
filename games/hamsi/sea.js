@@ -19,7 +19,9 @@ export function createSea({ sound = () => {}, still = false } = {}) {
     gull: { state: 'sit', t: 0, x: 0, y: 0, vx: 0, vy: 0, flip: false, blink: 0, sx: 0, sy: 0 },
     octo: { state: 'in', t: 2, blink: 0 }, chest: 0, chestOpen: false,
     schools: [], jellies: [], lanterns: [], kelp: [],
-    bubbles: [], flakes: [], pops: [], sparks: [], drops: [], ripples: [], ink: null, bottleGlint: 0
+    bubbles: [], flakes: [], pops: [], sparks: [], drops: [], ripples: [], ink: null, bottleGlint: 0,
+    // other divers in the room, each at their own depth; a spectator watches them without a hamsi
+    mates: [], watching: false
   };
 
   // *-*-*-*-*-*-*-*-*-*-*-* geometry *-*-*-*-*-*-*-*-*-*-*-*
@@ -31,7 +33,8 @@ export function createSea({ sound = () => {}, still = false } = {}) {
   const bottleAt = () => [W.bottleX, (still ? 0 : Math.round(Math.sin(s.t * 1.3 + 1))) + 2];
   const chestX = () => W.chestX;
   const gate = () => [W.castleX + A.GATE.x, W.floorPx + 3 - A.CASTLE_H + A.GATE.y];
-  const range = who => who === 'fish' ? W.fishRange : W.diverRange;
+  // with a friend in the sea, your diver keeps the near half of the lane and the friend the far half
+  const range = who => who === 'fish' ? W.fishRange : s.mates.length && !G.port ? [W.diverRange[0], Math.max(W.diverRange[0] + 6, W.mateRange[0] - 4)] : W.diverRange;
 
   function layout(next, { night = false } = {}) {
     const first = !G;
@@ -54,7 +57,9 @@ export function createSea({ sound = () => {}, still = false } = {}) {
       fishRange = [wall + 14, Math.round(NW * 0.55)];
       diverRange = [Math.round(NW * 0.6), ropeX - 10];
     }
-    W = { NW, skyH, floorPx, bottom: floorPx + 70, mpp: FLOOR_M / floorPx, ropeX, wall, night, seed: 5, anchor, fishRange, diverRange, bottleX: Math.round(NW * (G.port ? 0.2 : 0.3)),
+    // a friend's diver shares the right lane with yours on wide screens, the middle on tall ones
+    const mateRange = G.port ? [Math.round(NW * 0.28), Math.round(NW * 0.55)] : [Math.round((diverRange[0] + diverRange[1]) / 2), diverRange[1]];
+    W = { NW, skyH, mateRange, floorPx, bottom: floorPx + 70, mpp: FLOOR_M / floorPx, ropeX, wall, night, seed: 5, anchor, fishRange, diverRange, bottleX: Math.round(NW * (G.port ? 0.2 : 0.3)),
       // the sunken castle and the chest stand in the lanes beside the card, so the floor stays in view
       castleX: G.port ? Math.round(NW * 0.1) : Math.max(wall + 6, Math.round(card.x0 - A.CASTLE_W - 8)),
       chestX: G.port ? Math.round(NW * 0.6) : Math.min(ropeX - A.CHEST_W - 4, card.x1 + 8) };
@@ -105,6 +110,16 @@ export function createSea({ sound = () => {}, still = false } = {}) {
   function reject() { const f = s.fish; f.shake = 0.4; mood(f, 'sad', 1); mood(s.diver, 'sad', 1.2); s.bubbles.push({ x: f.x + f.dir * 10, y: f.y - 1, r: 0, vy: 18, ph: 1, delay: 0 }); }
   function perfect() { s.chestOpen = true; mood(s.fish, 'happy', 99); mood(s.diver, 'happy', 99); }
   function setBest(n) { s.best = n || 0; }
+  // list: [{ key, name, frac, suit, gone }]
+  function setMates(list) {
+    const next = [];
+    for (const m of list) {
+      const old = s.mates.find(x => x.key === m.key);
+      next.push(old ? Object.assign(old, m) : { ...m, y: G ? depthOf(0) : 12, x: G ? (G.NW * 0.3) : 40, dir: 1, shown: 0, ph: next.length * 2.3, breath: 1 });
+    }
+    s.mates = next;
+  }
+  function setWatching(on) { s.watching = !!on; }
   function setScared(on) { s.scared = !!on; }
   function setPointer(x, y) { s.pointer = x == null ? null : { x, y: y + s.camY }; }
   const near = (x, y, px, py, r) => Math.abs(x - px) <= r && Math.abs(y - py) <= r;
@@ -144,7 +159,8 @@ export function createSea({ sound = () => {}, still = false } = {}) {
     f.y += dy * Math.min(1, dt * (diving ? 1.1 : 1.4));
     f.tilt += (clamp(dy * 0.05, -1.1, 1.5) - f.tilt) * Math.min(1, dt * 6);
     s.shown += (s.frac - s.shown) * Math.min(1, dt * 1.5);
-    const target = camFor(s.chestOpen ? W.floorPx - 8 : f.float > 0 ? depth : f.y);
+    const live = s.mates.filter(m => !m.gone);
+    const target = s.watching && live.length ? camFor(live.reduce((a, m) => a + m.y, 0) / live.length) : camFor(s.chestOpen ? W.floorPx - 8 : f.float > 0 ? depth : f.y);
     s.camY += (target - s.camY) * Math.min(1, dt * 2.6);
     const [lo, hi] = range('fish');
     let speed = diving ? 22 : f.mood === 'happy' ? 15 : 9;
@@ -183,6 +199,16 @@ export function createSea({ sound = () => {}, still = false } = {}) {
     }
     if (d.moodT > 0 && d.moodT < 90) { d.moodT -= dt; if (d.moodT <= 0) { d.mood = 'normal'; } }
     d.nextBlink -= dt; if (d.nextBlink <= 0) { d.blink = 0.14; d.nextBlink = 2.5 + rnd() * 3; } d.blink = Math.max(0, d.blink - dt);
+
+    // other divers sink to their own depth and wander their lane
+    for (const m of s.mates) {
+      m.shown += ((m.frac || 0) - m.shown) * Math.min(1, dt * 1.2);
+      const want = depthOf(m.shown) + 10;
+      m.y += (want - m.y) * Math.min(1, dt * 1.4);
+      const [a, b] = s.watching ? [W.wall + 20, G.NW - W.wall - 30] : W.mateRange, home = (a + b) / 2 + Math.sin(t * 0.35 + m.ph) * (b - a) * 0.4;
+      m.dir = home < m.x ? -1 : 1; m.x += (home - m.x) * Math.min(1, dt * 0.6);
+      m.breath -= dt; if (m.breath <= 0 && !m.gone) { m.breath = 1.5 + rnd(); s.bubbles.push({ x: m.x, y: m.y - A.DIVER_H - 1, r: 0, vy: 15, ph: rnd() * 6, delay: 0 }); }
+    }
 
     // the gull on the mast leaves when the pointer comes close and comes back later
     const g = s.gull;
@@ -260,15 +286,23 @@ export function createSea({ sound = () => {}, still = false } = {}) {
     // the boat, its gull, the bottle; the diver sits in the boat until the dive starts
     if (seen(0, 60)) {
       const by = sy(bob());
-      if (d.state === 'boat') { A.diver(ctx, d.x, by - 1, diverLook()); }
+      if (d.state === 'boat' && !s.watching) { A.diver(ctx, d.x, by - 1, diverLook()); }
       A.boat(ctx, boatX(), by);
       const [bx, bwy] = bottleAt(); A.bottle(ctx, bx, sy(bwy), s.bottleGlint > 0 || (s.t % 6) < 0.2);
       for (const q of s.ripples) { if (q.t >= 0 && !q.small) { const r = Math.round(q.r); A.px(ctx, q.x - r, sy(0), 'cr0', 2, 1); A.px(ctx, q.x + r - 1, sy(0), 'cr0', 2, 1); } }
     }
-    if (d.state === 'swim') { A.diver(ctx, d.x, sy(d.y), diverLook()); }
+    // friends in the room: their diver at their depth with a name tag, or an arrow at the edge
+    for (const m of s.mates) {
+      const y = sy(m.y), tagDepth = ' ' + Math.round(m.shown * FLOOR_M) + 'm';
+      if (y < A.DIVER_H + 14) { A.nameTag(ctx, m.name, clamp(m.x, 30, NW - 30), (G.hud || 0) + 14, { arrow: -1, tail: tagDepth }); continue; }
+      if (y > NH + 4) { A.nameTag(ctx, m.name, clamp(m.x, 30, NW - 30), NH - 3, { arrow: 1, tail: tagDepth }); continue; }
+      A.diver(ctx, m.x, y, { suit: m.suit || 'teal', mood: m.gone ? 'sad' : 'normal', look: [m.dir, 0] });
+      A.nameTag(ctx, m.name, m.x, y - A.DIVER_H - 3);
+    }
+    if (d.state === 'swim' && !s.watching) { A.diver(ctx, d.x, sy(d.y), diverLook()); }
     const shake = f.shake > 0 ? Math.round(Math.sin(s.t * 60)) : 0, tremble = s.scared && !still ? Math.round(Math.sin(s.t * 40) * 0.6) : 0;
     const fm = f.blink > 0 && f.mood === 'normal' ? 'blink' : s.scared && f.mood === 'normal' ? 'scared' : f.mood;
-    A.hamsi(ctx, f.x + shake + tremble, sy(f.y), { dir: f.dir, frame: f.frame, tilt: f.tilt, mood: fm });
+    if (!s.watching) { A.hamsi(ctx, f.x + shake + tremble, sy(f.y), { dir: f.dir, frame: f.frame, tilt: f.tilt, mood: fm }); }
     for (const q of s.bubbles) { if (q.delay <= 0 && seen(q.y)) { A.bubble(ctx, q.x, sy(q.y), q.r); } }
     if (d.state === 'jump') { A.diver(ctx, d.x, sy(d.y), { mood: 'happy', look: [0, 0] }); }
     for (const q of s.drops) { A.px(ctx, q.x, sy(q.y), 'te5'); }
@@ -298,7 +332,7 @@ export function createSea({ sound = () => {}, still = false } = {}) {
   }
 
   return {
-    layout, reset, restore, enter, answer, reject, perfect, setBest, setScared, tap, update, draw,
+    layout, reset, restore, enter, answer, reject, perfect, setBest, setScared, setMates, setWatching, tap, update, draw,
     pointer: setPointer,
     // metres under the boat at the middle of the view, for the depth gauge
     metres() { return Math.round(s.shown * FLOOR_M); },

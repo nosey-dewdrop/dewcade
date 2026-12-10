@@ -1,9 +1,13 @@
 // *-*-*-*-*-*-*-*-*-*-*-* dewcade dev server *-*-*-*-*-*-*-*-*-*-*-*
 // One port for the static site and the hamsi API, because python's http.server cannot run /api.
 // The real Vercel handler (api/hamsi/[action].js) runs behind a small req/res shim, so this
-// exercises the production code path. Other /api routes need Vercel Blob and answer 501 here.
+// exercises the production code path. /api/tunes runs the real handler too, on a Blob store
+// that lives in this process's memory (gone when the server stops). Other /api routes need
+// Vercel Blob and answer 501 here.
 //   node tools/dev-server.mjs [port] [--host 0.0.0.0]
 import http from 'node:http';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -47,12 +51,42 @@ async function file(pathname) {
   return full;
 }
 
+// A Vercel Blob stand-in for list/put/get, enough for api/tunes.js.
+function memoryBlob() {
+  const files = new Map();
+  return {
+    async list({ prefix = '', limit = 1000, cursor } = {}) {
+      const keys = [...files.keys()].filter(k => k.startsWith(prefix)).sort(), start = cursor ? Number(cursor) : 0, more = start + limit < keys.length;
+      return { blobs: keys.slice(start, start + limit).map(pathname => ({ pathname, size: files.get(pathname).length })), cursor: more ? String(start + limit) : undefined, hasMore: more };
+    },
+    async put(pathname, body, options = {}) {
+      if (files.has(pathname) && !options.allowOverwrite) { throw new Error('blob exists'); }
+      files.set(pathname, Buffer.from(String(body))); return { pathname };
+    },
+    async get(pathname) { return files.has(pathname) ? { stream: [files.get(pathname)], blob: { pathname } } : null; }
+  };
+}
+async function loadTunes() {
+  const source = await readFile(join(root, 'api/tunes.js'), 'utf8'), module = { exports: {} }, blob = memoryBlob();
+  vm.runInNewContext(source, { module, Buffer, URL, require: name => name === 'node:crypto' ? crypto : name === '@vercel/blob' ? blob : null });
+  return module.exports;
+}
+
 export function createDevServer() {
-  let hamsi = null;
+  let hamsi = null, tunes = null;
   return http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost');
       response.setHeader('X-Content-Type-Options', 'nosniff');
+      if (url.pathname === '/api/tunes' || url.pathname === '/api/tunes/vote') {
+        const parsed = request.method === 'POST' ? await body(request) : { value: undefined };
+        if (parsed.tooLarge) { return json(response, 413, { error: 'body too large' }); }
+        if (parsed.invalid) { return json(response, 400, { error: 'invalid json' }); }
+        tunes ||= await loadTunes();
+        const query = Object.fromEntries(url.searchParams);
+        if (url.pathname.endsWith('/vote')) { query.action = 'vote'; }
+        return tunes({ method: request.method, headers: request.headers, query, body: parsed.value }, shim(response));
+      }
       if (url.pathname.startsWith('/api/')) {
         const match = /^\/api\/hamsi\/([^/]+)$/.exec(url.pathname);
         if (!match) { return json(response, 501, { error: 'only /api/hamsi runs on the dev server' }); }
@@ -76,5 +110,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2), hostAt = args.indexOf('--host');
   const host = hostAt >= 0 ? args[hostAt + 1] : '127.0.0.1';
   const port = Number(args.find(arg => /^\d+$/.test(arg)) || process.env.PORT || 8787);
-  createDevServer().listen(port, host, () => console.log(`dewcade dev: http://${host}:${port}/  (hamsi api at /api/hamsi/*)`));
+  createDevServer().listen(port, host, () => console.log(`dewcade dev: http://${host}:${port}/  (hamsi api at /api/hamsi/*, tunes at /api/tunes in memory)`));
 }

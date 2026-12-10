@@ -246,10 +246,13 @@ const DIVER_ROWS = [
 ];
 const DIVER_KEY = { o: 'wd0', Y: 'go4', y: 'go3', b: 'go2', B: 'go1', G: 'te4', g: 'te5', h: 'co3', s: 'co2', S: 'co1', k: 'ink1', l: 'wd1' };
 export const DIVER_W = 15, DIVER_H = 22;
-let diverSpr = null;
 // (x, y) is the middle of his feet. look: [-1..1, -1..1].
-export function diver(ctx, x, y, { mood = 'normal', look = [0, 0], blush = false } = {}) {
-  diverSpr ||= sprite(DIVER_ROWS, DIVER_KEY, 'hamsi-diver');
+// a friend in the same room dives in a teal suit; a second watched diver in plum
+const DIVER_SUITS = { coral: DIVER_KEY, teal: { ...DIVER_KEY, h: 'te4', s: 'te3', S: 'te2' }, plum: { ...DIVER_KEY, h: 'pu4', s: 'pu3', S: 'pu2' } };
+const diverSprites = {};
+export function diver(ctx, x, y, { mood = 'normal', look = [0, 0], blush = false, suit = 'coral' } = {}) {
+  diverSprites[suit] ||= sprite(DIVER_ROWS, DIVER_SUITS[suit] || DIVER_KEY, 'hamsi-diver-' + suit);
+  const diverSpr = diverSprites[suit];
   const ox = Math.round(x - 7), oy = Math.round(y - DIVER_H);
   ctx.drawImage(diverSpr, ox, oy);
   const lx = Math.max(-1, Math.min(1, look[0])), ly = Math.max(-1, Math.min(1, look[1]));
@@ -259,6 +262,16 @@ export function diver(ctx, x, y, { mood = 'normal', look = [0, 0], blush = false
   else if (mood === 'scared') { for (const ex of [5, 8]) { e(ex, 5); e(ex + 1, 5); e(ex, 6); e(ex + 1, 6); e(ex, 5, 'cr0'); } }
   else if (mood === 'blink') { e(5, 6); e(9, 6); }
   else { e(5 + lx, 5 + ly); e(5 + lx, 6 + ly); e(9 + lx, 5 + ly); e(9 + lx, 6 + ly); if (blush) { e(4, 7, 'ro3'); e(10, 7, 'ro3'); } }
+}
+
+// A little cream tag with a name, centred on x, its bottom at y. arrow: -1 up, 1 down, 0 none.
+export function nameTag(ctx, name, x, y, { arrow = 0, tail = '' } = {}) {
+  const label = String(name).slice(0, 12) + tail;
+  const w = text(ctx, label, -9999, 0, 'wd0', { font: 'sign' }) + 6 + (arrow ? 5 : 0), h = 12, x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
+  px(ctx, x0, y0, 'wd0', w, h); px(ctx, x0 + 1, y0 + 1, 'cr1', w - 2, h - 2); px(ctx, x0 + 1, y0 + h - 2, 'cr2', w - 2, 1);
+  if (!arrow) { px(ctx, Math.round(x) - 1, y0 + h, 'wd0', 3, 1); px(ctx, Math.round(x), y0 + h + 1, 'wd0'); }
+  else { const ax = x0 + w - 6, ay = y0 + 4; for (let i = 0; i < 3; i++) { px(ctx, ax + 2 - i, arrow < 0 ? ay + i : ay + 2 - i, 'wd0', 1 + i * 2, 1); } }
+  text(ctx, label, x0 + 3, y0 + 1, 'wd0', { font: 'sign' });
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* the toy castle and its octopus *-*-*-*-*-*-*-*-*-*-*-*

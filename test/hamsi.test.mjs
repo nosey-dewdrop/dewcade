@@ -59,6 +59,21 @@ test('practice runs get their own questions; a pass scores zero', () => {
   assert.equal(game.results[0].reason, 'Pas geçildi');
 });
 
+test('a room seed gives two players the same practice set and nothing else in common', () => {
+  const ids = token => JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8')).ids;
+  const a = play('start', { mode: 'practice', seed: 'roomseed42' })[1], b = play('start', { mode: 'practice', seed: 'roomseed42' })[1];
+  assert.deepEqual(ids(a.token), ids(b.token), 'same seven questions');
+  assert.equal(a.question.id, b.question.id);
+  assert.notEqual(a.id, b.id, 'each player keeps an own run');
+  assert.notDeepEqual(ids(play('start', { mode: 'practice', seed: 'otherseed7' })[1].token), ids(a.token));
+  // a bad seed is ignored (random set); the daily never takes a seed
+  for (const seed of ['short', 'NOT-lowercase-ok', 'x'.repeat(33), 42, { a: 1 }]) {
+    const c = play('start', { mode: 'practice', seed })[1], d = play('start', { mode: 'practice', seed })[1];
+    assert.notDeepEqual(ids(c.token), ids(d.token), 'invalid seed ' + JSON.stringify(seed) + ' must not pin the set');
+  }
+  assert.deepEqual(ids(play('start', { mode: 'daily', seed: 'roomseed42' })[1].token), selectQuestions(dayKey()));
+});
+
 test('the clock is the server\'s: a late answer is a timeout, whatever it says', t => {
   let game = begin(play('start', { mode: 'practice' })[1]);
   const real = Date.now();
