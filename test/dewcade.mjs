@@ -47,14 +47,17 @@ try {
   await navigate(page,'/','#dew-world',`${profile.name} return salon`);
   await page.locator('#world-host a[href="/play/boop/"]').click({force:true});await page.locator('#boop-start').waitFor();assert.equal(new URL(page.url()).pathname,'/play/boop/');check(`${profile.name}: walking to the boop machine starts boop`);
   await navigate(page,'/play/boop/','#boop-start',`${profile.name} direct boop`);
-  await page.locator('#boop-start').click();const boop=page.locator('#active-game canvas');
-  const before=await colorBounds(boop,[231,148,156]);assert(before.n>0,'boop left paddle is drawn');
-  if(profile.hasTouch){const box=await boop.boundingBox();await page.touchscreen.tap(box.x+box.width*.15,box.y+box.height*.8);}
-  else {await page.keyboard.down('ArrowDown');await page.waitForTimeout(220);await page.keyboard.up('ArrowDown');}
-  await page.waitForTimeout(35);const after=await colorBounds(boop,[231,148,156]);assert(after.minY>before.minY+10,'boop input moves paddle down');
+  await page.locator('#boop-start').click();await page.waitForTimeout(600);const boop=page.locator('#active-game canvas.boop-cv');
+  // pip's body colour, measured only on pip's side of the court (left on desktop, bottom on phones)
+  const pip=()=>boop.evaluate((el,touch)=>{const {width:w,height:h}=el,d=el.getContext('2d').getImageData(0,0,w,h).data;let n=0,sx=0,sy=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(touch?y<h*.7:x>w*.22)continue;const i=(y*w+x)*4;if(d[i]===223&&d[i+1]===133&&d[i+2]===144){n++;sx+=x;sy+=y;}}return {n,x:n?sx/n:0,y:n?sy/n:0};},!!profile.hasTouch);
+  const before=await pip();assert(before.n>0,'boop pip is drawn');
+  if(profile.hasTouch){const pad=await page.locator('.boop-pad').boundingBox();await page.touchscreen.tap(pad.x+pad.width*.9,pad.y+pad.height/2);await page.waitForTimeout(250);await page.touchscreen.tap(pad.x+pad.width*.92,pad.y+pad.height/2);}
+  else {await boop.focus();await page.keyboard.down('ArrowDown');await page.waitForTimeout(300);await page.keyboard.up('ArrowDown');}
+  await page.waitForTimeout(80);const after=await pip();
+  assert(profile.hasTouch?Math.abs(after.x-before.x)>3:after.y>before.y+3,`boop input moves pip ${JSON.stringify({before,after})}`);
   await page.locator('#boop-pause').click();await fits(page,`${profile.name} boop`);await shot(page,`${profile.name}-boop`);check(`${profile.name}: boop ${profile.hasTouch?'touch':'keyboard'} changes paddle`);
   await navigate(page,'/play/wiggle/','#wiggle-start',`${profile.name} direct wiggle`);
-  await page.locator('#wiggle-start').click();await page.waitForTimeout(2300);const wiggle=page.locator('#active-game canvas');
+  await page.locator('#wiggle-start').click();await page.waitForTimeout(2300);const wiggle=page.locator('#active-game canvas[role="img"]');
   const wBefore=await colorBounds(wiggle,[223,133,144]);assert(wBefore.n>0,'wiggle player is drawn');
   if(profile.hasTouch)await page.locator('[data-d="0,-1"]').tap();else await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(400);const wAfter=await colorBounds(wiggle,[223,133,144]);assert(wAfter.minY<wBefore.minY,'wiggle input turns player upward');
@@ -71,7 +74,7 @@ try {
   assert.notEqual(await page.locator('.ucuca-languages [aria-pressed="true"]').textContent(),previousLanguage);check(`${profile.name}: ucuca language changes`);
   await fits(page,`${profile.name} ucuca`);await shot(page,`${profile.name}-ucuca`);
   if(await page.locator('#game-switch').count()){
-   for(const game of ['boop','wiggle','ucuca','boop']) { await page.locator('#game-switch').click();await page.locator(`#game-menu [data-pick="${game}"]`).click(); await page.locator(game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();assert.equal(await page.locator('#active-game canvas').count(),game==='ucuca'?0:1,'only active canvas remains'); }
+   for(const game of ['boop','wiggle','ucuca','boop']) { await page.locator('#game-switch').click();await page.locator(`#game-menu [data-pick="${game}"]`).click(); await page.locator(game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();assert.equal(await page.locator('#active-game .boop-cv').count(),game==='boop'?1:0,'only the active game surface remains');assert(await page.locator('#active-game > *').count()>0); }
    check(`${profile.name}: repeated game switches replace previous game surface`);
   }
   await navigate(page,'/play/bitbybit/','#solo',`${profile.name} direct bitbybit`);const frame=await legacyFrame(page);
