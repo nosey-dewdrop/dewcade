@@ -5,7 +5,7 @@
 // cover the host. The room is drawn from authored sprites, lit by palette
 // ramps (no blending), y-sorted, and animated in small steps. A layer of real
 // links and buttons sits over the machines and the diegetic objects.
-import { col, canvas, outline, text, measure, rng, reducedMotion } from '../../games/common/pixel.js';
+import { col, canvas, outline, text, measure, rng, reducedMotion, recolor } from '../../games/common/pixel.js';
 import { sfx, startRoomTone, stopRoomTone, sfxEnabled, onSfxChange } from '../../games/common/sfx.js';
 import { games } from '../registry.js';
 import { buildLayout, brickTile, PAD } from './map.js';
@@ -30,6 +30,38 @@ const WORDS = {
     cat: ['mochi', 'şşş, uyuyor.', 'Kediyi sev'], meow: 'miyav!'
   }
 };
+
+// entries that live in the room but are not in the four-game registry
+const EXTRA = {
+  booth: { en: ['photobooth', 'four snaps, one strip.', 'Enter the photobooth'], tr: ['fotoğraf kabini', 'dört kare, tek şerit.', 'Fotoğraf kabinine gir'], accent: 'ro3' },
+  chess: { en: ['chess', 'a game at the tea table.', 'Play chess'], tr: ['satranç', 'çay masasında bir oyun.', 'Satranç oyna'], accent: 'cr1' },
+  hamsi: { en: ['hamsilyon', 'dive for rare answers.', 'Play hamsilyon'], tr: ['hamsilyon', 'nadir cevaplar için dal.', 'hamsilyon oyna'], accent: 'te4' }
+};
+const ACCENT = { bitbybit: 'ro3', ucuca: 'go3', boop: 'te4', wiggle: 'lf4' };
+const ENTRY_IDS = () => [...games.map(g => g.id).filter(id => !EXTRA[id]), ...Object.keys(EXTRA)];
+// [name, hook, aria label] for any entry, in the current language
+function entryInfo(id, lang) {
+  if (EXTRA[id]) {
+    return EXTRA[id][lang] || EXTRA[id].en;
+  }
+  const g = games.find(x => x.id === id);
+  return [g.name, g[lang] || g.en, (WORDS[lang] || WORDS.en).play(g.name)];
+}
+// named places that exist in both rooms, used to share where a visitor is
+const SPOTS = ['door', 'bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'hamsi', 'jukebox', 'records', 'invite', 'cat', 'lounge'];
+const DIRS = ['up', 'down', 'left', 'right'];
+function cleanPos(p) {
+  if (!p || typeof p !== 'object' || !SPOTS.includes(p.spot) || !DIRS.includes(p.dir)) {
+    return null;
+  }
+  const n = v => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 64 ? Math.round(v) : null);
+  const dx = n(p.dx), dy = n(p.dy);
+  if (dx === null || dy === null) {
+    return null;
+  }
+  return { spot: p.spot, dx, dy, dir: p.dir, moving: p.moving === true, sit: p.sit === true };
+}
+const cleanText = (t, max) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, ' ').trim().slice(0, max);
 
 function timeOfDay() {
   const h = new Date().getHours();
@@ -111,7 +143,7 @@ function outside(M, tod) {
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* mount *-*-*-*-*-*-*-*-*-*-*-*
-export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, time, safeTop, hud } = {}) {
+export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, onMove = null, time, safeTop, hud } = {}) {
   injectStyle();
   const abort = new AbortController(), on = { signal: abort.signal };
   const tod = ['day', 'evening', 'night'].includes(time) ? time : timeOfDay();
@@ -128,6 +160,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   let wctx = wcv.getContext('2d');
   const brick = ctx.createPattern(brickTile(), 'repeat');
   const playerArt = A.playerFrames(), catArt = A.catFrames(), heartArt = A.heart(), neonArt = A.neon();
+  const outfit = { go4: 'te5', go3: 'te3', go2: 'te2', go1: 'te1', te4: 'lf4', te3: 'lf3', te2: 'lf2', te1: 'lf1', co3: 'go3', co2: 'go2', co1: 'go1' };
+  const peerArt = {};
+  for (const [k, v] of Object.entries(playerArt)) {
+    peerArt[k] = Array.isArray(v) ? v.map(f => recolor(f, outfit)) : recolor(v, outfit);
+  }
   const openArt = [A.openSign(false), A.openSign(true)];
 
   // *-*-*-*-*-*-*-*-*-*-*-* build a room *-*-*-*-*-*-*-*-*-*-*-*
@@ -183,9 +220,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       p.lit = p.frames.map(f => shift(f, lv));
       if (p.kind === 'machine') {
         p.screen = p.def.screen;
-        p.loop = attract(p.id, p.screen.w, p.screen.h);
-        for (let i = 0; i < (p.id === 'bitbybit' ? 230 : 60); i++) {
-          p.loop.step();
+        if (!p.def.booth && !p.def.chess && !p.def.fish) {
+          p.loop = attract(p.id, p.screen.w, p.screen.h);
+          for (let i = 0; i < (p.id === 'bitbybit' ? 230 : 60); i++) {
+            p.loop.step();
+          }
         }
       }
     }
@@ -198,9 +237,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     // interactive things
     const I = [];
-    for (const g of games) {
-      const m = M.machines[g.id];
-      I.push({ id: g.id, kind: 'machine', game: g.id, ref: m, x: m.x, y: m.y, w: m.w, h: m.h, base: m.base, spr: m.frames[0], use: m.use });
+    for (const id of ENTRY_IDS()) {
+      const m = M.machines[id];
+      if (m) {
+        I.push({ id, kind: 'machine', game: id, ref: m, x: m.x, y: m.y, w: m.w, h: m.h, base: m.base, spr: m.frames[0], use: m.use });
+      }
     }
     for (const p of M.props) {
       if (p.kind === 'action') {
@@ -219,7 +260,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         o.mask[i] = d[i * 4 + 3] ? 1 : 0;
       }
     }
-    const order = ['bitbybit', 'ucuca', 'boop', 'wiggle', 'music', 'records', 'invite', 'cat'];
+    const order = [...ENTRY_IDS(), 'music', 'records', 'invite', 'cat'];
     I.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     M.I = I;
     // walking: a 4 px grid over the floor, blocked by footprints
@@ -279,6 +320,14 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         }
       }
     }
+    // shared spots for presence; a second seat at the chess table
+    M.spots = { door: { x: M.start.x, y: M.start.y } };
+    for (const o of I) {
+      M.spots[o.kind === 'action' ? (o.id === 'music' ? 'jukebox' : o.id) : o.id] = o.use;
+    }
+    const sofa = M.props.find(p => p.id === 'sofa'), cr = M.props.find(p => p.id === 'cushionR');
+    M.spots.lounge = sofa ? { x: sofa.x + sofa.w / 2, y: sofa.y - 2 } : M.spots.door;
+    M.seat2 = cr ? { x: cr.x + 8, y: cr.base - 2, face: 'left' } : null;
     // dust motes inside the lit areas
     const r = rng(17);
     M.motes = [];
@@ -473,9 +522,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     layer.setAttribute('aria-label', T.room);
     for (const { o, el, desc } of els) {
       if (o.kind === 'machine') {
-        const g = games.find(x => x.id === o.game);
-        el.setAttribute('aria-label', T.play(g.name));
-        desc.textContent = g[lang] || g.en;
+        const [, hook, aria] = entryInfo(o.game, lang);
+        el.setAttribute('aria-label', aria);
+        desc.textContent = hook;
       } else {
         const w = T[o.id];
         el.setAttribute('aria-label', w[2]);
@@ -499,8 +548,8 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   function label(o) {
     const T = WORDS[lang] || WORDS.en;
     if (o.kind === 'machine') {
-      const g = games.find(x => x.id === o.game);
-      return [g.name, g[lang] || g.en];
+      const [name, hook] = entryInfo(o.game, lang);
+      return [name, hook];
     }
     if (o.kind === 'cat' && (cat.state === 'sit' || cat.state === 'stretch')) {
       return [T.cat[0], T.meow];
@@ -597,10 +646,20 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     return out;
   }
+  function standUp() {
+    if (P.sit) {
+      P.x = P.sit.from.x; P.y = P.sit.from.y; P.sit = null;
+    }
+  }
+  function sitAt(seat, from) {
+    P.sit = { ...seat, from: { x: from.x, y: from.y } };
+    P.x = seat.x; P.y = seat.y; P.dir = seat.face;
+  }
   function walkTo(x, y, face) {
     if (P.done) {
       P.done(false); P.done = null;
     }
+    standUp();
     const path = findPath(x, y);
     return new Promise(res => {
       if (!path) {
@@ -621,6 +680,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       if (P.done) {
         P.done(false); P.done = null; P.path = null; target = null;
       }
+      standUp();
       vx = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0);
       vy = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0);
       const n = Math.hypot(vx, vy) || 1, sp = 70 * dt;
@@ -685,6 +745,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       if (!arrived || busy || target !== o) {
         return;
       }
+      if (o.ref.sit) {
+        sitAt(o.ref.sit, P);
+      }
       sfx.coin();
       await wait(still ? 0 : 220);
       await enter(o.game);
@@ -723,7 +786,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     const m = M.machines[id];
     return { x: m.x + m.screen.x + m.screen.w / 2, y: m.y + m.screen.y + m.screen.h / 2, w: m.screen.w, h: m.screen.h, bg: m.def.bg };
   }
-  function zooms(s) {
+  function zooms(s, cover) {
+    if (cover) {
+      const zc = Math.ceil(Math.max(view.w / s.w, view.h / s.h));
+      return [1, 2, 3, 4, 6, 8, 12, 16].filter(z => z < zc).concat([zc]).slice(-9);
+    }
     const zf = Math.max(4, Math.min(16, Math.floor(Math.min(view.w / s.w, view.h / s.h))));
     const seq = [1, 2, 3, 4, 6, 8, 12, 16].filter(z => z <= zf).slice(0, 7);
     return seq;
@@ -745,19 +812,26 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     busy = true; host.classList.add('dw-busy');
     stopRoomTone();
-    const m = M.machines[id];
-    if (Math.hypot(P.x - m.use.x, P.y - m.use.y) > 6) {
-      P.x = m.use.x; P.y = m.use.y; P.path = null;
+    const m = M.machines[id], cover = !!m.def.fish;
+    if (m.sit) {
+      if (!P.sit) {
+        sitAt(m.sit, m.use);
+      }
+    } else {
+      standUp();
+      if (Math.hypot(P.x - m.use.x, P.y - m.use.y) > 6) {
+        P.x = m.use.x; P.y = m.use.y; P.path = null;
+      }
+      P.dir = 'up';
     }
-    P.dir = 'up';
     if (still) {
-      const s0 = screenOf(id), zl = zooms(s0).pop();
-      hold = { z: zl, cx: s0.x, cy: s0.y, crt: 2, bg: s0.bg, scr: { x: s0.x - s0.w / 2, y: s0.y - s0.h / 2, w: s0.w, h: s0.h } };
+      const s0 = screenOf(id), zl = zooms(s0, cover).pop();
+      hold = cover ? { z: zl, cx: s0.x, cy: s0.y } : { z: zl, cx: s0.x, cy: s0.y, crt: 2, bg: s0.bg, scr: { x: s0.x - s0.w / 2, y: s0.y - s0.h / 2, w: s0.w, h: s0.h } };
       busy = false; host.classList.remove('dw-busy');
       paused = true; stop(); draw();
       return Promise.resolve();
     }
-    const s = screenOf(id), seq = zooms(s);
+    const s = screenOf(id), seq = zooms(s, cover);
     const c0 = { x: cam.x + view.w / 2, y: cam.y + view.h / 2 };
     // zoom about the screen: it stays put on screen, then settles to centre
     const frames = seq.map((z, i) => {
@@ -765,10 +839,14 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       return { z, cx: s.x + (c0.x - s.x) * (1 - t) / z, cy: s.y + (c0.y - s.y) * (1 - t) / z };
     });
     const zl = seq[seq.length - 1], scr = { x: s.x - s.w / 2, y: s.y - s.h / 2, w: s.w, h: s.h };
-    frames.push({ z: zl, cx: s.x, cy: s.y, crt: 0, bg: s.bg, scr }, { z: zl, cx: s.x, cy: s.y, crt: 1, bg: s.bg, scr }, { z: zl, cx: s.x, cy: s.y, crt: 2, bg: s.bg, scr });
+    if (cover) {
+      frames.push({ z: zl, cx: s.x, cy: s.y, keep: true });
+    } else {
+      frames.push({ z: zl, cx: s.x, cy: s.y, crt: 0, bg: s.bg, scr }, { z: zl, cx: s.x, cy: s.y, crt: 1, bg: s.bg, scr }, { z: zl, cx: s.x, cy: s.y, crt: 2, bg: s.bg, scr });
+    }
     sfx.start();
     hold = null;
-    return run(frames, 70).then(() => {
+    return run(frames, cover ? 62 : 70).then(() => {
       // keep the lit screen on the canvas until the shell resumes or returns
       hold = frames[frames.length - 1];
       busy = false; host.classList.remove('dw-busy');
@@ -786,14 +864,20 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       resume(); return Promise.resolve();
     }
     const m = M.machines[id];
-    P.x = m.use.x; P.y = m.use.y; P.dir = 'up'; P.path = null; target = null;
+    P.sit = null; P.path = null; target = null;
+    if (m.sit) {
+      sitAt(m.sit, m.use);
+    } else {
+      P.x = m.use.x; P.y = m.use.y; P.dir = 'up';
+    }
     anchor();
+    moved(true);
     if (still) {
       fx = null; start(); toneIfAllowed();
       return Promise.resolve();
     }
     busy = true; host.classList.add('dw-busy');
-    const s = screenOf(id), seq = zooms(s).reverse();
+    const s = screenOf(id), seq = zooms(s, !!m.def.fish).reverse();
     const c1 = { x: cam.x + view.w / 2, y: cam.y + view.h / 2 };
     const frames = seq.map((z, i) => {
       const t = seq.length > 1 ? i / (seq.length - 1) : 1;
@@ -805,6 +889,292 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       busy = false; host.classList.remove('dw-busy');
       toneIfAllowed();
     });
+  }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* living props *-*-*-*-*-*-*-*-*-*-*-*
+  // photobooth: curtain sway, blinking bulbs, a flash and a strip sliding out
+  const booth = { frame: 0, seq: null, seqT: 0, nextSway: 4, nextFlash: 8, flashUntil: 0, stripT: -10 };
+  // chess: a few pieces in a quiet middle game; one nudges now and then
+  const chess = { next: 3, pieces: [[1, 6, 1], [3, 6, 1], [4, 7, 1], [6, 5, 1], [2, 7, 1], [1, 1, 0], [4, 0, 0], [5, 2, 0], [3, 1, 0], [6, 1, 0]], moved: -1 };
+  // hamsi: wanders the bowl, turns, darts when hovered; bubbles rise
+  const fish = { x: 9, y: 11, tx: 14, ty: 12, dir: 1, speed: 5, next: 2, dartReady: 0, bubbles: [], spawn: 0 };
+  function lifeStep(dt) {
+    if (still || !M) {
+      return;
+    }
+    if (clock > booth.nextSway && !booth.seq) {
+      booth.seq = [1, 2, 1, 0]; booth.seqT = clock; booth.nextSway = clock + 5 + Math.random() * 7;
+    }
+    if (booth.seq) {
+      const i = Math.floor((clock - booth.seqT) / 0.22);
+      if (i >= booth.seq.length) {
+        booth.seq = null; booth.frame = 0;
+      } else {
+        booth.frame = booth.seq[i];
+      }
+    }
+    if (clock > booth.nextFlash) {
+      booth.flashUntil = clock + 0.16; booth.stripT = clock + 0.35; booth.nextFlash = clock + 11 + Math.random() * 8;
+    }
+    if (clock > chess.next) {
+      chess.next = clock + 4 + Math.random() * 4;
+      const k = Math.floor(Math.random() * chess.pieces.length), pc = chess.pieces[k];
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([a, b]) => [pc[0] + a, pc[1] + b])
+        .filter(([i, j]) => i >= 0 && j >= 0 && i < 8 && j < 8 && !chess.pieces.some(q => q[0] === i && q[1] === j));
+      if (opts.length) {
+        const [i, j] = opts[Math.floor(Math.random() * opts.length)];
+        pc[0] = i; pc[1] = j; chess.moved = k;
+      }
+    }
+    const fm = M.machines.hamsi;
+    if (fm) {
+      const b = fm.def.fish, hov = (hover || focus || target) && (hover || focus || target).game === 'hamsi';
+      if (hov && clock > fish.dartReady) {
+        fish.tx = fish.x < (b.x0 + b.x1) / 2 ? b.x1 : b.x0; fish.ty = b.y0 + Math.random() * (b.y1 - b.y0);
+        fish.speed = 30; fish.dartReady = clock + 1.6;
+      } else if (clock > fish.next || Math.hypot(fish.tx - fish.x, fish.ty - fish.y) < 0.5) {
+        fish.tx = b.x0 + Math.random() * (b.x1 - b.x0); fish.ty = b.y0 + Math.random() * (b.y1 - b.y0);
+        fish.speed = 3 + Math.random() * 4; fish.next = clock + 2 + Math.random() * 3;
+      }
+      const dx = fish.tx - fish.x, dy = fish.ty - fish.y, d = Math.hypot(dx, dy);
+      if (d > 0.01) {
+        const m = Math.min(d, fish.speed * dt);
+        fish.x += dx / d * m; fish.y += dy / d * m;
+        if (Math.abs(dx) > 0.6) {
+          fish.dir = dx > 0 ? 1 : -1;
+        }
+      }
+      if (fish.speed > 10 && d < 1) {
+        fish.speed = 5;
+      }
+      fish.spawn -= dt;
+      if (fish.spawn <= 0) {
+        fish.spawn = 0.5 + Math.random() * 0.8;
+        const fromFish = Math.random() < 0.5;
+        fish.bubbles.push({ x: fromFish ? Math.round(fish.x + fish.dir * 3) : 5 + Math.floor(Math.random() * 13), y: fromFish ? fish.y - 1 : 17 });
+      }
+      for (const bb of fish.bubbles) {
+        bb.y -= dt * 7;
+      }
+      fish.bubbles = fish.bubbles.filter(bb => bb.y > b.surf + 0.5);
+    }
+  }
+  function drawBooth(W, p, bob) {
+    const d = p.def, x = p.x, y = p.y + bob;
+    if (!still && clock < booth.flashUntil) {
+      R(W, x + 5, y + 19, 25, 38, 'cr0'); R(W, x + 8, y + 22, 19, 32, 'wh');
+    }
+    W.drawImage(d.curtains[still ? 0 : booth.frame], x, y);
+    d.bulbs.forEach(([bx, by], i) => {
+      R(W, x + bx, y + by, 1, 1, still || (i + Math.floor(clock * 3)) % 3 ? 'go4' : 'go1');
+    });
+    const st = d.strip, grow = still ? 1 : clock < booth.stripT ? 0 : Math.min(1, (clock - booth.stripT) / 1.2);
+    const L = Math.round(3 + (st.max - 3) * grow);
+    R(W, x + st.x, y + st.y, st.w, L, 'cr0'); R(W, x + st.x + st.w - 1, y + st.y, 1, L, 'cr2');
+    ['pu1', 'te2', 'ro2', 'lf2'].forEach((k, f) => {
+      const fy = st.y + 1 + f * 4;
+      if (fy + 3 <= st.y + L) {
+        R(W, x + st.x + 1, y + fy, 3, 3, k); R(W, x + st.x + 2, y + fy + 1, 1, 1, 'wd5');
+      }
+    });
+  }
+  function drawChess(W, p) {
+    const bx = p.x + p.def.chess.x, by = p.y + p.def.chess.y;
+    chess.pieces.forEach(([i, j, white], k) => {
+      R(W, bx + i, by + j, 1, 1, white ? 'cr0' : 'ink1');
+      R(W, bx + i, by + j - 1, 1, 1, white ? 'wh' : k === chess.moved ? 'ro1' : 'ink2');
+    });
+  }
+  const FISH = ['.nnnn.', 'tmmmeh', '.wwww.'];
+  const FISHK = { n: 'nt3', m: 'mt4', w: 'cr0', t: 'nt4', e: 'ink0', h: 'mt5' };
+  function drawFish(W, p, bob) {
+    const fx0 = Math.round(p.x + fish.x) - 3, fy0 = Math.round(p.y + bob + fish.y) - 1;
+    FISH.forEach((row, j) => {
+      for (let i = 0; i < 6; i++) {
+        const k = FISHK[row[fish.dir > 0 ? i : 5 - i]];
+        if (k) {
+          R(W, fx0 + i, fy0 + j, 1, 1, k);
+        }
+      }
+    });
+    for (const bb of fish.bubbles) {
+      R(W, p.x + bb.x, Math.round(p.y + bob + bb.y), 1, 1, bb.y < p.def.fish.surf + 3 ? 'wh' : 'te5');
+    }
+  }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* shared presence *-*-*-*-*-*-*-*-*-*-*-*
+  // Other visitors in the same room. Positions travel as {spot, dx, dy, dir,
+  // moving, sit} relative to named spots so desktop and phone maps agree.
+  const peers = new Map(), bubbles = new Map();
+  let moveSent = 0, wasMoving = false, wasSit = false;
+  function encodePos() {
+    let best = 'door', bd = Infinity;
+    for (const k of SPOTS) {
+      const sp = M.spots[k];
+      if (sp) {
+        const d = Math.hypot(P.x - sp.x, P.y - sp.y);
+        if (d < bd) {
+          bd = d; best = k;
+        }
+      }
+    }
+    const sp = M.spots[best], c = v => Math.max(-64, Math.min(64, Math.round(v)));
+    return { spot: best, dx: c(P.x - sp.x), dy: c(P.y - sp.y), dir: P.dir, moving: !!P.moving, sit: !!P.sit };
+  }
+  function moved(force) {
+    if (!onMove || !M) {
+      return;
+    }
+    const now = performance.now(), sitting = !!P.sit;
+    if (force || (P.moving && now - moveSent >= 125) || (!P.moving && (wasMoving || wasSit !== sitting))) {
+      moveSent = now;
+      try {
+        onMove(encodePos());
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    wasMoving = !!P.moving; wasSit = sitting;
+  }
+  function resolvePos(pos) {
+    if (pos.sit && pos.spot === 'chess' && M.seat2) {
+      return { x: M.seat2.x, y: M.seat2.y, dir: M.seat2.face, sit: true };
+    }
+    const sp = M.spots[pos.spot] || M.spots.door;
+    let x = sp.x + pos.dx, y = sp.y + pos.dy;
+    if (!M.free(x, y)) {
+      const c = nearestCell(x, y);
+      if (c) {
+        x = c[0] * 4 + 2; y = c[1] * 4 + 2;
+      }
+    }
+    return { x, y, dir: pos.dir, sit: false };
+  }
+  function setPeers(list) {
+    const seen = new Set();
+    for (const raw of Array.isArray(list) ? list.slice(0, 8) : []) {
+      if (!raw || (typeof raw.id !== 'string' && typeof raw.id !== 'number')) {
+        continue;
+      }
+      const id = cleanText(raw.id, 40), pos = cleanPos(raw.pos);
+      if (!id || id === 'me' || !pos || !M) {
+        continue;
+      }
+      seen.add(id);
+      const at = resolvePos(pos);
+      let pr = peers.get(id);
+      if (!pr) {
+        pr = { x: at.x, y: at.y, step: 0 };
+        peers.set(id, pr);
+      }
+      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: at.x, ty: at.y, dir: at.dir, sit: at.sit, wantMove: pos.moving });
+    }
+    for (const id of [...peers.keys()]) {
+      if (!seen.has(id)) {
+        peers.delete(id); bubbles.delete(id);
+      }
+    }
+    kick();
+  }
+  function peersStep(dt) {
+    for (const pr of peers.values()) {
+      const dx = pr.tx - pr.x, dy = pr.ty - pr.y, d = Math.hypot(dx, dy);
+      if (d > 140) {
+        pr.x = pr.tx; pr.y = pr.ty;
+      } else if (d > 0.3) {
+        const m = Math.min(d, Math.max(70, d * 3) * dt);
+        pr.x += dx / d * m; pr.y += dy / d * m;
+        if (!pr.sit) {
+          pr.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+        }
+      }
+      pr.moving = d > 0.3 || pr.wantMove;
+      pr.step = pr.moving && !pr.sit ? (pr.step + dt * 8) % 4 : 0;
+    }
+    for (const [id, b] of bubbles) {
+      if (clock > b.until) {
+        bubbles.delete(id);
+      }
+    }
+  }
+  function say(id, msg) {
+    const key = id === 'me' ? 'me' : cleanText(id, 40), t = cleanText(msg, 90);
+    if (!t || (key !== 'me' && !peers.has(key))) {
+      return;
+    }
+    bubbles.set(key, { text: t, until: clock + 4 });
+    kick();
+  }
+  // a visitor sprite: own art set, lit by the floor under their feet
+  const litCache = new Map();
+  function drawVisitor(W, art, v, moving, step) {
+    const lv = Math.max(-1, Math.min(0, M.LM.at(v.x, v.y - 2)));
+    shadowAt(W, v.x + 1, v.y, 5, 1);
+    let img = v.sit ? (v.dir === 'left' ? art.sitLeft : art.sitRight) : art[v.dir][moving ? Math.floor(step) : 0];
+    if (!v.sit && !moving && !still && clock % 4 < 0.15 && art === playerArt) {
+      img = v.dir === 'down' ? art.blinkDown : v.dir === 'left' ? art.blinkLeft : v.dir === 'right' ? art.blinkRight : img;
+    }
+    let lit = litCache.get(img);
+    if (!lit) {
+      lit = [shift(img, -1), img];
+      litCache.set(img, lit);
+    }
+    W.drawImage(lit[lv < 0 ? 0 : 1], Math.round(v.x) - 8, Math.round(v.y) - 23 + (v.sit ? 1 : 0));
+  }
+  // name tag over a peer, and speech bubbles over anyone who just spoke
+  function drawPeerTag(W, pr) {
+    const nm = pr.name.toUpperCase(), w = measure(nm) + 6, x = Math.round(pr.x - w / 2), y = Math.round(pr.y) - 33;
+    R(W, x, y, w, 9, 'ink0'); R(W, x + 1, y + 1, w - 2, 7, 'lf1'); R(W, x + 1, y + 1, w - 2, 1, 'lf2');
+    text(W, nm, x + 3, y + 2, 'cr0');
+  }
+  function wrap(str, maxW) {
+    const lines = [];
+    let cur = '';
+    for (const word of str.split(/\s+/)) {
+      const tryLine = cur ? cur + ' ' + word : word;
+      if (measure(tryLine, { font: 'sign' }) <= maxW) {
+        cur = tryLine;
+      } else {
+        if (cur) {
+          lines.push(cur);
+        }
+        cur = word;
+        while (measure(cur, { font: 'sign' }) > maxW && cur.length > 1) {
+          let cut = cur.length - 1;
+          while (cut > 1 && measure(cur.slice(0, cut), { font: 'sign' }) > maxW) {
+            cut--;
+          }
+          lines.push(cur.slice(0, cut)); cur = cur.slice(cut);
+        }
+      }
+    }
+    if (cur) {
+      lines.push(cur);
+    }
+    if (lines.length > 3) {
+      lines.length = 3; lines[2] = lines[2].slice(0, Math.max(1, lines[2].length - 2)) + '..';
+    }
+    return lines;
+  }
+  function drawBubble(W, vx, vy, str, placed) {
+    const lines = wrap(str, 86), w = Math.max(...lines.map(l => measure(l, { font: 'sign' }))) + 8, h = lines.length * 10 + 5;
+    let x = Math.round(vx - w / 2), y = Math.round(vy) - 30 - h;
+    x = Math.max(cam.x + 2, Math.min(cam.x + view.w - w - 2, x));
+    // stack above any bubble already drawn this frame
+    for (let n = 0; n < 4; n++) {
+      const hit = placed.find(r => x < r.x + r.w && x + w > r.x && y < r.y + r.h + 3 && y + h + 3 > r.y);
+      if (!hit) {
+        break;
+      }
+      y = hit.y - h - 4;
+    }
+    y = Math.max(cam.y + view.safe + 2, y);
+    placed.push({ x, y, w, h });
+    R(W, x + 1, y, w - 2, h, 'ink1'); R(W, x, y + 1, w, h - 2, 'ink1');
+    R(W, x + 1, y + 1, w - 2, h - 2, 'cr0'); R(W, x + 1, y + h - 2, w - 2, 1, 'cr2');
+    const tx = Math.max(x + 3, Math.min(x + w - 5, Math.round(vx)));
+    R(W, tx, y + h, 3, 1, 'ink1'); R(W, tx + 1, y + h - 1, 1, 1, 'cr0'); R(W, tx + 1, y + h + 1, 1, 1, 'ink1');
+    lines.forEach((l, i) => text(W, l, x + 4, y + 2 + i * 10, 'ink1', { font: 'sign' }));
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* drawing *-*-*-*-*-*-*-*-*-*-*-*
@@ -874,7 +1244,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       R(c, ex, py - 2, 1, 5, 'ink0'); R(c, ex + sx, py - 1, 1, 3, 'ink0'); R(c, ex + 2 * sx, py, 1, 1, 'ink0');
       R(c, ex, py - 1, 1, 3, 'ink1'); R(c, ex + sx, py, 1, 1, 'ink1');
     }
-    const accent = o.kind === 'machine' ? ({ bitbybit: 'ro3', ucuca: 'go3', boop: 'te4', wiggle: 'lf4' })[o.game] : 'go3';
+    const accent = o.kind === 'machine' ? (ACCENT[o.game] || (EXTRA[o.game] && EXTRA[o.game].accent) || 'go3') : 'go3';
     R(c, x + 3, y + 4, 2, 2, accent);
     text(c, name, x + 7, y + 2, 'cr0', { font: 'sign' });
     text(c, hook, x + 5, y + 13, 'cr2', { font: 'sign' });
@@ -962,7 +1332,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     for (const p of M.props) {
       list.push({ base: p.base, p });
     }
-    list.push({ base: M.cat.base, cat: true }, { base: P.y, player: true });
+    list.push({ base: M.cat.base, cat: true }, { base: P.y + (P.sit ? 3 : 0), player: true });
+    for (const pr of peers.values()) {
+      list.push({ base: pr.y + (pr.sit ? 3 : 0), peer: pr });
+    }
     list.sort((a, b) => a.base - b.base);
     for (const it of list) {
       if (it.p) {
@@ -970,6 +1343,13 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         W.drawImage(frameOf(p, t), p.x, p.y + bob);
         if (p.id === M.scores.prop) {
           drawScores(W);
+        }
+        if (p.def && p.def.booth) {
+          drawBooth(W, p, bob);
+        } else if (p.def && p.def.chess) {
+          drawChess(W, p);
+        } else if (p.def && p.def.fish) {
+          drawFish(W, p, bob);
         }
         if (p.loop) {
           const s = p.screen;
@@ -982,21 +1362,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         }
       } else if (it.cat) {
         W.drawImage(M.catLit[cat.state] || M.catLit.sleepA, M.cat.x, M.cat.y);
+      } else if (it.peer) {
+        drawVisitor(W, peerArt, it.peer, it.peer.moving && !it.peer.sit, it.peer.step);
       } else {
-        const lv = Math.max(-1, Math.min(0, M.LM.at(P.x, P.y - 2)));
-        shadowAt(W, P.x + 1, P.y, 5, 1);
-        const F = playerArt;
-        let img = F[P.dir][P.moving ? Math.floor(P.step) : 0];
-        if (!P.moving && !still && clock % 4 < 0.15) {
-          img = P.dir === 'down' ? F.blinkDown : P.dir === 'left' ? F.blinkLeft : P.dir === 'right' ? F.blinkRight : img;
-        }
-        P.lvImg = P.lvImg || new Map();
-        let lit = P.lvImg.get(img);
-        if (!lit) {
-          lit = [shift(img, -1), img];
-          P.lvImg.set(img, lit);
-        }
-        W.drawImage(lit[lv < 0 ? 0 : 1], Math.round(P.x) - 8, Math.round(P.y) - 23);
+        drawVisitor(W, playerArt, { x: P.x, y: P.y, dir: P.dir, sit: !!P.sit }, P.moving, P.step);
       }
     }
     // lamps and plant baskets hanging from the beam, kept clear of the HUD signs
@@ -1033,6 +1402,22 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       }
       for (const h of cat.hearts) {
         W.drawImage(heartArt, Math.round(h.x + Math.sin(h.t * 6) * 1.5), Math.round(h.y - h.t * 10));
+      }
+    }
+    // who is who, and who is talking
+    if (!hold) {
+      const placed = [];
+      const mine = bubbles.get('me');
+      if (mine) {
+        drawBubble(W, P.x, P.y, mine.text, placed);
+      }
+      for (const [id, pr] of peers) {
+        const b = bubbles.get(id);
+        if (b) {
+          drawBubble(W, pr.x, pr.y, b.text, placed);
+        } else {
+          drawPeerTag(W, pr);
+        }
       }
     }
     // highlight ring and name tag
@@ -1087,6 +1472,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     clock += dt;
     stepPlayer(dt);
     follow(dt);
+    lifeStep(dt);
+    peersStep(dt);
+    moved(false);
     if (still && (cat.state === 'sit') && clock > cat.until) {
       cat.state = 'sleepA';
     }
@@ -1138,7 +1526,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       if (fx && performance.now() - fx.t0 >= fx.frames.length * fx.ms) {
         const r = fx.res, endFrame = fx.frames[fx.frames.length - 1];
         fx = null;
-        if (endFrame.crt !== undefined) {
+        if (endFrame.crt !== undefined || endFrame.keep) {
           hold = endFrame;
         }
         draw();
@@ -1296,6 +1684,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
 
   resize();
   start();
+  moved(true);
 
   // *-*-*-*-*-*-*-*-*-*-*-* api *-*-*-*-*-*-*-*-*-*-*-*
   function resume() {
@@ -1327,6 +1716,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       paused = true; stop(); stopRoomTone(); held.clear();
     },
     resume,
+    // shared presence: other visitors in the room and speech bubbles
+    setPeers,
+    say,
     // for tests and the dev page
     _debug: () => ({ kind: M.kind, view, cam, player: { x: P.x, y: P.y, dir: P.dir }, tod })
   };

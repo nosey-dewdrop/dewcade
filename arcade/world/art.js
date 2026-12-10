@@ -536,14 +536,9 @@ export function coffeeTable() {
   P.r(0, 2, 40, 9, 'wd4').r(0, 2, 40, 1, 'wd5').r(0, 2, 1, 9, 'wd5').r(39, 3, 1, 8, 'wd3');
   P.r(0, 11, 40, 2, 'wd2').r(0, 13, 40, 1, 'ink1');
   P.r(2, 14, 2, 4, 'wd1').r(36, 14, 2, 4, 'wd1').r(2, 14, 1, 4, 'wd2');
-  // board game
-  P.r(6, 3, 14, 7, 'wd1');
-  for (let j = 0; j < 3; j++) {
-    for (let i = 0; i < 6; i++) {
-      P.r(7 + i * 2, 4 + j * 2, 2, 2, (i + j) % 2 ? 'cr1' : 'ro2');
-    }
-  }
-  P.p(9, 4, 'te4').p(15, 8, 'go4');
+  // a jigsaw in progress
+  P.r(6, 3, 14, 7, 'wd1').r(7, 4, 12, 5, 'te2').r(7, 4, 5, 2, 'go3').r(12, 6, 4, 3, 'lf3').r(15, 4, 4, 2, 'ro3').p(9, 7, 'cr1').p(17, 8, 'pu3');
+  P.r(4, 8, 2, 2, 'go3').r(20, 3, 2, 2, 'lf3');
   // cards and mug
   P.r(23, 6, 5, 3, 'cr0').r(24, 5, 5, 3, 'cr1').p(26, 6, 'ro3');
   P.r(31, 1, 5, 6, 'cr0').r(35, 1, 1, 6, 'cr2').r(31, 1, 5, 1, 'wd1').r(31, 3, 5, 1, 'go3').r(36, 2, 1, 3, 'cr1');
@@ -617,14 +612,23 @@ export function bench() {
   return P.c;
 }
 
-// low tea table on the rug: a card game in progress, two cups, a snack bowl
+// low tea table on the rug with a chess game in progress and two cups;
+// the pieces are drawn live by the room so one can nudge now and then
 export function lowTable() {
-  const P = pen(30, 14);
-  P.el(15, 6, 14, 5, 'wd2').el(15, 5, 14, 5, 'wd4').r(5, 1, 14, 1, 'wd5');
-  P.r(5, 10, 2, 4, 'wd1').r(23, 10, 2, 4, 'wd1').r(5, 13, 2, 1, 'ink1').r(23, 13, 2, 1, 'ink1');
-  P.r(8, 3, 4, 5, 'cr0').r(9, 4, 2, 1, 'ro3').p(9, 6, 'ro3').r(13, 4, 4, 5, 'cr1').p(14, 5, 'ink1').p(15, 7, 'ink1');
-  P.r(12, 2, 3, 2, 'te3').r(18, 3, 3, 3, 'cr0').r(18, 3, 3, 1, 'wd1').r(22, 4, 3, 3, 'cr0').r(22, 4, 3, 1, 'go2');
-  P.el(15, 8, 3, 1, 'co2').p(14, 7, 'go3').p(16, 7, 'go4');
+  const P = pen(36, 18);
+  P.el(18, 8, 17, 6, 'wd1').el(18, 7, 17, 6, 'wd4').r(7, 1, 20, 1, 'wd5').r(3, 4, 1, 4, 'wd5');
+  P.r(6, 13, 2, 5, 'wd1').r(28, 13, 2, 5, 'wd1').r(6, 13, 1, 5, 'wd2').r(28, 13, 1, 5, 'wd2').r(6, 17, 2, 1, 'ink1').r(28, 17, 2, 1, 'ink1');
+  // board: wooden frame, 8x8 squares
+  P.r(13, 2, 10, 10, 'wd0').r(13, 2, 10, 1, 'wd2');
+  for (let j = 0; j < 8; j++) {
+    for (let i = 0; i < 8; i++) {
+      P.p(14 + i, 3 + j, (i + j) % 2 ? 'wd2' : 'cr1');
+    }
+  }
+  // tea cups and a little bowl of nuts
+  P.r(5, 5, 4, 4, 'cr0').r(5, 5, 4, 1, 'wd1').r(8, 6, 1, 3, 'cr2').r(9, 6, 1, 2, 'cr1');
+  P.r(27, 6, 4, 4, 'cr0').r(27, 6, 4, 1, 'go2').r(30, 7, 1, 3, 'cr2').r(31, 7, 1, 2, 'cr1');
+  P.el(29, 3, 3, 1, 'te2').p(28, 2, 'go3').p(30, 2, 'go4');
   return P.c;
 }
 export function floorCushion(k = 'go') {
@@ -657,6 +661,155 @@ export function basket(f = 0) {
     }
   }
   return P.c;
+}
+
+// photobooth: rose and plum cabin, scalloped striped awning, lit sign in a
+// ring of bulbs, a striped curtain on a rail with a gap showing the stool,
+// and a print slot on the side. Curtain, bulbs, strip and flash are drawn
+// live by the room on top of this base.
+export function booth(word = 'photo') {
+  const W = 46, H = 68, P = pen(W, H);
+  // sign board with room for a ring of bulbs
+  P.r(5, 0, 36, 13, 'pu0').r(6, 1, 34, 11, 'pu1').r(6, 1, 34, 1, 'pu2');
+  const sw = text(pen(1, 1).x, word, 0, 0, 'cr0', { font: 'sign' });
+  P.r(8, 3, 30, 8, 'ink1');
+  text(P.x, word, Math.round(23 - sw / 2), 3, 'go4', { font: 'sign' });
+  // cabin body
+  P.r(1, 13, 44, 49, 'pu0');
+  P.r(2, 14, 42, 47, 'ro2').r(2, 14, 2, 47, 'ro3').r(42, 14, 2, 47, 'ro1');
+  // scalloped awning with rose and cream stripes
+  for (let x = 1; x < 45; x++) {
+    const k = Math.floor((x - 1) / 3) % 2 ? 'cr1' : 'ro3', d = Math.floor((x - 1) / 3) % 2 ? 'cr2' : 'ro2';
+    P.r(x, 13, 1, 4, k).p(x, 16, d);
+    if ((x - 1) % 6 === 1 || (x - 1) % 6 === 4) {
+      P.p(x, 17, d);
+    }
+  }
+  P.r(1, 13, 44, 1, 'pu1');
+  // opening: dark inside, a lens on the back wall, the stool
+  P.r(5, 19, 25, 39, 'ink1').r(5, 19, 25, 39, 'pu0');
+  P.r(12, 24, 7, 5, 'ink1').r(13, 25, 5, 3, 'mt1').p(15, 26, 'te4').p(14, 25, 'mt3');
+  P.r(18, 48, 9, 2, 'go3').r(18, 48, 9, 1, 'go4').r(19, 50, 1, 7, 'mt2').r(25, 50, 1, 7, 'mt1').r(19, 54, 7, 1, 'mt2');
+  P.r(5, 57, 25, 1, 'pu1');
+  // curtain rail
+  P.r(4, 18, 27, 1, 'mt4').r(4, 19, 27, 1, 'mt2');
+  // side panel: coin slot, a button, the print slot
+  P.r(32, 21, 8, 6, 'pu1').r(33, 22, 6, 4, 'ink1').r(35, 23, 2, 2, 'go4').p(35, 23, 'cr0');
+  P.r(33, 30, 3, 3, 'te3').p(33, 30, 'te5').r(37, 30, 3, 3, 'lf3').p(37, 30, 'lf5');
+  P.r(32, 40, 9, 3, 'pu0').r(33, 41, 7, 1, 'ink0');
+  // base
+  P.r(1, 61, 44, 4, 'pu1').r(1, 61, 44, 1, 'pu2').r(1, 65, 44, 1, 'ink1').r(3, 66, 4, 2, 'ink1').r(39, 66, 4, 2, 'ink1');
+  // curtain frames: striped, hung from rings, the gap changes as it sways
+  const curtains = [];
+  for (const [gap, hem] of [[8, 0], [6, 1], [9, -1]]) {
+    const C = pen(W, H), right = 30 - gap;
+    for (let x = 5; x < right; x++) {
+      const band = Math.floor((x - 5) / 2) % 2;
+      for (let y = 20; y < 57; y++) {
+        const fold = (x - 5) % 2 === 1;
+        const k = band ? (fold ? 'pu1' : 'pu2') : (fold ? 'ro2' : 'ro3');
+        const sway = y > 40 ? Math.round(hem * (y - 40) / 16) : 0;
+        if (x + sway < 30 && x + sway >= 5) {
+          C.p(x + sway, y, k);
+        }
+      }
+      if ((x - 5) % 3 === 0) {
+        C.p(x, 19, 'mt4');
+      }
+    }
+    // hem and the edge fold catching the light
+    for (let x = 5; x < right + Math.max(0, hem); x++) {
+      C.p(x, 57, 'pu0');
+    }
+    for (let y = 20; y < 57; y++) {
+      const sway = y > 40 ? Math.round(hem * (y - 40) / 16) : 0;
+      C.p(right - 1 + sway, y, 'ro4');
+    }
+    curtains.push(C.c);
+  }
+  const bulbs = [];
+  for (let x = 6; x < 40; x += 3) {
+    bulbs.push([x, 0], [x, 12]);
+  }
+  for (let y = 3; y < 12; y += 3) {
+    bulbs.push([5, y], [40, y]);
+  }
+  return {
+    frames: [P.c], fps: 0, booth: true, curtains, bulbs,
+    strip: { x: 34, y: 42, w: 5, max: 16 },
+    screen: { x: 22, y: 20, w: 8, h: 30 }, bg: 'pu0'
+  };
+}
+
+// fanus: a glass fishbowl on a little wooden stand. Water, pebbles, weeds
+// and glass are authored here; the hamsi and its bubbles swim live.
+export function fishbowl() {
+  const frames = [];
+  const cx = 12, cy = 12, rx = 10, ry = 10, surf = 6;
+  const inside = (x, y, r = 0) => {
+    const dx = (x + 0.5 - cx) / (rx - r), dy = (y + 0.5 - cy) / (ry - r);
+    return dx * dx + dy * dy <= 1;
+  };
+  for (let f = 0; f < 2; f++) {
+    const P = pen(24, 36);
+    // stand with a lower shelf and a tin of fish food
+    P.r(2, 22, 20, 1, 'wd5').r(2, 23, 20, 2, 'wd4').r(2, 25, 20, 1, 'wd2');
+    for (const lx of [4, 11, 18]) {
+      P.r(lx, 26, 2, 10, 'wd2').p(lx, 26, 'wd3');
+    }
+    P.r(4, 31, 16, 1, 'wd3').r(4, 32, 16, 1, 'wd1');
+    P.r(13, 27, 4, 4, 'go3').r(13, 28, 4, 1, 'ro2').p(13, 27, 'go4');
+    P.r(3, 35, 18, 1, 'ink1');
+    // water inside the glass below the surface line
+    for (let y = 2; y < 22; y++) {
+      for (let x = 2; x < 22; x++) {
+        if (!inside(x, y, 1) || y < surf) {
+          continue;
+        }
+        const k = y === surf ? 'te5' : y < surf + 3 ? 'te4' : y < 15 ? 'te3' : 'te2';
+        P.p(x, y, k);
+      }
+    }
+    // curvature: a lighter column toward the right, a darker one at the left
+    for (let y = surf + 1; y < 19; y++) {
+      if (inside(18, y, 1)) {
+        P.p(18, y, y < 15 ? 'te4' : 'te3');
+      }
+      if (inside(4, y, 1)) {
+        P.p(4, y, 'te2');
+      }
+    }
+    // pebble floor
+    const peb = ['go2', 'co2', 'cr2', 'te1', 'wd3', 'go3', 'ro2'];
+    for (let y = 18; y < 22; y++) {
+      for (let x = 3; x < 21; x++) {
+        if (inside(x, y, 1)) {
+          P.p(x, y, peb[(x * 7 + y * 3) % peb.length]);
+        }
+      }
+    }
+    // weeds swaying
+    for (const [wx, top, k] of [[6, 10, 'lf3'], [7, 13, 'lf4'], [16, 9, 'lf3'], [17, 12, 'lf2']]) {
+      for (let y = top; y < 19; y++) {
+        const sway = (y < 14 ? (f ? 1 : 0) : 0) * (wx < 10 ? 1 : -1);
+        P.p(wx + sway + ((y + wx) % 3 === 0 ? 1 : 0), y, k);
+      }
+    }
+    // glass: thin rim, outline lighter on the lit side, highlight arcs
+    for (let y = 1; y < 23; y++) {
+      for (let x = 1; x < 23; x++) {
+        if (inside(x, y) && !inside(x, y, 1)) {
+          P.p(x, y, x < cx && y < cy ? 'te5' : x >= cx && y >= cy ? 'te2' : 'te4');
+        }
+      }
+    }
+    P.clr(7, 1, 10, 2);
+    P.r(7, 2, 10, 1, 'te5').r(8, 1, 8, 1, 'mt4').p(7, 1, 'te4').p(16, 1, 'te4');
+    P.p(5, 7, 'wh').p(4, 8, 'wh').p(4, 9, 'cr0').p(5, 6, 'cr0');
+    P.p(17, 17, 'te5').p(18, 16, 'te5');
+    frames.push(P.c);
+  }
+  return { frames, fps: 0.7, fish: { x0: 5, x1: 18, y0: 8, y1: 16, surf }, screen: { x: 3, y: 4, w: 18, h: 16 }, bg: 'te3' };
 }
 
 export function clock() {
@@ -992,6 +1145,9 @@ export function playerFrames() {
     blinkDown: front(BLINK_HEAD, stand),
     blinkLeft: side(SIDE_BLINK, SIDE_LEGS.stand)
   };
+  const SIT_LEGS = ['..knnnnnk.......', '..kWwkkkk.......', '..kkk...........', '................'];
+  F.sitLeft = side(SIDE_HEAD, SIT_LEGS);
+  F.sitRight = flipX(F.sitLeft);
   F.right = F.left.map(flipX);
   F.blinkRight = flipX(F.blinkLeft);
   return F;

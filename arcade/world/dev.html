@@ -9,7 +9,7 @@ const q = new URLSearchParams(location.search);
 const log = s => { document.getElementById('log').textContent = s; };
 if (q.has('sheet')) {
   document.getElementById('world').remove();
-  const items = [A.bitbybit().frames[0], A.ucuca().frames[0], A.boop().frames[0], A.wiggle().frames[1], A.jukebox().frames[0], A.scoreboard(), A.phone(), A.door(), A.windowFrame().c, A.chair(), A.stool(), A.sofa(), A.sideTable(), A.floorLamp(), A.catBed(), A.beanbag(), A.umbrellaStand(), A.monstera(0), A.snakePlant(0), A.shelf(), A.bookcase(), A.vending(0), A.posterBoop(), A.posterMoon(), A.clock(), A.neon().on, A.easel(), A.counter(), A.openSign(true)];
+  const items = [A.fishbowl().frames[0], A.lowTable(), A.booth().frames[0], ...A.booth().curtains, A.bitbybit().frames[0], A.ucuca().frames[0], A.boop().frames[0], A.wiggle().frames[1], A.jukebox().frames[0], A.scoreboard(), A.phone(), A.door(), A.windowFrame().c, A.chair(), A.stool(), A.sofa(), A.sideTable(), A.floorLamp(), A.catBed(), A.beanbag(), A.umbrellaStand(), A.monstera(0), A.snakePlant(0), A.shelf(), A.bookcase(), A.vending(0), A.posterBoop(), A.posterMoon(), A.clock(), A.neon().on, A.easel(), A.counter(), A.openSign(true)];
   const pf = A.playerFrames(), cf = A.catFrames();
   const chars = [...pf.down, ...pf.up, ...pf.left, ...pf.right, pf.blinkDown, ...Object.values(cf), A.heart()];
   const S = +(q.get('s') || 5), cv = document.createElement('canvas'); cv.id = 'sheet';
@@ -28,8 +28,21 @@ if (q.has('sheet')) {
   const w = mountWorld(document.getElementById('world'), {
     lang: q.get('lang') || 'en', time: q.get('tod') || undefined,
     onEnter(id) { log('enter ' + id); document.getElementById('game-name').textContent = id; game.hidden = false; game.dataset.id = id; },
-    onAction(a) { log('action ' + a); }
+    onAction(a) { log('action ' + a); },
+    onMove(pos) { window.__moves = (window.__moves || []).concat([pos]); log('move ' + JSON.stringify(pos)); }
   });
+  // ?peer=1 fakes a friend walking between spots and chatting
+  if (q.has('peer')) {
+    let t = 0;
+    const route = q.get('peer') === 'sit' ? null : [['boop', -30, 4], ['boop', 10, 6], ['chess', 4, 10], ['door', 0, 6]];
+    setInterval(() => {
+      t++;
+      if (!route) { w.setPeers([{ id: 'p1', name: 'ayla', pos: { spot: 'chess', dx: 0, dy: 0, dir: 'left', moving: false, sit: true } }]); return; }
+      const leg = route[Math.floor(t / 24) % route.length];
+      w.setPeers([{ id: 'p1', name: 'ayla', pos: { spot: leg[0], dx: leg[1], dy: leg[2], dir: 'down', moving: t % 24 < 6 } }, { id: 'junk', name: 'x', pos: { spot: 'nowhere', dx: 1e9 } }]);
+    }, 125);
+    setTimeout(() => { w.say('p1', 'chess at the tea table?'); w.say('me', 'yes! bring tea'); }, 1500);
+  }
   document.getElementById('back').onclick = async () => { game.hidden = true; await w.returnFrom(game.dataset.id); log('back'); };
   window.__world = w;
 }

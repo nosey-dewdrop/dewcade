@@ -247,6 +247,10 @@ export function buildLayout(kind, tod) {
   return M;
 }
 
+function chessDef() {
+  return { frames: [A.lowTable()], fps: 0, chess: { x: 14, y: 3 }, screen: { x: 13, y: 2, w: 10, h: 10 }, bg: 'wd1' };
+}
+
 function machine(id, def, x, base, use) {
   const h = def.frames[0].height;
   return { id, kind: 'machine', game: id, def, frames: def.frames, fps: def.fps, seq: def.seq, x, y: base - h, w: def.frames[0].width, h, base, use, foot: null };
@@ -263,9 +267,8 @@ function wide() {
     { id: 'records', spr: A.scoreboard(), x: 178, y: 32 },
     { id: 'door', spr: A.door(), x: 220, y: 35 },
     { id: 'invite', spr: A.phone(), x: 256, y: 44 },
-    { id: 'shelf', spr: A.shelf(), x: 350, y: 30 },
-    { id: 'poster1', spr: A.posterMoon(), x: 351, y: 50 },
-    { id: 'poster2', spr: A.posterBoop(), x: 367, y: 51 },
+    { id: 'poster1', spr: A.posterMoon(), x: 68, y: 36 },
+    { id: 'poster2', spr: A.posterBoop(), x: 434, y: 36 },
     { id: 'clock', spr: A.clock(), x: 284, y: 33 }
   ];
   M.wallDecor = wallDecor;
@@ -285,8 +288,15 @@ function wide() {
     bitbybit: machine('bitbybit', A.bitbybit(), 140, 98, { x: 156, y: 108, face: 'up' }),
     wiggle: machine('wiggle', A.wiggle(), 310, 98, { x: 326, y: 108, face: 'up' }),
     ucuca: machine('ucuca', A.ucuca(), 96, 170, { x: 121, y: 180, face: 'up' }),
-    boop: machine('boop', A.boop(), 292, 170, { x: 318, y: 180, face: 'up' })
+    boop: machine('boop', A.boop(), 292, 170, { x: 318, y: 180, face: 'up' }),
+    booth: machine('booth', A.booth(), 348, 98, { x: 371, y: 108, face: 'up' }),
+    chess: machine('chess', chessDef(), 200, 144, { x: 176, y: 146, face: 'right' }),
+    hamsi: machine('hamsi', A.fishbowl(), 64, 142, { x: 76, y: 152, face: 'up' })
   };
+  m.hamsi.foot = { x: 65, y: 132, w: 22, h: 10 };
+  m.booth.foot = { x: 348, y: 86, w: 46, h: 12 };
+  m.chess.foot = { x: 203, y: 132, w: 30, h: 12 };
+  m.chess.sit = { x: 189, y: 142, face: 'right' };
   m.ucuca.foot = { x: 96, y: 150, w: 50, h: 20 };
   m.boop.foot = { x: 293, y: 152, w: 50, h: 18 };
   m.bitbybit.foot = { x: 140, y: 86, w: 33, h: 12 };
@@ -295,7 +305,7 @@ function wide() {
   const juke = A.jukebox();
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop,
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi,
     prop('jukebox', juke.frames, 276, 52, { fps: juke.fps, kind: 'action', action: 'music', use: { x: 290, y: 108, face: 'up' }, foot: { x: 276, y: 86, w: 28, h: 12 } }),
     prop('bookcase', A.bookcase(), 26, 34, { foot: { x: 26, y: 84, w: 36, h: 12 } }),
     prop('plant1', plantA, 62, 70, { fps: 0.8, foot: { x: 68, y: 98, w: 14, h: 6 } }),
@@ -304,9 +314,8 @@ function wide() {
     prop('umbrella', A.umbrellaStand(), 251, 74, { foot: { x: 252, y: 94, w: 10, h: 6 } }),
     prop('coats', A.coatRack(), 198, 57, { foot: { x: 201, y: 93, w: 12, h: 6 } }),
     prop('bench', A.bench(), 91, 84, { foot: { x: 91, y: 92, w: 38, h: 10 } }),
-    prop('teatable', A.lowTable(), 203, 128, { foot: { x: 206, y: 134, w: 24, h: 8 } }),
-    prop('cushionL', A.floorCushion('go'), 184, 133, { foot: { x: 185, y: 135, w: 14, h: 7 } }),
-    prop('cushionR', A.floorCushion('te'), 236, 134, { foot: { x: 237, y: 136, w: 14, h: 7 } }),
+    prop('cushionL', A.floorCushion('go'), 181, 134, { foot: { x: 182, y: 136, w: 14, h: 7 } }),
+    prop('cushionR', A.floorCushion('te'), 238, 135, { foot: { x: 239, y: 137, w: 14, h: 7 } }),
     prop('chair', A.chair(), 76, 157, { foot: { x: 77, y: 168, w: 14, h: 8 } }),
     prop('stoolL', A.stool('co'), 276, 146, { foot: { x: 277, y: 154, w: 12, h: 8 } }),
     prop('stoolR', A.stool('co'), 346, 146, { foot: { x: 347, y: 154, w: 12, h: 8 } }),
@@ -329,7 +338,7 @@ function wide() {
     { id: 'invite', action: 'invite', ...wallDecor[3], use: { x: 262, y: 104, face: 'up' } }
   ];
   M.stringLights = [[24, 84], [84, 132], [134, 178], [178, 212], [260, 306], [306, 350], [350, 398], [398, 456]];
-  M.hangers = [{ k: 'plant', x: 40 }, { k: 'lamp', x: 72 }, { k: 'plant', x: 120 }, { k: 'lamp', x: 166 }, { k: 'plant', x: 268 }, { k: 'lamp', x: 300 }, { k: 'plant', x: 362 }, { k: 'lamp', x: 412 }, { k: 'plant', x: 446 }];
+  M.hangers = [{ k: 'plant', x: 40 }, { k: 'lamp', x: 72 }, { k: 'plant', x: 120 }, { k: 'lamp', x: 166 }, { k: 'plant', x: 268 }, { k: 'lamp', x: 300 }, { k: 'plant', x: 412 }, { k: 'lamp', x: 446 }];
   M.scores = { x: 178, y: 32 };
   M.start = { x: 236, y: 104, dir: 'down' };
   M.lightsAt = {
@@ -338,7 +347,7 @@ function wide() {
     glows: [
       { x: 156, y: 104, rx: 24, ry: 9 }, { x: 326, y: 104, rx: 24, ry: 9 }, { x: 290, y: 102, rx: 20, ry: 8 }, { x: 318, y: 162, rx: 40, ry: 16 },
       { x: 414, y: 102, rx: 26, ry: 10 }, { x: 290, y: 66, rx: 22, ry: 24 }, { x: 414, y: 66, rx: 24, ry: 30 }, { x: 236, y: 31, rx: 36, ry: 11 },
-      { x: 156, y: 62, rx: 24, ry: 26 }, { x: 326, y: 62, rx: 24, ry: 26 }
+      { x: 156, y: 62, rx: 24, ry: 26 }, { x: 326, y: 62, rx: 24, ry: 26 }, { x: 371, y: 104, rx: 26, ry: 9 }, { x: 371, y: 60, rx: 26, ry: 30 }
     ],
     windows: [{ x: 95, y: 79, w: 30, h: 34, skew: 0.55, gaps: [[14, 3]] }, { x: 228, y: 79, w: 16, h: 14, skew: 0.55 }],
     vignette: { x: 240, y: 150, rx: 226, ry: 136 }
@@ -370,14 +379,21 @@ function tall() {
     ctx => puddle(ctx, 81, 99),
     ctx => rug(ctx, 28, 338, 160, 62, ['te1', 'te2', 'te3', 'cr2', 'go3']),
     ctx => yarn(ctx, 88, 232),
-    ctx => token(ctx, 52, 106), ctx => token(ctx, 57, 109), ctx => token(ctx, 178, 258), ctx => token(ctx, 92, 140), ctx => puddle(ctx, 149, 100)
+    ctx => token(ctx, 52, 106), ctx => token(ctx, 57, 109), ctx => token(ctx, 178, 258), ctx => token(ctx, 92, 176), ctx => puddle(ctx, 149, 100)
   ];
   const m = {
     bitbybit: machine('bitbybit', A.bitbybit(), 15, 98, { x: 31, y: 108, face: 'up' }),
     wiggle: machine('wiggle', A.wiggle(), 172, 98, { x: 188, y: 108, face: 'up' }),
     ucuca: machine('ucuca', A.ucuca(), 14, 170, { x: 39, y: 180, face: 'up' }),
-    boop: machine('boop', A.boop(), 136, 224, { x: 162, y: 234, face: 'up' })
+    boop: machine('boop', A.boop(), 136, 224, { x: 162, y: 234, face: 'up' }),
+    booth: machine('booth', A.booth(), 162, 176, { x: 185, y: 186, face: 'up' }),
+    chess: machine('chess', chessDef(), 114, 264, { x: 94, y: 266, face: 'right' }),
+    hamsi: machine('hamsi', A.fishbowl(), 118, 150, { x: 130, y: 160, face: 'up' })
   };
+  m.hamsi.foot = { x: 119, y: 140, w: 22, h: 10 };
+  m.booth.foot = { x: 162, y: 164, w: 46, h: 12 };
+  m.chess.foot = { x: 117, y: 252, w: 30, h: 12 };
+  m.chess.sit = { x: 103, y: 262, face: 'right' };
   m.ucuca.foot = { x: 14, y: 150, w: 50, h: 20 };
   m.boop.foot = { x: 137, y: 206, w: 50, h: 18 };
   m.bitbybit.foot = { x: 15, y: 86, w: 33, h: 12 };
@@ -386,18 +402,17 @@ function tall() {
   const juke = A.jukebox();
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop,
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi,
     prop('jukebox', juke.frames, 178, 262, { fps: juke.fps, kind: 'action', action: 'music', use: { x: 192, y: 318, face: 'up' }, foot: { x: 178, y: 296, w: 28, h: 12 } }),
     prop('records', A.easel(), 128, 262, { kind: 'action', action: 'records', use: { x: 148, y: 318, face: 'up' }, foot: { x: 130, y: 298, w: 36, h: 10 } }),
     prop('counter', A.counter(), 13, 268, { foot: { x: 13, y: 278, w: 76, h: 30 } }),
     prop('barstool1', A.stool('go'), 23, 300, { foot: { x: 21, y: 308, w: 12, h: 8 } }),
     prop('barstool2', A.stool('go'), 53, 300, { foot: { x: 51, y: 308, w: 12, h: 8 } }),
-    prop('vending', [A.vending(0), A.vending(1)], 172, 128, { fps: 0.25, glow: true, foot: { x: 172, y: 172, w: 30, h: 12 } }),
+    prop('vending', [A.vending(0), A.vending(1)], 178, 346, { fps: 0.25, glow: true, foot: { x: 178, y: 390, w: 30, h: 12 } }),
     prop('umbrella', A.umbrellaStand(), 74, 72, { foot: { x: 75, y: 92, w: 10, h: 6 } }),
     prop('coats', A.coatRack(), 142, 57, { foot: { x: 145, y: 93, w: 12, h: 6 } }),
-    prop('teatable', A.lowTable(), 118, 246, { foot: { x: 121, y: 252, w: 24, h: 8 } }),
-    prop('cushionL', A.floorCushion('go'), 99, 250, { foot: { x: 100, y: 252, w: 14, h: 7 } }),
-    prop('cushionR', A.floorCushion('ro'), 150, 251, { foot: { x: 151, y: 253, w: 14, h: 7 } }),
+    prop('cushionL', A.floorCushion('go'), 95, 254, { foot: { x: 96, y: 256, w: 14, h: 7 } }),
+    prop('cushionR', A.floorCushion('ro'), 152, 255, { foot: { x: 153, y: 257, w: 14, h: 7 } }),
     prop('chair', A.chair(), 66, 157, { foot: { x: 67, y: 168, w: 14, h: 8 } }),
     prop('stoolL', A.stool('co'), 120, 200, { foot: { x: 121, y: 208, w: 12, h: 8 } }),
     prop('stoolR', A.stool('co'), 190, 200, { foot: { x: 191, y: 208, w: 12, h: 8 } }),
@@ -407,7 +422,6 @@ function tall() {
     prop('lamp', A.floorLamp(), 120, 362, { glow: true, foot: { x: 122, y: 400, w: 10, h: 8 } }),
     prop('beanbag', A.beanbag(), 26, 374, { foot: { x: 28, y: 380, w: 20, h: 12 } }),
     prop('plant1', plantA, 140, 374, { fps: 0.7, phase: 1, foot: { x: 146, y: 402, w: 14, h: 6 } }),
-    prop('plant2', plantB, 186, 386, { fps: 0.6, foot: { x: 188, y: 404, w: 10, h: 8 } }),
     prop('plant3', plantB, 10, 70, { fps: 0.5, foot: { x: 12, y: 88, w: 10, h: 8 } })
   ];
   M.cat = { x: 63, y: 217, base: 231 };
@@ -425,7 +439,7 @@ function tall() {
     lamps: [{ x: 54, y: 152, rx: 36, ry: 17, inner: 0.45 }, { x: 127, y: 388, rx: 50, ry: 22, inner: 0.42 }, { x: 46, y: 284, rx: 44, ry: 16, inner: 0 }],
     glows: [
       { x: 31, y: 104, rx: 22, ry: 8 }, { x: 188, y: 104, rx: 22, ry: 8 }, { x: 162, y: 216, rx: 40, ry: 16 }, { x: 192, y: 312, rx: 20, ry: 8 },
-      { x: 187, y: 180, rx: 24, ry: 9 }, { x: 104, y: 31, rx: 34, ry: 10 }, { x: 31, y: 62, rx: 22, ry: 26 }, { x: 188, y: 62, rx: 22, ry: 26 }
+      { x: 185, y: 180, rx: 26, ry: 9 }, { x: 193, y: 404, rx: 22, ry: 8 }, { x: 104, y: 31, rx: 34, ry: 10 }, { x: 31, y: 62, rx: 22, ry: 26 }, { x: 188, y: 62, rx: 22, ry: 26 }
     ],
     windows: [{ x: 54, y: 79, w: 20, h: 30, skew: 0.55, gaps: [[8, 3]] }, { x: 96, y: 79, w: 16, h: 14, skew: 0.55 }],
     vignette: { x: 110, y: 220, rx: 130, ry: 250 }
