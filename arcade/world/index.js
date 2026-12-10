@@ -36,6 +36,7 @@ const EXTRA = {
   booth: { en: ['photobooth', 'four snaps, one strip.', 'Enter the photobooth'], tr: ['fotoğraf kabini', 'dört kare, tek şerit.', 'Fotoğraf kabinine gir'], accent: 'ro3' },
   chess: { en: ['chess', 'a game at the tea table.', 'Play chess'], tr: ['satranç', 'çay masasında bir oyun.', 'Satranç oyna'], accent: 'cr1' },
   hamsi: { en: ['hamsilyon', 'dive for rare answers.', 'Play hamsilyon'], tr: ['hamsilyon', 'nadir cevaplar için dal.', 'hamsilyon oyna'], accent: 'te4' },
+  sudoku: { en: ['sudoku', 'solve together or race.', 'Play sudoku'], tr: ['sudoku', 'birlikte çöz ya da yarış.', 'Sudoku oyna'], accent: 'cr1' },
   jukebox: { en: ['jukebox', 'make a tune, press it on a record.', 'Play the jukebox'], tr: ['müzik kutusu', 'bir ezgi yap, plağa bas.', 'Müzik kutusunu çal'], accent: 'go4' }
 };
 const ACCENT = { bitbybit: 'ro3', ucuca: 'go3', boop: 'te4', wiggle: 'lf4' };
@@ -49,7 +50,7 @@ function entryInfo(id, lang) {
   return [g.name, g[lang] || g.en, (WORDS[lang] || WORDS.en).play(g.name)];
 }
 // named places that exist in both rooms, used to share where a visitor is
-const SPOTS = ['door', 'bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'hamsi', 'jukebox', 'records', 'invite', 'cat', 'lounge'];
+const SPOTS = ['door', 'bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'hamsi', 'sudoku', 'jukebox', 'records', 'invite', 'cat', 'lounge'];
 const DIRS = ['up', 'down', 'left', 'right'];
 function cleanPos(p) {
   if (!p || typeof p !== 'object' || !SPOTS.includes(p.spot) || !DIRS.includes(p.dir)) {
@@ -245,7 +246,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       p.lit = p.frames.map(f => shift(f, lv));
       if (p.kind === 'machine') {
         p.screen = p.def.screen;
-        if (!p.def.booth && !p.def.chess && !p.def.fish && !p.def.jukebox) {
+        if (!p.def.booth && !p.def.chess && !p.def.fish && !p.def.jukebox && !p.def.sudoku) {
           p.loop = attract(p.id, p.screen.w, p.screen.h);
           for (let i = 0; i < (p.id === 'bitbybit' ? 230 : 60); i++) {
             p.loop.step();
@@ -1194,8 +1195,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     wasMoving = !!P.moving; wasSit = sitting;
   }
   function resolvePos(pos) {
-    if (pos.sit && pos.spot === 'chess' && M.seat2) {
-      return { x: M.seat2.x, y: M.seat2.y, dir: M.seat2.face, sit: true };
+    const seatOf = pos.sit && M.machines[pos.spot] && (M.machines[pos.spot].seat2 || (pos.spot === 'chess' && M.seat2));
+    if (seatOf) {
+      return { x: seatOf.x, y: seatOf.y, dir: seatOf.face, sit: true, base: seatOf.base };
     }
     const sp = M.spots[pos.spot] || M.spots.door;
     let x = sp.x + pos.dx, y = sp.y + pos.dy;
@@ -1224,7 +1226,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         pr = { x: at.x, y: at.y, step: 0 };
         peers.set(id, pr);
       }
-      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: at.x, ty: at.y, dir: at.dir, sit: at.sit, wantMove: pos.moving, look: lookOf(raw.look), variant: hashId(id) % 2 });
+      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: at.x, ty: at.y, dir: at.dir, sit: at.sit, seatBase: at.base, wantMove: pos.moving, look: lookOf(raw.look), variant: hashId(id) % 2 });
     }
     for (const id of [...peers.keys()]) {
       if (!seen.has(id)) {
@@ -1494,9 +1496,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     for (const p of M.props) {
       list.push({ base: p.base, p });
     }
-    list.push({ base: M.cat.base, cat: true }, { base: P.y + (P.sit ? 3 : 0), player: true });
+    list.push({ base: M.cat.base, cat: true }, { base: P.sit && P.sit.base ? P.sit.base : P.y + (P.sit ? 3 : 0), player: true });
     for (const pr of peers.values()) {
-      list.push({ base: pr.y + (pr.sit ? 3 : 0), peer: pr });
+      list.push({ base: pr.sit && pr.seatBase ? pr.seatBase : pr.y + (pr.sit ? 3 : 0), peer: pr });
     }
     list.sort((a, b) => a.base - b.base);
     for (const it of list) {
@@ -1519,6 +1521,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
           drawBooth(W, p, bob);
         } else if (p.def && p.def.chess) {
           drawChess(W, p);
+        } else if (p.def && p.def.sudoku) {
+          const tap = !still && clock % 5 > 4.3 && Math.floor(clock * 8) % 2 ? 1 : 0;
+          const px = p.x + p.def.sudoku.x, py = p.y + p.def.sudoku.y - tap;
+          R(W, px, py + 3, 1, 1, 'ro3'); R(W, px + 1, py + 2, 1, 1, 'go3'); R(W, px + 2, py + 1, 1, 1, 'go3'); R(W, px + 3, py, 1, 1, 'go4');
+          R(W, px + 4, py - 1, 1, 1, 'wd5'); R(W, px + 5, py - 2, 1, 1, 'ink1');
         } else if (p.def && p.def.fish) {
           drawFish(W, p, bob);
         }
@@ -1555,7 +1562,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     // steam, dust, hearts
     if (!still) {
-      for (const s of [M.steam, M.steam2].filter(Boolean)) {
+      for (const s of [M.steam, M.steam2, M.steam3].filter(Boolean)) {
         for (let w = 0; w < 3; w++) {
           const ph = (Math.floor(clock * 6) + w * 3) % 9;
           const yy = s.y - ph, xx = s.x + Math.round(Math.sin((ph + w) * 0.9)) + (w - 1);

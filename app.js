@@ -14,7 +14,7 @@
   let simulationTick = null;
   const touchStops = [];
   // 'arcade' is the shared room view with nobody at a machine: bitbybit stays suspended, as for any other game.
-  const gameIds = new Set(['bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'arcade', 'hamsi', 'jukebox']);
+  const gameIds = new Set(['bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'arcade', 'hamsi', 'jukebox', 'sudoku']);
   let activeGame = 'bitbybit';
   let gameEpoch = 0;
   const switchListeners = new Set();

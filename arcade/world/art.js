@@ -812,6 +812,42 @@ export function fishbowl() {
   return { frames, fps: 0.7, fish: { x0: 5, x1: 18, y0: 8, y1: 16, surf }, screen: { x: 3, y: 4, w: 18, h: 16 }, bg: 'te3' };
 }
 
+// sudoku desk: a little writing desk under a brass lamp, a folded newspaper
+// with a sudoku half filled in two inks, a coffee cup. The pencil is drawn
+// live so it can tap now and then.
+export function sudokuDesk() {
+  const P = pen(38, 28);
+  // desk top (deep enough for the paper), front, legs
+  P.r(0, 4, 38, 14, 'wd4').r(0, 4, 38, 1, 'wd3').r(0, 17, 38, 1, 'wd5').r(0, 4, 1, 14, 'wd3').r(37, 4, 1, 14, 'wd2');
+  P.r(0, 18, 38, 4, 'wd2').r(0, 18, 38, 1, 'wd3').r(14, 19, 10, 2, 'wd1').r(18, 19, 2, 1, 'go3');
+  P.r(1, 22, 36, 1, 'ink1').r(2, 22, 2, 6, 'wd1').r(34, 22, 2, 6, 'wd1').r(2, 22, 1, 6, 'wd2').r(34, 22, 1, 6, 'wd2');
+  // folded newspaper: a column of text on the left, the grid on the right
+  P.r(9, 4, 20, 14, 'cr2').r(9, 4, 20, 13, 'cr1').r(9, 4, 20, 1, 'cr0');
+  for (let y = 6; y < 16; y += 2) {
+    P.r(10, y, 3, 1, 'mt3');
+  }
+  P.r(10, 5, 3, 1, 'ink2');
+  const gx = 14, gy = 4;
+  P.r(gx, gy, 13, 13, 'cr0');
+  for (let k = 0; k < 13; k += 4) {
+    P.r(gx + k, gy, 1, 13, 'ink2').r(gx, gy + k, 13, 1, 'ink2');
+  }
+  // printed givens, then two players' pencil marks (teal and rose)
+  const marks = [[0, 0, 'ink1'], [2, 1, 'ink1'], [4, 0, 'ink1'], [7, 2, 'ink1'], [1, 4, 'ink1'], [5, 5, 'ink1'], [8, 6, 'ink1'], [3, 7, 'ink1'], [6, 8, 'ink1'],
+    [1, 1, 'te2'], [3, 2, 'te2'], [6, 1, 'te2'], [0, 6, 'te2'], [4, 4, 'ro2'], [7, 4, 'ro2'], [2, 7, 'ro2'], [8, 8, 'ro2']];
+  for (const [i, j, k] of marks) {
+    P.p(gx + 1 + i + Math.floor(i / 3), gy + 1 + j + Math.floor(j / 3), k);
+  }
+  // brass lamp on the left; the bulb glows
+  P.r(2, 13, 6, 2, 'mt1').r(3, 12, 4, 1, 'mt3');
+  P.line(5, 11, 5, 4, 'mt3').line(5, 4, 3, 2, 'mt3');
+  P.g(['..aaaa.', '.abbbbc', 'ddddddd', '..eLe..'], { a: 'go4', b: 'go2', c: 'go1', d: 'go1', e: 'go4', L: 'cr0' }, 0, 0);
+  // coffee cup on a saucer
+  P.r(30, 12, 7, 2, 'cr2').r(30, 12, 7, 1, 'cr1');
+  P.r(31, 8, 4, 5, 'cr0').r(34, 8, 1, 5, 'cr2').r(31, 8, 4, 1, 'wd1').r(35, 9, 1, 3, 'cr1');
+  return P.c;
+}
+
 export function clock() {
   const P = pen(13, 13);
   P.el(6.5, 6.5, 6, 6, 'wd1').el(6.5, 6.5, 5, 5, 'cr1').el(6.5, 6.5, 4, 4, 'cr0');

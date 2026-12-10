@@ -247,6 +247,9 @@ export function buildLayout(kind, tod) {
   return M;
 }
 
+function sudokuDef() {
+  return { frames: [A.sudokuDesk()], fps: 0, sudoku: { x: 18, y: 13 }, screen: { x: 14, y: 4, w: 13, h: 13 }, bg: 'cr1' };
+}
 function jukeDef() {
   const j = A.jukebox();
   return { frames: j.frames, fps: j.fps, jukebox: true, screen: { x: 7, y: 3, w: 14, h: 11 }, bg: 'go2' };
@@ -296,9 +299,13 @@ function wide() {
     booth: machine('booth', A.booth(), 348, 98, { x: 371, y: 108, face: 'up' }),
     chess: machine('chess', chessDef(), 200, 144, { x: 176, y: 146, face: 'right' }),
     hamsi: machine('hamsi', A.fishbowl(), 64, 142, { x: 76, y: 152, face: 'up' }),
-    jukebox: machine('jukebox', jukeDef(), 276, 98, { x: 290, y: 108, face: 'up' })
+    jukebox: machine('jukebox', jukeDef(), 276, 98, { x: 290, y: 108, face: 'up' }),
+    sudoku: machine('sudoku', sudokuDef(), 384, 158, { x: 366, y: 160, face: 'right' })
   };
   m.jukebox.foot = { x: 276, y: 86, w: 28, h: 12 };
+  m.sudoku.foot = { x: 386, y: 146, w: 34, h: 12 };
+  m.sudoku.sit = { x: 375, y: 142, face: 'right', base: 159 };
+  m.sudoku.seat2 = { x: 429, y: 142, face: 'left', base: 159 };
   m.hamsi.foot = { x: 65, y: 132, w: 22, h: 10 };
   m.booth.foot = { x: 348, y: 86, w: 46, h: 12 };
   m.chess.foot = { x: 203, y: 132, w: 30, h: 12 };
@@ -310,7 +317,9 @@ function wide() {
   M.machines = m;
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox,
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox, m.sudoku,
+    prop('sstoolL', A.stool('go'), 368, 141, { foot: { x: 369, y: 150, w: 12, h: 8 } }),
+    prop('sstoolR', A.stool('go'), 422, 141, { foot: { x: 423, y: 150, w: 12, h: 8 } }),
     prop('bookcase', A.bookcase(), 26, 34, { foot: { x: 26, y: 84, w: 36, h: 12 } }),
     prop('plant1', plantA, 62, 70, { fps: 0.8, foot: { x: 68, y: 98, w: 14, h: 6 } }),
     prop('plant2', plantA, 430, 70, { fps: 0.7, phase: 1, foot: { x: 436, y: 98, w: 14, h: 6 } }),
@@ -337,6 +346,7 @@ function wide() {
   M.cat = { x: 245, y: 197, base: 211 };
   M.steam = { x: 209, y: 182 };
   M.steam2 = { x: 369, y: 206 };
+  M.steam3 = { x: 417, y: 136 };
   M.actions = [
     { id: 'records', action: 'records', ...wallDecor[1], use: { x: 196, y: 102, face: 'up' } },
     { id: 'invite', action: 'invite', ...wallDecor[3], use: { x: 262, y: 104, face: 'up' } }
@@ -348,7 +358,7 @@ function wide() {
   M.start = { x: 236, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 222, y: 136, rx: 74, ry: 30 }],
-    lamps: [{ x: 132, y: 152, rx: 38, ry: 18, inner: 0.45 }, { x: 233, y: 214, rx: 56, ry: 24, inner: 0.42 }],
+    lamps: [{ x: 132, y: 152, rx: 38, ry: 18, inner: 0.45 }, { x: 233, y: 214, rx: 56, ry: 24, inner: 0.42 }, { x: 398, y: 156, rx: 40, ry: 18, inner: 0.45 }],
     glows: [
       { x: 156, y: 104, rx: 24, ry: 9 }, { x: 326, y: 104, rx: 24, ry: 9 }, { x: 290, y: 102, rx: 20, ry: 8 }, { x: 318, y: 162, rx: 40, ry: 16 },
       { x: 414, y: 102, rx: 26, ry: 10 }, { x: 290, y: 66, rx: 22, ry: 24 }, { x: 414, y: 66, rx: 24, ry: 30 }, { x: 236, y: 31, rx: 36, ry: 11 },
@@ -394,9 +404,13 @@ function tall() {
     booth: machine('booth', A.booth(), 162, 176, { x: 185, y: 186, face: 'up' }),
     chess: machine('chess', chessDef(), 114, 264, { x: 94, y: 266, face: 'right' }),
     hamsi: machine('hamsi', A.fishbowl(), 118, 150, { x: 130, y: 160, face: 'up' }),
-    jukebox: machine('jukebox', jukeDef(), 178, 308, { x: 192, y: 318, face: 'up' })
+    jukebox: machine('jukebox', jukeDef(), 178, 308, { x: 192, y: 318, face: 'up' }),
+    sudoku: machine('sudoku', sudokuDef(), 104, 344, { x: 86, y: 346, face: 'right' })
   };
   m.jukebox.foot = { x: 178, y: 296, w: 28, h: 12 };
+  m.sudoku.foot = { x: 106, y: 332, w: 34, h: 12 };
+  m.sudoku.sit = { x: 95, y: 328, face: 'right', base: 345 };
+  m.sudoku.seat2 = { x: 149, y: 328, face: 'left', base: 345 };
   m.hamsi.foot = { x: 119, y: 140, w: 22, h: 10 };
   m.booth.foot = { x: 162, y: 164, w: 46, h: 12 };
   m.chess.foot = { x: 117, y: 252, w: 30, h: 12 };
@@ -408,7 +422,9 @@ function tall() {
   M.machines = m;
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox,
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox, m.sudoku,
+    prop('sstoolL', A.stool('go'), 88, 327, { foot: { x: 89, y: 336, w: 12, h: 8 } }),
+    prop('sstoolR', A.stool('go'), 142, 327, { foot: { x: 143, y: 336, w: 12, h: 8 } }),
     prop('records', A.easel(), 128, 262, { kind: 'action', action: 'records', use: { x: 148, y: 318, face: 'up' }, foot: { x: 130, y: 298, w: 36, h: 10 } }),
     prop('counter', A.counter(), 13, 268, { foot: { x: 13, y: 278, w: 76, h: 30 } }),
     prop('barstool1', A.stool('go'), 23, 300, { foot: { x: 21, y: 308, w: 12, h: 8 } }),
@@ -432,6 +448,7 @@ function tall() {
   M.cat = { x: 63, y: 217, base: 231 };
   M.steam = { x: 101, y: 354 };
   M.steam2 = { x: 65, y: 271 };
+  M.steam3 = { x: 137, y: 322 };
   M.actions = [
     { id: 'invite', action: 'invite', ...wallDecor[2], use: { x: 130, y: 104, face: 'up' } }
   ];
@@ -442,7 +459,7 @@ function tall() {
   M.start = { x: 104, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 100, y: 205, rx: 70, ry: 34 }, { x: 100, y: 372, rx: 70, ry: 32 }],
-    lamps: [{ x: 54, y: 152, rx: 36, ry: 17, inner: 0.45 }, { x: 127, y: 388, rx: 50, ry: 22, inner: 0.42 }, { x: 46, y: 284, rx: 44, ry: 16, inner: 0 }],
+    lamps: [{ x: 54, y: 152, rx: 36, ry: 17, inner: 0.45 }, { x: 127, y: 388, rx: 50, ry: 22, inner: 0.42 }, { x: 46, y: 284, rx: 44, ry: 16, inner: 0 }, { x: 118, y: 342, rx: 36, ry: 14, inner: 0.45 }],
     glows: [
       { x: 31, y: 104, rx: 22, ry: 8 }, { x: 188, y: 104, rx: 22, ry: 8 }, { x: 162, y: 216, rx: 40, ry: 16 }, { x: 192, y: 312, rx: 20, ry: 8 },
       { x: 185, y: 180, rx: 26, ry: 9 }, { x: 193, y: 404, rx: 22, ry: 8 }, { x: 104, y: 31, rx: 34, ry: 10 }, { x: 31, y: 62, rx: 22, ry: 26 }, { x: 188, y: 62, rx: 22, ry: 26 }
