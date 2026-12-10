@@ -5,7 +5,8 @@ import {icon,iconURL} from './icons.js';
 import {sfx,setSfx,sfxEnabled,onSfxChange,stopRoomTone} from '../games/common/sfx.js';
 import * as px from '../games/common/pixel.js';
 const $=id=>document.getElementById(id);
-let look='girl';try{look=localStorage.getItem('dewcade-look')==='boy'?'boy':'girl';}catch{}
+const arrivingGuest=new URLSearchParams(location.search).has('room');
+let lookChosen=false,look='girl';try{const v=localStorage.getItem('dewcade-look');lookChosen=v==='boy'||v==='girl';look=lookChosen?v:(arrivingGuest?'boy':'girl');}catch{look=arrivingGuest?'boy':'girl';}
 let lang;try{lang=localStorage.getItem('dewcade-lang')||localStorage.getItem('idkname-lang')||'en';}catch{lang='en';}
 let active=null,adapter=null,legacyPromise=null,session=null,generation=0,world=null,worldPromise=null,view=null;
 const mediaHomes=new Map();
@@ -59,6 +60,7 @@ async function ensureLegacy(){
  session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);if(info.code&&info.role==='host'&&!info.connected&&active==='bitbybit'&&$('lobby')&&!$('lobby').hidden&&ticketShown!==info.code){ticketShown=info.code;setTimeout(()=>{if(!$('invite-dialog'))invite();},150);}roomLabel(info);$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;if(game==='arcade')goWorld(options.historyEntry!==false,{fromSession:true});else activate(game,{...options,fromSession:true});});
  for(const id of ['chat','face-0','face-1']){const el=$(id),anchor=document.createComment(id+' home');el.before(anchor);mediaHomes.set(el,anchor);}
  $('logo-link').addEventListener('click',e=>e.preventDefault());
+ try{if(!localStorage.getItem('idkname-name')&&!arrivingGuest&&$('name')){$('name').value='dew';$('name').dispatchEvent(new Event('input',{bubbles:true}));}}catch{}
  syncLegacySound();
  if(active!=='bitbybit')session.suspend();
  return session;
