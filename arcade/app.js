@@ -104,7 +104,7 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
  if(fromWorld&&transition&&!reduced()){document.body.classList.add('xfade');setTimeout(()=>document.body.classList.remove('xfade'),520);$('dew-stage').classList.remove('fade-in');void $('dew-stage').offsetWidth;$('dew-stage').classList.add('fade-in');}
  presenceOff?.();presenceOff=null;world?.setPeers?.([]);world?.pause?.();stopRoomTone();setView('stage');document.body.classList.remove('entering');$('dew-records').hidden=true;$('dew-world').hidden=true;$('dew-stage').hidden=false;themeStage(g);pickerLabel();drawMarquee();
  const screen=document.querySelector('.screen-wrap');if(transition&&!reduced()){screen.classList.remove('power-on');void screen.offsetWidth;screen.classList.add('power-on');}
- if(historyEntry)updatePath(id);document.title=`${id} — dewcade`;
+ if(historyEntry)updatePath(id);document.title=`${g.name} - dewcade`;
  try{
  if(id==='bitbybit'){await ensureLegacy();if(token!==generation)return;document.body.classList.add('dew-bitbybit');$('active-game').hidden=true;$('legacy-root').hidden=false;$('legacy-root').scrollTop=0;session.resume();if(quick&&$('home')&&!$('home').hidden)$('solo').click();}
  else{const module=preload||await import(id==='ucuca'?'/games/ucuca/index.mjs':`/games/${id}/index.js`);if(token!==generation)return;$('active-game').replaceChildren();adapter=module.mount($('active-game'),{lang,onResult:result,session,initialState:snapshots.get(id),onQuit:()=>goWorld(),theme:g.theme});media(true);}
@@ -115,7 +115,7 @@ async function ensureWorld(){
  if(worldPromise)return worldPromise;
  worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,onMove:pos=>{if(sharedArcade())session.send({kind:'pos',pos});},onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
 }
-async function goWorld(historyEntry=true,{fromSession=false}={}){if(session&&!fromSession){const i=session.info();if(i.code&&i.role==='host'&&i.game!=='arcade'&&session.requestSwitch('arcade'))return;}const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');
+async function goWorld(historyEntry=true,{fromSession=false}={}){if(session&&!fromSession){const i=session.info();if(i.code&&i.role==='host'&&i.game!=='arcade'&&session.requestSwitch('arcade'))return;}const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade - a cozy corner to play together';if(historyEntry)updatePath(null);status('');
  const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);presence();}
 // Together in the arcade: both visitors walk the same room; chat shows as bubbles.
 const sharedArcade=()=>view==='world'&&!!session?.info().code&&session.info().game==='arcade';
