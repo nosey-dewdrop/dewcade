@@ -15,6 +15,14 @@ function audio() {
   return ctx;
 }
 export const sfxEnabled = () => enabled;
+// Creating the AudioContext can stall the main thread for a moment on some
+// machines. Do it on the very first gesture (usually a menu click), never
+// lazily in the middle of play.
+export function prime() { if (enabled) audio(); }
+if (typeof window !== 'undefined') {
+  const first = () => { prime(); removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); };
+  addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
+}
 export function setSfx(on) {
   enabled = !!on; try { localStorage.setItem('dewcade-sfx', enabled ? 'on' : 'off'); } catch {}
   if (!enabled) stopRoomTone(); listeners.forEach(f => f(enabled));
