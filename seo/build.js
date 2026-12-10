@@ -8,7 +8,7 @@ const path = require('path');
 const E = require('../engine.js');
 
 const ROOT = path.join(__dirname, '..');
-const SITE = 'https://dewcade.vercel.app';
+const SITE = 'https://dewcade.noseydewdrop.com';
 const CHECK = process.argv.indexOf('--check') !== -1;
 const LANGS = ['en', 'tr'];
 
