@@ -87,10 +87,13 @@ specs.push(
 );
 
 // *-*-*-*-*-*-*-*-*-*-*-* temizlik *-*-*-*-*-*-*-*-*-*-*-*
+// names that must never be an answer in a game (heads of armed or banned organisations)
+const BLOCK = new Set(['abdullah ocalan', 'fethullah gulen'].map(name => name));
 function clean(rows, spec) {
   const taken = new Map();
   const answers = [];
   for (const row of rows) {
+    if (BLOCK.has(fold(row.name))) { continue; }
     if (spec.min && row.links < spec.min) { continue; }
     let name = row.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
     const aliases = [...row.aliases];
@@ -126,7 +129,7 @@ for (const spec of specs) {
     for (const row of rows) { if (symbols.has(row.name)) { row.aliases.push(symbols.get(row.name)); } }
   }
   const answers = clean(rows, spec);
-  if (answers.length < 15) { console.log('az cevap, atlandı', spec.id, answers.length); continue; }
+  if (answers.length < 10) { console.log('az cevap, atlandı', spec.id, answers.length); continue; }
   // sıra türkiye'ye göre: türkçe wikipedia'da en çok okunan en bilinen cevaptır
   // okunma sayısı yalnız en bilinen 120 cevap için çekilir; gerisi zaten dipte kalır
   const read = await views(answers.map(answer => answer.page));
