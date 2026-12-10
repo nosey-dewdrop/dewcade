@@ -35,7 +35,8 @@ const WORDS = {
 const EXTRA = {
   booth: { en: ['photobooth', 'four snaps, one strip.', 'Enter the photobooth'], tr: ['fotoğraf kabini', 'dört kare, tek şerit.', 'Fotoğraf kabinine gir'], accent: 'ro3' },
   chess: { en: ['chess', 'a game at the tea table.', 'Play chess'], tr: ['satranç', 'çay masasında bir oyun.', 'Satranç oyna'], accent: 'cr1' },
-  hamsi: { en: ['hamsilyon', 'dive for rare answers.', 'Play hamsilyon'], tr: ['hamsilyon', 'nadir cevaplar için dal.', 'hamsilyon oyna'], accent: 'te4' }
+  hamsi: { en: ['hamsilyon', 'dive for rare answers.', 'Play hamsilyon'], tr: ['hamsilyon', 'nadir cevaplar için dal.', 'hamsilyon oyna'], accent: 'te4' },
+  jukebox: { en: ['jukebox', 'make a tune, press it on a record.', 'Play the jukebox'], tr: ['müzik kutusu', 'bir ezgi yap, plağa bas.', 'Müzik kutusunu çal'], accent: 'go4' }
 };
 const ACCENT = { bitbybit: 'ro3', ucuca: 'go3', boop: 'te4', wiggle: 'lf4' };
 const ENTRY_IDS = () => [...games.map(g => g.id).filter(id => !EXTRA[id]), ...Object.keys(EXTRA)];
@@ -78,6 +79,7 @@ const STYLE = `
 .dw-hit{position:absolute;pointer-events:auto;display:block;background:transparent;border:0;padding:0;margin:0;color:transparent;font-size:0;cursor:pointer;-webkit-appearance:none;appearance:none;outline:none;border-radius:0}
 .dw-host:not(.dw-live) .dw-hit:focus-visible{outline:2px dashed #f8e08a;outline-offset:2px}
 .dw-host.dw-busy .dw-hit{pointer-events:none}
+.dw-hit.dw-egg{cursor:default}
 .dw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 `;
 function injectStyle() {
@@ -143,7 +145,7 @@ function outside(M, tod) {
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* mount *-*-*-*-*-*-*-*-*-*-*-*
-export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, onMove = null, time, safeTop, hud } = {}) {
+export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, onMove = null, look = 'girl', time, safeTop, hud } = {}) {
   injectStyle();
   const abort = new AbortController(), on = { signal: abort.signal };
   const tod = ['day', 'evening', 'night'].includes(time) ? time : timeOfDay();
@@ -160,11 +162,34 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   let wctx = wcv.getContext('2d');
   const brick = ctx.createPattern(brickTile(), 'repeat');
   const playerArt = A.playerFrames(), catArt = A.catFrames(), heartArt = A.heart(), neonArt = A.neon();
-  const outfit = { go4: 'te5', go3: 'te3', go2: 'te2', go1: 'te1', te4: 'lf4', te3: 'lf3', te2: 'lf2', te1: 'lf1', co3: 'go3', co2: 'go2', co1: 'go1' };
-  const peerArt = {};
-  for (const [k, v] of Object.entries(playerArt)) {
-    peerArt[k] = Array.isArray(v) ? v.map(f => recolor(f, outfit)) : recolor(v, outfit);
+  // two looks; friends wear shifted colours (two variants, picked per friend)
+  // so a friend never matches the local visitor or each other by default
+  const ART = { boy: playerArt, girl: A.girlFrames() };
+  const TINTS = {
+    boy: [
+      { go4: 'te5', go3: 'te3', go2: 'te2', go1: 'te1', te4: 'lf4', te3: 'lf3', te2: 'lf2', te1: 'lf1', co3: 'go3', co2: 'go2', co1: 'go1' },
+      { go4: 'ro4', go3: 'ro3', go2: 'ro2', go1: 'ro1', te4: 'pu3', te3: 'pu2', te2: 'pu1', te1: 'pu0', co3: 'lf3', co2: 'lf2', co1: 'lf1' }
+    ],
+    girl: [
+      { ro1: 'te1', ro2: 'te2', ro3: 'te3', cr1: 'lf5', cr2: 'lf4', wd2: 'wd3', wd3: 'wd4', wd1: 'wd2' },
+      { ro1: 'pu1', ro2: 'pu2', ro3: 'pu3', cr1: 'go4', cr2: 'go3', wd2: 'wd1', wd3: 'wd2', wd1: 'wd0' }
+    ]
+  };
+  const tinted = {};
+  function peerLook(kind, variant) {
+    const key = kind + variant;
+    if (!tinted[key]) {
+      const map = TINTS[kind][variant], art = {};
+      for (const [k, v] of Object.entries(ART[kind])) {
+        art[k] = Array.isArray(v) ? v.map(f => recolor(f, map)) : recolor(v, map);
+      }
+      tinted[key] = art;
+    }
+    return tinted[key];
   }
+  const lookOf = v => (v === 'girl' ? 'girl' : 'boy');
+  let myLook = look === undefined ? 'girl' : lookOf(look);
+  const hashId = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const openArt = [A.openSign(false), A.openSign(true)];
 
   // *-*-*-*-*-*-*-*-*-*-*-* build a room *-*-*-*-*-*-*-*-*-*-*-*
@@ -220,7 +245,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       p.lit = p.frames.map(f => shift(f, lv));
       if (p.kind === 'machine') {
         p.screen = p.def.screen;
-        if (!p.def.booth && !p.def.chess && !p.def.fish) {
+        if (!p.def.booth && !p.def.chess && !p.def.fish && !p.def.jukebox) {
           p.loop = attract(p.id, p.screen.w, p.screen.h);
           for (let i = 0; i < (p.id === 'bitbybit' ? 230 : 60); i++) {
             p.loop.step();
@@ -501,8 +526,12 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button > 0) {
           return;
         }
-        if (busy) {
-          e.preventDefault(); return;
+        if (busy || egg.open) {
+          e.preventDefault();
+          if (egg.open) {
+            closeEgg();
+          }
+          return;
         }
         try {
           activate(o);
@@ -515,11 +544,33 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       layer.append(el, desc);
       els.push({ o, el, desc });
     }
+    // the photo strip: a focusable button with no visible chrome
+    const eggBtn = document.createElement('button');
+    eggBtn.type = 'button'; eggBtn.className = 'dw-hit dw-egg';
+    eggBtn.addEventListener('focus', () => {
+      egg.focused = true; kick();
+    }, on);
+    eggBtn.addEventListener('blur', () => {
+      egg.focused = false;
+    }, on);
+    eggBtn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (egg.open) {
+        closeEgg();
+      } else {
+        gesture(); openEgg();
+      }
+    }, on);
+    layer.append(eggBtn);
+    egg.btn = eggBtn;
     words();
   }
   function words() {
     const T = WORDS[lang] || WORDS.en;
     layer.setAttribute('aria-label', T.room);
+    if (egg.btn) {
+      egg.btn.setAttribute('aria-label', lang === 'tr' ? 'bir fotoğraf şeridi' : 'a photo strip');
+    }
     for (const { o, el, desc } of els) {
       if (o.kind === 'machine') {
         const [, hook, aria] = entryInfo(o.game, lang);
@@ -543,6 +594,14 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       }
       el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px';
       el.style.width = w.toFixed(1) + 'px'; el.style.height = h.toFixed(1) + 'px';
+    }
+    // the egg button covers only the print's visible top half
+    const r = eggRect();
+    if (egg.btn && r) {
+      egg.btn.style.left = (view.ox + (r.x - cam.x) * view.k).toFixed(1) + 'px';
+      egg.btn.style.top = (view.oy + (r.y - cam.y) * view.k).toFixed(1) + 'px';
+      egg.btn.style.width = (M.egg.occ === 'vending' ? 32 : 12) * view.k + 'px';
+      egg.btn.style.height = (M.egg.occ === 'vending' ? 12 : 24) * view.k + 'px';
     }
   }
   function label(o) {
@@ -1002,6 +1061,104 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
   }
 
+  // *-*-*-*-*-*-*-*-*-*-*-* a photo strip *-*-*-*-*-*-*-*-*-*-*-*
+  // A tiny print pinned beside the photobooth, half tucked behind the snack
+  // machine (phone: behind wiggle). No tag, no outline: only a glint on the
+  // tape now and then. Open it to see the large print on a polaroid card.
+  // The prints are drawn pixel for pixel, never relit or painted over.
+  const egg = { small: null, big: null, open: false, t: 0, glint: 14 };
+  function loadEgg() {
+    if (egg.small) {
+      return;
+    }
+    const load = (name, key) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        egg[key] = img; kick();
+      };
+      img.src = new URL('../../assets/world/' + name, import.meta.url).href;
+    };
+    egg.small = 'loading';
+    load('strip-32.png', 'small');
+    load('strip-96.png', 'big');
+  }
+  const eggReady = () => egg.small && egg.small !== 'loading' && egg.small.width;
+  function eggRect() {
+    return M && M.egg ? { x: M.egg.x, y: M.egg.y, w: 32, h: 24 } : null;
+  }
+  // is this world point on the visible part of the print (not behind its occluder)?
+  function onEgg(x, y) {
+    const r = eggRect();
+    if (!r || !eggReady() || x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) {
+      return false;
+    }
+    const occ = M.props.find(p => p.id === M.egg.occ);
+    if (occ) {
+      if (!occ.mask) {
+        const d = occ.frames[0].getContext('2d').getImageData(0, 0, occ.w, occ.h).data;
+        occ.mask = new Uint8Array(occ.w * occ.h);
+        for (let i = 0; i < occ.w * occ.h; i++) {
+          occ.mask[i] = d[i * 4 + 3] ? 1 : 0;
+        }
+      }
+      const i = Math.floor(x - occ.x), j = Math.floor(y - occ.y);
+      if (i >= 0 && j >= 0 && i < occ.w && j < occ.h && occ.mask[j * occ.w + i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+  function drawEgg(W) {
+    const r = eggRect();
+    if (!r || !eggReady()) {
+      return;
+    }
+    W.drawImage(egg.small, r.x, r.y);
+    // tape sits just above the print, and a little heart doodle on the wall
+    R(W, r.x + 2, r.y - 2, 4, 2, 'cr2'); R(W, r.x + 3, r.y - 2, 2, 1, 'cr1');
+    R(W, r.x + 26, r.y - 2, 4, 2, 'cr2'); R(W, r.x + 27, r.y - 2, 2, 1, 'cr1');
+    const hx = r.x + 12, hy = r.y - 5;
+    R(W, hx, hy, 1, 1, 'ro3'); R(W, hx + 2, hy, 1, 1, 'ro3'); R(W, hx, hy + 1, 3, 1, 'ro3'); R(W, hx + 1, hy + 2, 1, 1, 'ro2');
+    const glinting = (!still && clock > egg.glint && clock < egg.glint + 0.3) || egg.focused;
+    if (glinting) {
+      R(W, r.x + 3 + (egg.focused ? 0 : Math.floor((clock - egg.glint) * 10)), r.y - 2, 1, 1, 'wh');
+    }
+    if (clock > egg.glint + 0.3) {
+      egg.glint = clock + 18 + Math.random() * 6;
+    }
+  }
+  function openEgg() {
+    if (!eggReady() || egg.open) {
+      return;
+    }
+    egg.open = true; egg.t = clock;
+    sfx.chime();
+    kick();
+  }
+  function closeEgg() {
+    egg.open = false; kick();
+  }
+  // the card is drawn in screen space over the room, centred under the HUD band
+  function drawCard() {
+    if (!egg.open || !egg.big || !egg.big.width) {
+      return;
+    }
+    const s = Math.max(1, Math.floor(Math.min((view.w - 20) / 104, (view.h - view.safe - 24) / 96)));
+    const pw = 96 * s, ph = 72 * s, cw = pw + 8 * s, ch = ph + 22 * s;
+    const x = Math.floor((view.w - cw) / 2), y = Math.floor(view.safe + (view.h - view.safe - ch) / 2);
+    R(ctx, x + 2 * s, y + 2 * s, cw, ch, 'ink0');
+    R(ctx, x - 1, y - 1, cw + 2, ch + 2, 'ink1');
+    R(ctx, x, y, cw, ch, 'cr0'); R(ctx, x, y + ch - 2 * s, cw, 2 * s, 'cr1');
+    ctx.drawImage(egg.big, x + 4 * s, y + 4 * s, pw, ph);
+    const t = clock - egg.t, hy = Math.round(y + ph + 10 * s - Math.min(t, 1.6) * 8 * s);
+    if (still || t < 1.6) {
+      ctx.drawImage(heartArt, x + cw - 14 * s, hy, 5 * s, 5 * s);
+    } else {
+      ctx.drawImage(heartArt, x + cw - 14 * s, y + ph + 6 * s, 5 * s, 5 * s);
+    }
+  }
+
   // *-*-*-*-*-*-*-*-*-*-*-* shared presence *-*-*-*-*-*-*-*-*-*-*-*
   // Other visitors in the same room. Positions travel as {spot, dx, dy, dir,
   // moving, sit} relative to named spots so desktop and phone maps agree.
@@ -1067,7 +1224,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         pr = { x: at.x, y: at.y, step: 0 };
         peers.set(id, pr);
       }
-      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: at.x, ty: at.y, dir: at.dir, sit: at.sit, wantMove: pos.moving });
+      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: at.x, ty: at.y, dir: at.dir, sit: at.sit, wantMove: pos.moving, look: lookOf(raw.look), variant: hashId(id) % 2 });
     }
     for (const id of [...peers.keys()]) {
       if (!seen.has(id)) {
@@ -1111,7 +1268,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     const lv = Math.max(-1, Math.min(0, M.LM.at(v.x, v.y - 2)));
     shadowAt(W, v.x + 1, v.y, 5, 1);
     let img = v.sit ? (v.dir === 'left' ? art.sitLeft : art.sitRight) : art[v.dir][moving ? Math.floor(step) : 0];
-    if (!v.sit && !moving && !still && clock % 4 < 0.15 && art === playerArt) {
+    if (!v.sit && !moving && !still && clock % 4 < 0.15 && art.blinkDown) {
       img = v.dir === 'down' ? art.blinkDown : v.dir === 'left' ? art.blinkLeft : v.dir === 'right' ? art.blinkRight : img;
     }
     let lit = litCache.get(img);
@@ -1123,7 +1280,8 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   }
   // name tag over a peer, and speech bubbles over anyone who just spoke
   function drawPeerTag(W, pr) {
-    const nm = pr.name.toUpperCase(), w = measure(nm) + 6, x = Math.round(pr.x - w / 2), y = Math.round(pr.y) - 33;
+    const nm = pr.name.toUpperCase(), w = measure(nm) + 6;
+    const x = Math.max(cam.x + 2, Math.min(cam.x + view.w - w - 2, Math.round(pr.x - w / 2))), y = Math.max(cam.y + view.safe + 2, Math.round(pr.y) - 33);
     R(W, x, y, w, 9, 'ink0'); R(W, x + 1, y + 1, w - 2, 7, 'lf1'); R(W, x + 1, y + 1, w - 2, 1, 'lf2');
     text(W, nm, x + 3, y + 2, 'cr0');
   }
@@ -1184,6 +1342,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   function frameOf(p, t) {
     if (p.fps <= 0 || p.lit.length < 2 || still) {
       return p.lit[0];
+    }
+    if (p.def && p.def.jukebox && (hover || focus || target) && (hover || focus || target).ref === p) {
+      return p.lit[Math.floor(t * p.fps * 3) % p.lit.length];
     }
     if (p.seq) {
       return p.lit[p.seq[Math.floor(t * p.fps) % p.seq.length]];
@@ -1285,6 +1446,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     if (!M.scores.prop) {
       drawScores(W);
     }
+    drawEgg(W);
     // rain and stars in the panes
     const rc = tod === 'day' ? 'mt2' : tod === 'evening' ? 'pu3' : 'nt4', rh = tod === 'day' ? 'mt5' : 'pu4';
     M.drops.forEach((ds, i) => {
@@ -1344,6 +1506,15 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         if (p.id === M.scores.prop) {
           drawScores(W);
         }
+        if (p.def && p.def.jukebox && hl && hl.ref === p && !still) {
+          // a stronger pulse: bright beads run up both bubble tubes
+          const k = Math.floor(clock * 10) % 8;
+          for (let n = 0; n < 3; n++) {
+            const yy = p.y + bob + 38 - ((k + n * 3) % 8) * 4;
+            R(W, p.x + 3, yy, 1, 1, 'cr0'); R(W, p.x + 24, yy, 1, 1, 'cr0');
+          }
+          R(W, p.x + 13, p.y + bob + 1, 2, 1, k % 2 ? 'cr0' : 'go4');
+        }
         if (p.def && p.def.booth) {
           drawBooth(W, p, bob);
         } else if (p.def && p.def.chess) {
@@ -1363,9 +1534,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       } else if (it.cat) {
         W.drawImage(M.catLit[cat.state] || M.catLit.sleepA, M.cat.x, M.cat.y);
       } else if (it.peer) {
-        drawVisitor(W, peerArt, it.peer, it.peer.moving && !it.peer.sit, it.peer.step);
+        drawVisitor(W, peerLook(it.peer.look, it.peer.variant), it.peer, it.peer.moving && !it.peer.sit, it.peer.step);
       } else {
-        drawVisitor(W, playerArt, { x: P.x, y: P.y, dir: P.dir, sit: !!P.sit }, P.moving, P.step);
+        drawVisitor(W, ART[myLook], { x: P.x, y: P.y, dir: P.dir, sit: !!P.sit }, P.moving, P.step);
       }
     }
     // lamps and plant baskets hanging from the beam, kept clear of the HUD signs
@@ -1451,6 +1622,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     } else {
       const sw = Math.ceil(view.w / z), sh = Math.ceil(view.h / z);
       ctx.drawImage(wcv, sx, sy + PAD, sw, sh, 0, 0, sw * z, sh * z);
+    }
+    if (!fx && !hold) {
+      drawCard();
     }
     if (crt >= 0 && scr) {
       // the machine's own screen switches on; the bezel stays in view
@@ -1599,9 +1773,15 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       return;
     }
     gesture();
+    if (egg.open) {
+      closeEgg(); return;
+    }
     const w = toWorld(e.clientX, e.clientY), o = pick(w.x, w.y);
     if (o) {
       activate(o); return;
+    }
+    if (onEgg(w.x, w.y)) {
+      openEgg(); return;
     }
     target = null;
     walkTo(w.x, w.y);
@@ -1618,6 +1798,12 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       return;
     }
     gesture();
+    if (egg.open) {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); closeEgg();
+      }
+      return;
+    }
     if (busy) {
       return;
     }
@@ -1629,6 +1815,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     const isAct = e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E';
     if (!isAct) {
+      return;
+    }
+    if (t && t.classList && t.classList.contains('dw-egg')) {
       return;
     }
     const mine = t && t.classList && t.classList.contains('dw-hit') ? els.find(x => x.el === t) : null;
@@ -1685,6 +1874,12 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   resize();
   start();
   moved(true);
+  // the prints cost nothing at first paint: fetch them once the room is idle
+  setTimeout(() => {
+    if (!gone) {
+      (window.requestIdleCallback || (f => f()))(loadEgg);
+    }
+  }, 1500);
 
   // *-*-*-*-*-*-*-*-*-*-*-* api *-*-*-*-*-*-*-*-*-*-*-*
   function resume() {
@@ -1719,6 +1914,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     // shared presence: other visitors in the room and speech bubbles
     setPeers,
     say,
+    // the local visitor's look: 'girl' or 'boy'
+    setLook(l) {
+      myLook = lookOf(l); kick();
+    },
     // where the local visitor stands now, in the shared spot encoding (null before the map exists)
     here() { return M ? encodePos() : null; },
     // for tests and the dev page

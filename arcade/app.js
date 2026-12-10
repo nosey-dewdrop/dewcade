@@ -5,6 +5,7 @@ import {icon,iconURL} from './icons.js';
 import {sfx,setSfx,sfxEnabled,onSfxChange,stopRoomTone} from '../games/common/sfx.js';
 import * as px from '../games/common/pixel.js';
 const $=id=>document.getElementById(id);
+let look='girl';try{look=localStorage.getItem('dewcade-look')==='boy'?'boy':'girl';}catch{}
 let lang;try{lang=localStorage.getItem('dewcade-lang')||localStorage.getItem('idkname-lang')||'en';}catch{lang='en';}
 let active=null,adapter=null,legacyPromise=null,session=null,generation=0,world=null,worldPromise=null,view=null;
 const mediaHomes=new Map();
@@ -113,7 +114,7 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
 }
 async function ensureWorld(){
  if(worldPromise)return worldPromise;
- worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,onMove:pos=>{if(sharedArcade())session.send({kind:'pos',pos});},onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
+ worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,look,onMove:pos=>{if(sharedArcade())session.send({kind:'pos',pos,look});},onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
 }
 async function goWorld(historyEntry=true,{fromSession=false}={}){if(session&&!fromSession){const i=session.info();if(i.code&&i.role==='host'&&i.game!=='arcade'&&session.requestSwitch('arcade'))return;}const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade - a cozy corner to play together';if(historyEntry)updatePath(null);status('');
  const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);presence();}
@@ -123,8 +124,8 @@ let presenceOff=null,chatWatch=null;
 function presence(){
  presenceOff?.();presenceOff=null;world?.setPeers?.([]);
  if(!session||!sharedArcade())return;
- presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos}]);});
- {const h=world?.here?.();if(h)session.send({kind:'pos',pos:h});session.send({kind:'pos-ask'});}
+ presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'}]);});
+ {const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});session.send({kind:'pos-ask'});}
  if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const who=li.querySelector('b')?.textContent||'',what=li.querySelector('span')?.textContent||'';if(!what)continue;const mine=who===String(i.names?.[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
 }
 // Clicking a machine in the room: the world walks there and plays its own transition.
@@ -148,7 +149,7 @@ function medal(g){const c=document.createElement('canvas');c.width=9;c.height=12
 function records(){++generation;stop();active=null;world?.pause?.();setView('records');$('dew-world').hidden=true;$('dew-stage').hidden=!session?.info().code;media(true);$('dew-records').hidden=false;$('dew-records').style.setProperty('--stage-pattern',pattern('ucuca',['#2a1f2a','#3b2328','#3b2328']));$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
  const best=new Map();rows.filter(r=>r&&findGame(r.game)&&Number.isFinite(r.score)).forEach(r=>{const key=[r.game,r.mode,r.difficulty].join(' / ');if(!best.has(key)||best.get(key).score<r.score)best.set(key,r);});
  const shelf=document.createElement('div');shelf.className='trophy-shelf';shelf.style.setProperty('--trophy-ico',`url("${iconURL('trophy')}")`);
- for(const g of games.filter(g=>g.kind!=='booth')){const card=document.createElement('article');card.className='trophy';card.style.setProperty('--game-color',g.color);['--g0','--g1','--g2','--g3','--g4'].forEach((k,i)=>card.style.setProperty(k,g.theme[i]));card.style.setProperty('--card-pattern',pattern(g.id==='chess'||g.id==='hamsi'?'boop':g.id,[g.theme[0],g.theme[1],g.theme[1]]));const scene=vignette(g);const h=document.createElement('h2');h.textContent=g.name;card.append(scene,h);const mine=[...best.values()].filter(r=>r.game===g.id).sort((a,b)=>b.score-a.score);
+ for(const g of games.filter(g=>!g.kind)){const card=document.createElement('article');card.className='trophy';card.style.setProperty('--game-color',g.color);['--g0','--g1','--g2','--g3','--g4'].forEach((k,i)=>card.style.setProperty(k,g.theme[i]));card.style.setProperty('--card-pattern',pattern(g.id==='chess'||g.id==='hamsi'?'boop':g.id,[g.theme[0],g.theme[1],g.theme[1]]));const scene=vignette(g);const h=document.createElement('h2');h.textContent=g.name;card.append(scene,h);const mine=[...best.values()].filter(r=>r.game===g.id).sort((a,b)=>b.score-a.score);
   if(g.id==='chess'){const wins=rows.filter(r=>r&&r.game==='chess'&&r.result==='win').length,draws=rows.filter(r=>r&&r.game==='chess'&&r.result==='draw').length;const p=document.createElement('p');p.className='top';p.append(medal(g));const b=document.createElement('b');b.textContent=String(wins);const sm=document.createElement('small');sm.textContent=text(`wins, ${draws} draws`,`galibiyet, ${draws} beraberlik`);p.append(b,sm);card.append(p);mine.length=0;}
   else if(!mine.length){const p=document.createElement('p');p.className='empty';p.textContent=text('no record yet','henüz rekor yok');card.append(p);}
   else mine.slice(0,3).forEach((r,i)=>{const p=document.createElement('p');if(i===0){p.className='top';p.append(medal(g));}const b=document.createElement('b');b.textContent=String(r.score);const s=document.createElement('small');s.textContent=[r.mode,r.difficulty].filter(v=>v&&v!=='normal').map(word).join(' / ')||text('best','en iyi');p.append(b,s);card.append(p);});
@@ -234,13 +235,18 @@ async function arriveByLink(id){
  const code=$('join-room').textContent.trim();const g=findGame(id)||{name:text('the arcade','salon')};
  const {d,panel}=dialogShell('join-dialog',text(`join room ${code}`,`${code} odasına katıl`));
  const p=document.createElement('p');p.textContent=id==='arcade'?text('A friend is waiting for you in the arcade. Pick a name and step in.','Bir arkadaşın seni salonda bekliyor. Bir ad seç ve gir.'):text(`A friend is waiting at the ${g.name} machine. Pick a name and step in.`,`Bir arkadaşın ${g.name} makinesinde bekliyor. Bir ad seç ve gir.`);
+ const lk=lookChoice();lk.classList.add('join-look');
  const name=document.createElement('input');name.id='join-name';name.className='px-input';name.maxLength=12;name.autocomplete='off';name.spellcheck=false;name.value=$('name').value;name.ariaLabel=text('Your name','Adın');
  const go=document.createElement('button');go.id='join-go';go.className='px-btn primary';go.textContent=text('join','katıl');
  const later=document.createElement('button');later.className='px-btn ghost';later.textContent=text('play alone','tek oyna');later.onclick=()=>d.close();
  go.onclick=()=>{$('name').value=(name.value.trim()||$('name').value).slice(0,12);$('name').dispatchEvent(new Event('input',{bubbles:true}));sfx.coin();$('join').click();d.close();};
  name.addEventListener('keydown',e=>{if(e.key==='Enter')go.click();});
- const actions=document.createElement('div');actions.className='px-actions';actions.append(go,later);panel.append(p,name,actions);d.showModal();name.focus();name.select();
+ const actions=document.createElement('div');actions.className='px-actions';actions.append(go,later);panel.append(p,name,...(id==='arcade'?[lk]:[]),actions);d.showModal();name.focus();name.select();
 }
+
+function setLook(v){look=v==='boy'?'boy':'girl';try{localStorage.setItem('dewcade-look',look);}catch{}world?.setLook?.(look);wardrobeLabel();if(sharedArcade()){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});}}
+function wardrobeLabel(){const b=$('wardrobe');if(!b)return;b.replaceChildren(icon('invite'),Object.assign(document.createElement('span'),{className:'lbl',textContent:look==='girl'?text('girl','kız'):text('boy','oğlan')}));b.ariaLabel=text('Your look: ','Görünüşün: ')+(look==='girl'?text('girl','kız'):text('boy','oğlan'));}
+function lookChoice(){return seg(text('Your look','Görünüşün'),[['girl',text('girl','kız')],['boy',text('boy','oğlan')]],look,v=>setLook(v));}
 
 // ---------- boot ------------------------------------------------------------------
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-game],a[data-route]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||a.closest('#world-host'))return;e.preventDefault();if(a.dataset.game){if(view==='world')enterFromWorld(a.dataset.game);else activate(a.dataset.game);}else goWorld();});
@@ -251,6 +257,7 @@ addEventListener('resize',()=>{drawWordmark();drawMarquee();});
 const hintDone=()=>{document.body.classList.add('hint-done');removeEventListener('pointerdown',hintDone);removeEventListener('keydown',hintDone);};addEventListener('pointerdown',hintDone);addEventListener('keydown',hintDone);setTimeout(hintDone,9000);
 document.addEventListener('pointerover',e=>{const b=e.target.closest?.('.px-btn,.px-seg button');if(b&&!(e.relatedTarget instanceof Node&&b.contains(e.relatedTarget)))sfx.hover();});
 for(const el of [...document.querySelectorAll('.hud-actions > .px-btn'),$('hud-more-wrap')]){const hang=document.createElement('span');hang.className='hang';el.before(hang);hang.append(el);}
-words();
+$('wardrobe').onclick=()=>{sfx.click();setLook(look==='girl'?'boy':'girl');};document.querySelector('.hud-look').onclick=()=>{sfx.click();setLook(look==='girl'?'boy':'girl');document.querySelector('.hud-look').textContent=look==='girl'?text('look: girl','görünüş: kız'):text('look: boy','görünüş: oğlan');};
+words();wardrobeLabel();
 const initial=location.pathname.split('/')[2];count(findGame(initial)?'direct':'world');
 if(new URLSearchParams(location.search).has('room')){if(!findGame(initial))arriveByLink('arcade');else if(initial!=='bitbybit')arriveByLink(initial);else activate('bitbybit',{historyEntry:false,transition:false});}else if(findGame(initial))activate(initial,{historyEntry:false,transition:false});else goWorld(false);

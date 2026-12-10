@@ -1153,6 +1153,180 @@ export function playerFrames() {
   return F;
 }
 
+// *-*-*-*-*-*-*-*-*-*-*-* girl *-*-*-*-*-*-*-*-*-*-*-*
+// A second visitor on the boy's exact grid and frame set: brown 60s volume
+// hair with a headband and flipped ends, a puff-sleeve blouse with a little
+// bow, an A-line skirt, white socks and Mary Jane flats.
+const GK = {
+  K: 'wd0', k: 'ink1', h: 'wd2', H: 'wd3', d: 'wd1', b: 'ro3', s: 'wd5', S: 'wd4', e: 'ink0', C: 'ro4', m: 'co2',
+  w: 'cr1', W: 'cr2', p: 'cr0', r: 'ro2', R: 'ro2', Q: 'ro3', q: 'ro1', t: 'mt5', n: 'ink1', N: 'ink2'
+};
+const G_FRONT_HEAD = [
+  '....KKKKKKKK....',
+  '...KHHHhhhhhK...',
+  '..KHHhhhhhhhhK..',
+  '..KHhhhhhhhhdK..',
+  '.KHhhhhhhhhhhdK.',
+  '.KhbbbbbbbbbbdK.',
+  '.KhhhsssssshhdK.',
+  '.KhhsssssssshdK.',
+  '.KhssessssesshK.',
+  '.KhsCessssesChK.',
+  '.KhssssmssssshK.',
+  '.KhdssssssssdhK.',
+  '.KhdKSkssk.KdhK.'
+];
+const G_BLINK = [
+  '....KKKKKKKK....',
+  '...KHHHhhhhhK...',
+  '..KHHhhhhhhhhK..',
+  '..KHhhhhhhhhdK..',
+  '.KHhhhhhhhhhhdK.',
+  '.KhbbbbbbbbbbdK.',
+  '.KhhhsssssshhdK.',
+  '.KhhsssssssshdK.',
+  '.KhsssssssssshK.',
+  '.KhsCSssssSCshK.',
+  '.KhssssmssssshK.',
+  '.KhdssssssssdhK.',
+  '.KhdKSkssk.KdhK.'
+];
+const G_FRONT_BODY = [
+  'HhhKppwrrwppKhhH',
+  'KKKkppwwwwppkKKK',
+  '...kSWwwwwWSk...',
+  '...ksWwwwwWsk...',
+  '...kqRRRRRRqk...',
+  '..kqRQRRRRRRqk..',
+  '.kqRQRRRRRRRRqk.',
+  '.kqqqqqqqqqqqqk.'
+];
+const G_BACK_HEAD = [
+  '....KKKKKKKK....',
+  '...KHHHhhhhhK...',
+  '..KHHhhhhhhhhK..',
+  '..KHhhhhhhhhdK..',
+  '.KHhhhhhhhhhhdK.',
+  '.KhbbbbbbbbbbdK.',
+  '.KhhhhhhhhhhhdK.',
+  '.KhHhhhhhhhhhdK.',
+  '.KhHhhhhhhhhhdK.',
+  '.KhhhhhhhhhhhdK.',
+  '.KhhhhhhhhhhhdK.',
+  '.KhdhhhhhhhhdhK.',
+  '.KhdKdhhhhdKdhK.'
+];
+const G_BACK_BODY = [
+  'HhhKppwwwwppKhhH',
+  'KKKkppwwwwppkKKK',
+  '...kSWwwwwWSk...',
+  '...ksWwrrwWsk...',
+  '...kqRRRRRRqk...',
+  '..kqRQRRRRRRqk..',
+  '.kqRQRRRRRRRRqk.',
+  '.kqqqqqqqqqqqqk.'
+];
+const G_SIDE_HEAD = [
+  '.....KKKKKKK....',
+  '....KHHHhhhhK...',
+  '...KHHhhhhhhhK..',
+  '...KHhhhhhhhhdK.',
+  '..KHhhhhhhhhhhdK',
+  '..KhbbbbbbhhhhdK',
+  '..KssshhhhhhhhdK',
+  '.KssssshhhhhhhdK',
+  '.KsesssshhhhhhdK',
+  'KSsCsssshhhhhhdK',
+  '.KsmsssshhhhhhdK',
+  '..KsssKdhhhhhhK.',
+  '...KssKdhhhhhdK.'
+];
+const G_SIDE_BLINK = [
+  '.....KKKKKKK....',
+  '....KHHHhhhhK...',
+  '...KHHhhhhhhhK..',
+  '...KHhhhhhhhhdK.',
+  '..KHhhhhhhhhhhdK',
+  '..KhbbbbbbhhhhdK',
+  '..KssshhhhhhhhdK',
+  '.KssssshhhhhhhdK',
+  '.KsSsssshhhhhhdK',
+  'KSsCsssshhhhhhdK',
+  '.KsmsssshhhhhhdK',
+  '..KsssKdhhhhhhhK',
+  '...KssKdhhhhhhHK'
+];
+const G_SIDE_BODY = [
+  '....Kwwppwk.KhhH',
+  '....KwWppWk..KKK',
+  '....KwWsWWk.....',
+  '....KwwwwWk.....',
+  '....KQRRRqk.....',
+  '...KQRRRRRqk....',
+  '..KQRRRRRRRqk...',
+  '..KqqqqqqqqqK...'
+];
+const G_SIT_BOTTOM = [
+  '...KQRRRRqk.....',
+  '.KQRRRRRRRqk....',
+  '.KqqqqqqqqqK....',
+  '.KssK...........',
+  '.KttK...........',
+  'KNnnK...........',
+  '................'
+];
+const G_SIDE_LEGS = {
+  stand: ['.....kssk.......', '.....kttk.......', '....kNnnk.......'],
+  a: ['....ksk.ksk.....', '...ktk...ktk....', '..kNnk...kNnk...'],
+  b: ['.....kskksk.....', '....ktkktk......', '...kNnkkNnk.....']
+};
+const G_LEG = { down: ['kssk', 'kttk', 'kNnk'], up: ['kttk', 'kNnk', '....'] };
+// a step: the hair flips lift a pixel and the hem swings a pixel
+function bounce(rows, hem) {
+  const out = rows.map(r => r.split(''));
+  for (let j = 10; j < 14; j++) {
+    for (const i of [0, 1, 2, 3, 12, 13, 14, 15]) {
+      out[j][i] = rows[j + 1][i];
+    }
+  }
+  for (const j of [19, 20]) {
+    const src = rows[j];
+    out[j] = (hem > 0 ? '.' + src.slice(0, 15) : src.slice(1) + '.').split('');
+  }
+  return out.map(r => r.join(''));
+}
+export function girlFrames() {
+  const mk = rows => {
+    const P = pen(16, 24); P.g(rows, GK); return P.c;
+  };
+  const legs = (l, r) => [0, 1, 2].map(i => '....' + G_LEG[l][i] + G_LEG[r][i] + '....');
+  const stand = legs('down', 'down'), wa = legs('up', 'down'), wb = legs('down', 'up');
+  const front = (head, lg, hem = 0) => {
+    const rows = [...head, ...G_FRONT_BODY, ...lg];
+    return mk(hem ? bounce(rows, hem) : rows);
+  };
+  const back = (lg, hem = 0) => {
+    const rows = [...G_BACK_HEAD, ...G_BACK_BODY, ...lg];
+    return mk(hem ? bounce(rows, hem) : rows);
+  };
+  const side = (head, lg, hem = 0) => {
+    const rows = [...head, ...G_SIDE_BODY, ...lg];
+    return mk(hem ? bounce(rows, hem) : rows);
+  };
+  const F = {
+    down: [front(G_FRONT_HEAD, stand), front(G_FRONT_HEAD, wa, 1), front(G_FRONT_HEAD, stand), front(G_FRONT_HEAD, wb, -1)],
+    up: [back(stand), back(wa, 1), back(stand), back(wb, -1)],
+    left: [side(G_SIDE_HEAD, G_SIDE_LEGS.stand), side(G_SIDE_HEAD, G_SIDE_LEGS.a, 1), side(G_SIDE_HEAD, G_SIDE_LEGS.stand), side(G_SIDE_HEAD, G_SIDE_LEGS.b, -1)],
+    blinkDown: front(G_BLINK, stand),
+    blinkLeft: side(G_SIDE_BLINK, G_SIDE_LEGS.stand),
+    sitLeft: mk([...G_SIDE_HEAD, ...G_SIDE_BODY.slice(0, 4), ...G_SIT_BOTTOM])
+  };
+  F.right = F.left.map(flipX);
+  F.blinkRight = flipX(F.blinkLeft);
+  F.sitRight = flipX(F.sitLeft);
+  return F;
+}
+
 // *-*-*-*-*-*-*-*-*-*-*-* cat *-*-*-*-*-*-*-*-*-*-*-*
 // A ginger tabby that naps on its cushion. Frames: sleep a/b (breathing),
 // tail flick, sitting up (awake), stretch.

@@ -10,11 +10,12 @@ const log = s => { document.getElementById('log').textContent = s; };
 if (q.has('sheet')) {
   document.getElementById('world').remove();
   const items = [A.fishbowl().frames[0], A.lowTable(), A.booth().frames[0], ...A.booth().curtains, A.bitbybit().frames[0], A.ucuca().frames[0], A.boop().frames[0], A.wiggle().frames[1], A.jukebox().frames[0], A.scoreboard(), A.phone(), A.door(), A.windowFrame().c, A.chair(), A.stool(), A.sofa(), A.sideTable(), A.floorLamp(), A.catBed(), A.beanbag(), A.umbrellaStand(), A.monstera(0), A.snakePlant(0), A.shelf(), A.bookcase(), A.vending(0), A.posterBoop(), A.posterMoon(), A.clock(), A.neon().on, A.easel(), A.counter(), A.openSign(true)];
-  const pf = A.playerFrames(), cf = A.catFrames();
-  const chars = [...pf.down, ...pf.up, ...pf.left, ...pf.right, pf.blinkDown, ...Object.values(cf), A.heart()];
+  const pf = A.playerFrames(), gf = A.girlFrames(), cf = A.catFrames();
+  const set = f => [...f.down, ...f.up, ...f.left, ...f.right, f.blinkDown, f.sitLeft, f.sitRight];
+  const chars = [...set(gf), null, ...set(pf), null, ...Object.values(cf), A.heart()];
   const S = +(q.get('s') || 5), cv = document.createElement('canvas'); cv.id = 'sheet';
   const W = 1400; let x = 4, y = 4, rowH = 0; const pos = [];
-  for (const c of [...items, null, ...chars]) {
+  for (const c of [...(q.has('chars') ? [] : items), null, ...chars]) {
     if (!c) { x = 4; y += rowH + 6; rowH = 0; continue; }
     if (x + c.width * S > W) { x = 4; y += rowH + 6; rowH = 0; }
     pos.push([c, x, y]); x += c.width * S + 8; rowH = Math.max(rowH, c.height * S);
@@ -26,7 +27,7 @@ if (q.has('sheet')) {
 } else {
   const game = document.getElementById('game');
   const w = mountWorld(document.getElementById('world'), {
-    lang: q.get('lang') || 'en', time: q.get('tod') || undefined,
+    lang: q.get('lang') || 'en', time: q.get('tod') || undefined, look: q.get('look') || undefined,
     onEnter(id) { log('enter ' + id); document.getElementById('game-name').textContent = id; game.hidden = false; game.dataset.id = id; },
     onAction(a) { log('action ' + a); },
     onMove(pos) { window.__moves = (window.__moves || []).concat([pos]); log('move ' + JSON.stringify(pos)); }
@@ -37,9 +38,9 @@ if (q.has('sheet')) {
     const route = q.get('peer') === 'sit' ? null : [['boop', -30, 4], ['boop', 10, 6], ['chess', 4, 10], ['door', 0, 6]];
     setInterval(() => {
       t++;
-      if (!route) { w.setPeers([{ id: 'p1', name: 'ayla', pos: { spot: 'chess', dx: 0, dy: 0, dir: 'left', moving: false, sit: true } }]); return; }
+      if (!route) { w.setPeers([{ id: 'p1', name: 'ayla', look: q.get('peerlook') || 'girl', pos: { spot: 'chess', dx: 0, dy: 0, dir: 'left', moving: false, sit: true } }]); return; }
       const leg = route[Math.floor(t / 24) % route.length];
-      w.setPeers([{ id: 'p1', name: 'ayla', pos: { spot: leg[0], dx: leg[1], dy: leg[2], dir: 'down', moving: t % 24 < 6 } }, { id: 'junk', name: 'x', pos: { spot: 'nowhere', dx: 1e9 } }]);
+      w.setPeers([{ id: 'p1', name: 'ayla', look: q.get('peerlook') || 'girl', pos: { spot: leg[0], dx: leg[1], dy: leg[2], dir: 'down', moving: t % 24 < 6 } }, { id: 'p2', name: 'deniz', look: 'boy', pos: { spot: 'jukebox', dx: 6, dy: 4, dir: 'up', moving: false } }, { id: 'junk', name: 'x', pos: { spot: 'nowhere', dx: 1e9 } }]);
     }, 125);
     setTimeout(() => { w.say('p1', 'chess at the tea table?'); w.say('me', 'yes! bring tea'); }, 1500);
   }

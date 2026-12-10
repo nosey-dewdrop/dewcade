@@ -24,6 +24,9 @@ body:not(.on-world) #world-host{visibility:hidden}
 #hud-more-wrap{position:relative;display:none}
 #hud-menu{right:0;left:auto}
 #hud-menu .menu-only{display:inline-flex}
+.hud-look{display:none}
+@media (max-width:760px){.hud-look{display:inline-flex}}
+.join-look{margin:8px 0}
 .hud-actions .px-btn{white-space:nowrap}
 body.on-world .wordmark{visibility:hidden}
 .hud-actions .px-btn.small{font-size:22px;padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*4)}
@@ -176,7 +179,7 @@ body.on-records #dew-stage{position:fixed}
   #dew-hud{padding:8px 10px}
   #records-button,#music-button,#sfx-button,#dew-language{display:none!important}
   #hud-more-wrap{display:block}
-  .hang:has(> #records-button),.hang:has(> #music-button),.hang:has(> #sfx-button),.hang:has(> #dew-language){display:none}
+  .hang:has(> #records-button),.hang:has(> #music-button),.hang:has(> #sfx-button),.hang:has(> #dew-language),.hang:has(> #wardrobe){display:none}
   .hang:has(> #hud-more-wrap){display:inline-flex}
   .hud-actions .px-btn{height:42px;min-height:42px}
   .invite-games{grid-template-columns:1fr}

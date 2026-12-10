@@ -247,6 +247,10 @@ export function buildLayout(kind, tod) {
   return M;
 }
 
+function jukeDef() {
+  const j = A.jukebox();
+  return { frames: j.frames, fps: j.fps, jukebox: true, screen: { x: 7, y: 3, w: 14, h: 11 }, bg: 'go2' };
+}
 function chessDef() {
   return { frames: [A.lowTable()], fps: 0, chess: { x: 14, y: 3 }, screen: { x: 13, y: 2, w: 10, h: 10 }, bg: 'wd1' };
 }
@@ -291,8 +295,10 @@ function wide() {
     boop: machine('boop', A.boop(), 292, 170, { x: 318, y: 180, face: 'up' }),
     booth: machine('booth', A.booth(), 348, 98, { x: 371, y: 108, face: 'up' }),
     chess: machine('chess', chessDef(), 200, 144, { x: 176, y: 146, face: 'right' }),
-    hamsi: machine('hamsi', A.fishbowl(), 64, 142, { x: 76, y: 152, face: 'up' })
+    hamsi: machine('hamsi', A.fishbowl(), 64, 142, { x: 76, y: 152, face: 'up' }),
+    jukebox: machine('jukebox', jukeDef(), 276, 98, { x: 290, y: 108, face: 'up' })
   };
+  m.jukebox.foot = { x: 276, y: 86, w: 28, h: 12 };
   m.hamsi.foot = { x: 65, y: 132, w: 22, h: 10 };
   m.booth.foot = { x: 348, y: 86, w: 46, h: 12 };
   m.chess.foot = { x: 203, y: 132, w: 30, h: 12 };
@@ -302,11 +308,9 @@ function wide() {
   m.bitbybit.foot = { x: 140, y: 86, w: 33, h: 12 };
   m.wiggle.foot = { x: 310, y: 86, w: 33, h: 12 };
   M.machines = m;
-  const juke = A.jukebox();
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi,
-    prop('jukebox', juke.frames, 276, 52, { fps: juke.fps, kind: 'action', action: 'music', use: { x: 290, y: 108, face: 'up' }, foot: { x: 276, y: 86, w: 28, h: 12 } }),
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox,
     prop('bookcase', A.bookcase(), 26, 34, { foot: { x: 26, y: 84, w: 36, h: 12 } }),
     prop('plant1', plantA, 62, 70, { fps: 0.8, foot: { x: 68, y: 98, w: 14, h: 6 } }),
     prop('plant2', plantA, 430, 70, { fps: 0.7, phase: 1, foot: { x: 436, y: 98, w: 14, h: 6 } }),
@@ -340,6 +344,7 @@ function wide() {
   M.stringLights = [[24, 84], [84, 132], [134, 178], [178, 212], [260, 306], [306, 350], [350, 398], [398, 456]];
   M.hangers = [{ k: 'plant', x: 40 }, { k: 'lamp', x: 72 }, { k: 'plant', x: 120 }, { k: 'lamp', x: 166 }, { k: 'plant', x: 268 }, { k: 'lamp', x: 300 }, { k: 'plant', x: 412 }, { k: 'lamp', x: 446 }];
   M.scores = { x: 178, y: 32 };
+  M.egg = { x: 396, y: 30, occ: 'vending' };
   M.start = { x: 236, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 222, y: 136, rx: 74, ry: 30 }],
@@ -388,8 +393,10 @@ function tall() {
     boop: machine('boop', A.boop(), 136, 224, { x: 162, y: 234, face: 'up' }),
     booth: machine('booth', A.booth(), 162, 176, { x: 185, y: 186, face: 'up' }),
     chess: machine('chess', chessDef(), 114, 264, { x: 94, y: 266, face: 'right' }),
-    hamsi: machine('hamsi', A.fishbowl(), 118, 150, { x: 130, y: 160, face: 'up' })
+    hamsi: machine('hamsi', A.fishbowl(), 118, 150, { x: 130, y: 160, face: 'up' }),
+    jukebox: machine('jukebox', jukeDef(), 178, 308, { x: 192, y: 318, face: 'up' })
   };
+  m.jukebox.foot = { x: 178, y: 296, w: 28, h: 12 };
   m.hamsi.foot = { x: 119, y: 140, w: 22, h: 10 };
   m.booth.foot = { x: 162, y: 164, w: 46, h: 12 };
   m.chess.foot = { x: 117, y: 252, w: 30, h: 12 };
@@ -399,11 +406,9 @@ function tall() {
   m.bitbybit.foot = { x: 15, y: 86, w: 33, h: 12 };
   m.wiggle.foot = { x: 172, y: 86, w: 33, h: 12 };
   M.machines = m;
-  const juke = A.jukebox();
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi,
-    prop('jukebox', juke.frames, 178, 262, { fps: juke.fps, kind: 'action', action: 'music', use: { x: 192, y: 318, face: 'up' }, foot: { x: 178, y: 296, w: 28, h: 12 } }),
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox,
     prop('records', A.easel(), 128, 262, { kind: 'action', action: 'records', use: { x: 148, y: 318, face: 'up' }, foot: { x: 130, y: 298, w: 36, h: 10 } }),
     prop('counter', A.counter(), 13, 268, { foot: { x: 13, y: 278, w: 76, h: 30 } }),
     prop('barstool1', A.stool('go'), 23, 300, { foot: { x: 21, y: 308, w: 12, h: 8 } }),
@@ -433,6 +438,7 @@ function tall() {
   M.stringLights = [[10, 48], [48, 80], [128, 168], [168, 208]];
   M.hangers = [{ k: 'plant', x: 26 }, { k: 'lamp', x: 72 }, { k: 'lamp', x: 140 }, { k: 'plant', x: 186 }];
   M.scores = { x: 129, y: 266, prop: 'records' };
+  M.egg = { x: 160, y: 56, occ: 'wiggle' };
   M.start = { x: 104, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 100, y: 205, rx: 70, ry: 34 }, { x: 100, y: 372, rx: 70, ry: 32 }],
