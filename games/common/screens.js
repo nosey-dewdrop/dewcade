@@ -34,7 +34,7 @@ export function overlay(host, { lang = 'en', dark = true } = {}) {
     get open() { return !layer.hidden; },
     hide() { layer.hidden = true; layer.replaceChildren(); onKey = null; },
     // title({title, tagline, modes:[{id,label,desc}], selected, onStart(modeId), keys:'text', disabled:'why'})
-    title({ title, tagline, modes = [], selected, onStart, keys, note, waiting }) {
+    title({ title, tagline, modes = [], selected, onStart, keys, note, waiting, art }) {
       let pick = selected || modes[0]?.id;
       const list = h('div', { class: 'px-modes', role: 'radiogroup', 'aria-label': T('Mode', 'Mod') });
       const render = () => list.replaceChildren(...modes.map(m => {
@@ -44,25 +44,26 @@ export function overlay(host, { lang = 'en', dark = true } = {}) {
       }));
       render();
       const panel = h('div', { class: 'px-panel' + (dark ? ' dark' : '') },
-        h('h2', {}, title), tagline ? h('p', {}, tagline) : null,
+        art ? h('div', { class: 'px-art' }, art) : null,
+        title ? h('h2', {}, title) : null, tagline ? h('p', {}, tagline) : null,
         modes.length > 1 ? list : null,
         note ? h('p', { class: 'px-keys' }, note) : null,
-        h('div', { class: 'px-actions' }, waiting ? h('p', {}, waiting) : btn(T('Start', 'Başla'), () => { sfx.start(); onStart?.(pick); }, 'primary')),
+        h('div', { class: 'px-actions' }, waiting ? h('p', {}, waiting) : btn(T('start', 'başla'), () => { sfx.start(); onStart?.(pick); }, 'primary')),
         keys ? h('p', { class: 'px-keys' }, keys) : null);
       show(panel);
     },
-    pause({ onResume, onRestart, onQuit, note }) {
-      show(h('div', { class: 'px-panel' + (dark ? ' dark' : '') }, h('h2', {}, T('Paused', 'Mola')), note ? h('p', {}, note) : null,
-        h('div', { class: 'px-actions' }, btn(T('Resume', 'Devam'), onResume, 'primary'), onRestart ? btn(T('Restart', 'Baştan'), onRestart) : null, onQuit ? btn(T('Arcade', 'Salon'), onQuit, 'ghost') : null)));
+    pause({ onResume, onRestart, onQuit, note, art }) {
+      show(h('div', { class: 'px-panel' + (dark ? ' dark' : '') }, art ? h('div', { class: 'px-art' }, art) : null, h('h2', {}, T('paused', 'mola')), note ? h('p', {}, note) : null,
+        h('div', { class: 'px-actions' }, btn(T('resume', 'devam'), onResume, 'primary'), onRestart ? btn(T('restart', 'baştan'), onRestart) : null, onQuit ? btn(T('arcade', 'salon'), onQuit, 'ghost') : null)));
     },
     // result({title, score, label, best, isBest, lines:[], onAgain, onQuit, mood:'win'|'lose'|'done'})
-    result({ title, score, label, best, isBest, lines = [], onAgain, onQuit, againLabel }) {
+    result({ title, score, label, best, isBest, lines = [], onAgain, onQuit, againLabel, art }) {
       const big = h('div', { class: 'px-score-big', 'aria-live': 'polite' }, '0');
-      const panel = h('div', { class: 'px-panel' + (dark ? ' dark' : '') }, h('h2', {}, title), big,
+      const panel = h('div', { class: 'px-panel' + (dark ? ' dark' : '') }, art ? h('div', { class: 'px-art' }, art) : null, h('h2', {}, title), big,
         label ? h('p', {}, label) : null,
         isBest ? h('p', {}, h('span', { class: 'px-badge' }, T('new best!', 'yeni rekor!'))) : (best != null ? h('p', { class: 'px-keys' }, T('best ', 'rekor ') + best) : null),
         ...lines.map(l => h('p', { class: 'px-keys' }, l)),
-        h('div', { class: 'px-actions' }, onAgain ? btn(againLabel || T('Play again', 'Tekrar'), onAgain, 'primary') : null, onQuit ? btn(T('Arcade', 'Salon'), onQuit, 'ghost') : null));
+        h('div', { class: 'px-actions' }, onAgain ? btn(againLabel || T('play again', 'tekrar'), onAgain, 'primary') : null, onQuit ? btn(T('arcade', 'salon'), onQuit, 'ghost') : null));
       show(panel);
       // Count the score up so the ending has a beat instead of a static number.
       const target = Number(score) || 0, start = performance.now(), dur = Math.min(900, 120 + target * 25);
@@ -70,8 +71,8 @@ export function overlay(host, { lang = 'en', dark = true } = {}) {
       const step = t => { if (!big.isConnected) return; const k = Math.min(1, (t - start) / dur), v = Math.round(target * k); if (big.textContent !== String(v)) { big.textContent = String(v); if (v) sfx.tick(); } if (k < 1) requestAnimationFrame(step); else if (isBest) sfx.win(); };
       requestAnimationFrame(step);
     },
-    message(title, body, actions = []) {
-      show(h('div', { class: 'px-panel' + (dark ? ' dark' : '') }, h('h2', {}, title), body ? h('p', {}, body) : null, h('div', { class: 'px-actions' }, ...actions.map(a => btn(a.label, a.onClick, a.primary ? 'primary' : '')))));
+    message(title, body, actions = [], art) {
+      show(h('div', { class: 'px-panel' + (dark ? ' dark' : '') }, art ? h('div', { class: 'px-art' }, art) : null, h('h2', {}, title), body ? h('p', {}, body) : null, h('div', { class: 'px-actions' }, ...actions.map(a => btn(a.label, a.onClick, a.primary ? 'primary' : '')))));
     }
   };
   return api;
