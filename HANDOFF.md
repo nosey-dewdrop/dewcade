@@ -1,6 +1,6 @@
 # Resume dewcade V0
 
-> **Current status:** product-quality continuation after user correction, not finished V0. First visual/game checkpoint `3a04bdf` is pushed. Latest active details are in the bottom continuation section and REPORTS. The older technical RC below is historical context, not current product sign-off.
+> **Current status:** product-quality continuation after user correction, not finished V0. Latest product source `44087b3` is pushed. Protected preview: https://idkname-fhalhp1ks-nosey-dewdrops-projects.vercel.app . Latest active details are in the bottom continuation section and REPORTS. The older technical RC below is historical context, not current product sign-off.
 
 
 Worktree: /Users/damummyphus/damla_projects_2026/idkname, branch dewcade/v0. Original local folder /Users/damummyphus/idkname is not this repository. Do not operate on the home-directory Git repository.
@@ -24,3 +24,11 @@ Final preview URL: https://idkname-j3a0sh4hb-nosey-dewdrops-projects.vercel.app 
 User rejected83ae00b as finished product: technical foundation retained, product-quality continuation active. Read latest REPORTS section plus `art/quality/README.md` and `REFERENCE_DECISIONS.md`. New world uses `arcade/world.{js,css}`, original generated multi-layer art kit (no imported reference assets), one dock, independent live displays. `tools/build-routes.mjs` regenerates direct HTML. Don't revert to room.svg or marketing hero/card list. Current local server18765 is a task-owned Python process;8765 remains unrelated. New boop/wiggle score version2 isolated. Current continuation is NOT final V0 completion; soundtrack recordings, physical/network tests and remaining product critique are independent readiness concerns.
 
 Latest quality work:66unit checks passed; Chromium and WebKit world coverage, actual game endings/rematches, persistent media/game switching, explicit bitbybit pause, state-preserving language and versioned scores verified. Final performance sample in `evidence/quality/performance-final.json`; earlier contended sample retained. Current room safety controls live in `#room-menu` (native details), not permanently expanded in stage-nav; tests must open the drawer as a user does. Explicit sound close is `#music-close`. Game background art lives beside room kit but is NOT room imagery; direct-play resource tests distinguish `boop-board`/`garden-board` from cabinets/room. Video `evidence/quality/video/arcade-to-boop.webm`. The only deliberate continuous RAF on world is its scenery; engines are stopped. Run tests serially when measuring performance on8GB Mac.
+
+### Deployed quality checkpoint
+
+- Runtime source:44087b3 (previous:3a04bdf,01a91ce).
+- Preview:https://idkname-fhalhp1ks-nosey-dewdrops-projects.vercel.app (existing Vercel access protection retained).
+- Deployment dpl_CRC8F7ZtVwyB2ajRzap8RQjQ9fEe. Protected browser verification passed7checks, source hash matched, no page errors. APIv2 GET200 verified without retaining player data or submitting scores/reports. Both old production origins returned200; neither deployed/renamed.
+- Preview screenshots+verification:`evidence/quality/preview/`. Screenshot API scores were mocked empty solely to avoid retaining real player names; API contract checked separately. Authorization cookies were temporary and removed.
+- Product-quality review remains distinct from engineering checks/public launch. Do not call V0 complete simply because this checkpoint passes tests. Next product decisions should be based on these actual screens and play, not another repeat repository audit.

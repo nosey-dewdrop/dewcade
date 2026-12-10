@@ -1,0 +1,19 @@
+{
+  "url": "https://idkname-fhalhp1ks-nosey-dewdrops-projects.vercel.app",
+  "commit": "44087b3",
+  "protectedPreview": true,
+  "physicalDevice": false,
+  "legacyScoresMockedForScreenshotPrivacy": true,
+  "checks": [
+    "protected deployed world and four decoded independent cabinets",
+    "deployed shell byte-matches source",
+    "boop: independent deployed route and real game input",
+    "wiggle: independent deployed route and real game input",
+    "ucuca: independent deployed route and real game input",
+    "bitbybit: independent deployed route and real game input",
+    "deployed390px world fits"
+  ],
+  "errors": [],
+  "shellSha256": "820ebea0bcfee5ba69c8e127c19138d75ea166f0e1e5f622e635e3da2da2cda8",
+  "status": "passed"
+}

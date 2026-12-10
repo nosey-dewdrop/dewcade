@@ -1,0 +1,11 @@
+{
+  "httpStatus": 200,
+  "game": "boop",
+  "gameVersion": 2,
+  "mode": "rally",
+  "difficulty": "normal",
+  "verification": "unverified",
+  "topIsArray": true,
+  "mutation": false,
+  "playerDataRetained": false
+}
