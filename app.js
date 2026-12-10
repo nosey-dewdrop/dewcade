@@ -322,7 +322,7 @@
   // three living grounds; the names the game used before land on the closest one (the arcade still writes 'meadow').
   const PALETTES = ['garden', 'plum', 'tide'];
   const OLD_PALETTE = { meadow: 'garden', candy: 'plum', arcade: 'tide' };
-  function paletteName(n) { return PALETTES.indexOf(n) !== -1 ? n : OLD_PALETTE[n] || 'garden'; }
+  function paletteName(n) { return PALETTES.indexOf(n) !== -1 ? n : OLD_PALETTE[n] || 'plum'; }
 
   // *-*-*-*-*-*-*-*-*-*-*-* textured grounds: never a flat fill *-*-*-*-*-*-*-*-*-*-*-*
   function seeded(n) {
@@ -3136,7 +3136,7 @@
   setPalette(store('idkname-palette') || 'garden');
   // a name to start with, so nobody plays as "p1"; the tag on the start screen changes it.
   // never a name the arcade's own characters use (pip, moss, fern, mochi)
-  const NICKS = ['dot', 'bean', 'fig', 'plum', 'pebble', 'kiwi', 'sprout', 'tofu', 'miso', 'clover', 'juniper', 'biscuit'];
+  const NICKS = ['dot', 'bean', 'fig', 'mango', 'pebble', 'kiwi', 'sprout', 'tofu', 'miso', 'clover', 'juniper', 'biscuit'];
   $('name').value = store('idkname-name') || NICKS[Math.floor(Math.random() * NICKS.length)];
   const roomParam = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   if (roomParam.length === 4) { code = roomParam; }
