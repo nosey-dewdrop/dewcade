@@ -31,6 +31,7 @@ async function consistent(game){
  assert(await guest.locator('#game-switch').isDisabled(),'guest cannot choose room game');
  pass(`${game}: same room, participants and connected microphone/camera peer connection`);
 }
+async function startUcuca(page,mode='free'){const card=page.locator('.ucuca-game .px-overlay');if(!await card.locator('.px-mode').count())return;await card.locator(`.px-mode[data-mode="${mode}"]`).click();await card.locator('.px-actions .primary').click();await page.waitForFunction(()=>!document.querySelector('.ucuca-game .px-overlay:not([hidden])'));}
 async function switchTo(game){await host.locator('#game-switch').click();await host.locator(`#game-menu [data-pick="${game}"]`).click();for(const page of [host,guest])await page.locator(game==='bitbybit'?'#game:not([hidden])':game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();await consistent(game);}
 try{
  await host.goto(url());await host.locator('#name').fill('smoke-host');await host.locator('#create').click();await host.locator('#lobby:not([hidden])').waitFor();
@@ -62,10 +63,10 @@ try{
  await guest.waitForFunction(()=>window.__roomMessages.some(m=>m.game==='wiggle'&&m.payload?.kind==='state'&&m.payload.state.snakes[1].d[1]===-1));
  pass('wiggle guest touch moves its trail on host and shared snapshot');
  await shot(host,'wiggle-host');
- await switchTo('ucuca');for(const page of [host,guest])await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
+ await switchTo('ucuca');await startUcuca(host,'free');for(const page of [host,guest])await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
  await guest.waitForFunction(()=>window.__roomMessages.some(m=>m.game==='ucuca'&&m.payload?.type==='ucuca-state'));
  const initial=await host.locator('.ucuca-chain').textContent();assert.equal(await guest.locator('.ucuca-chain').textContent(),initial,'initial shared chain');
- const valid=await guest.evaluate(async()=>{const l=document.querySelector('.ucuca-languages [aria-pressed="true"]').textContent;const {KELIMELER}=await (await import(`/games/ucuca/core/${l}.mjs`)).load();const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
+ const valid=await guest.evaluate(async()=>{const l=document.querySelector('.ucuca-game').dataset.words;const {KELIMELER}=await (await import(`/games/ucuca/core/${l}.mjs`)).load();const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
  assert(valid);report.attemptedWord=valid;await guest.locator('.ucuca-input').fill(valid);report.inputBeforeSubmit=await guest.locator('.ucuca-input').inputValue();await guest.locator('.ucuca-add').click();
  for(const page of [host,guest])await page.waitForFunction(word=>[...document.querySelectorAll('.ucuca-chain li')].some(el=>el.textContent===word),valid);
  assert.equal(await host.locator('.ucuca-chain').textContent(),await guest.locator('.ucuca-chain').textContent());pass('ucuca guest submits a valid word into identical shared chains');

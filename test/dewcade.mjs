@@ -21,6 +21,7 @@ function url(path) { const u = new URL(path, base); u.searchParams.set('test', '
 function check(name) { report.checks.push(name); console.log('PASS', name); }
 async function shot(page, name) { const path = resolve(output, name + '.png'); await page.screenshot({ path, fullPage: true }); report.screenshots.push(path); }
 async function fits(page, label) { const sizes = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth })); assert(sizes.scroll <= sizes.width + 1, `${label}: horizontal page overflow ${JSON.stringify(sizes)}`); check(`${label}: no horizontal overflow`); }
+async function startUcuca(page,mode='free'){const card=page.locator('.ucuca-game .px-overlay');if(!await card.locator('.px-mode').count())return;await card.locator(`.px-mode[data-mode="${mode}"]`).click();await card.locator('.px-actions .primary').click();await page.waitForFunction(()=>!document.querySelector('.ucuca-game .px-overlay:not([hidden])'));}
 async function navigate(page, path, ready, name) { const start = Date.now(); const response = await page.goto(url(path)); assert(response?.ok(), `${name}: route returned ${response?.status()}`); await page.locator(ready).waitFor({ state: 'visible' }); report.timings.push({ name, readyMs: Date.now() - start, note: 'local browser navigation to visible control; not a throttled real-device performance claim' }); }
 async function colorBounds(canvas, color) {
  return canvas.evaluate((el, rgb) => { const { width:w,height:h }=el, d=el.getContext('2d').getImageData(0,0,w,h).data; let n=0,minX=w,maxX=-1,minY=h,maxY=-1;
@@ -62,16 +63,18 @@ try {
   if(profile.hasTouch)await page.locator('[data-d="0,-1"]').tap();else await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(400);const wAfter=await colorBounds(wiggle,[223,133,144]);assert(wAfter.minY<wBefore.minY,'wiggle input turns player upward');
   await page.locator('#wiggle-pause').click();await fits(page,`${profile.name} wiggle`);await shot(page,`${profile.name}-wiggle`);check(`${profile.name}: wiggle ${profile.hasTouch?'touch':'keyboard'} changes trail direction`);
-  await navigate(page,'/play/ucuca/','.ucuca-input',`${profile.name} direct ucuca`);
-  assert(await page.locator('.ucuca-input').evaluate(el=>document.activeElement===el),'ucuca input focused on entry');
+  await navigate(page,'/play/ucuca/','.ucuca-game .px-overlay .px-mode[data-mode="free"]',`${profile.name} direct ucuca`);
+  assert.equal(await page.locator('.ucuca-game .px-mode').count(),3,'ucuca opens on its start screen with three modes');await startUcuca(page,'free');
+  assert(await page.locator('.ucuca-input').evaluate(el=>document.activeElement===el),'ucuca input focused once a round starts');
   await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
   const count=await page.locator('.ucuca-chain li').count();await page.locator('.ucuca-input').fill('zzzzzzzz');await page.locator('.ucuca-add').click();
   assert.equal(await page.locator('.ucuca-chain li').count(),count,'invalid word not appended');assert((await page.locator('.ucuca-status').textContent()).trim(),'invalid word has explanation');
-  const valid=await page.evaluate(async()=>{const l=document.querySelector('.ucuca-languages [aria-pressed="true"]').textContent;const {KELIMELER}=await (await import(`/games/ucuca/core/${l}.mjs`)).load();const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
+  const valid=await page.evaluate(async()=>{const l=document.querySelector('.ucuca-game').dataset.words;const {KELIMELER}=await (await import(`/games/ucuca/core/${l}.mjs`)).load();const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
   assert(valid,'dictionary contains a playable continuation');await page.locator('.ucuca-input').fill(valid);await page.locator('.ucuca-add').click();await page.waitForFunction(n=>document.querySelectorAll('.ucuca-chain li').length===n+1,count);
   check(`${profile.name}: ucuca accepts dictionary word and rejects invalid word`);
-  const previousLanguage=await page.locator('.ucuca-languages [aria-pressed="true"]').textContent();await page.locator('.ucuca-languages button[aria-pressed="false"]').click();await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
-  assert.notEqual(await page.locator('.ucuca-languages [aria-pressed="true"]').textContent(),previousLanguage);check(`${profile.name}: ucuca language changes`);
+  const previousLanguage=await page.evaluate(()=>document.querySelector('.ucuca-game').dataset.words);await page.locator('.ucuca-pause').click();await page.locator('.ucuca-game .px-overlay button',{hasText:/restart|baştan/}).click();
+  await page.locator('.ucuca-words [role="radio"][aria-checked="false"]').click();await startUcuca(page,'free');await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
+  assert.notEqual(await page.evaluate(()=>document.querySelector('.ucuca-game').dataset.words),previousLanguage);check(`${profile.name}: ucuca word language changes from its start screen`);
   await fits(page,`${profile.name} ucuca`);await shot(page,`${profile.name}-ucuca`);
   if(await page.locator('#game-switch').count()){
    for(const game of ['boop','wiggle','ucuca','boop']) { await page.locator('#game-switch').click();await page.locator(`#game-menu [data-pick="${game}"]`).click(); await page.locator(game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();assert.equal(await page.locator('#active-game .boop-cv').count(),game==='boop'?1:0,'only the active game surface remains');assert(await page.locator('#active-game > *').count()>0); }

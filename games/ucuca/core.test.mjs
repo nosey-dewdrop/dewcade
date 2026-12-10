@@ -114,3 +114,18 @@ test('allowlist adds only missing headwords; judge keeps the canonical rule and 
   assert.equal(asciiTurkish('cicek',tr),'çiçek');assert.equal(asciiTurkish('agac',tr),'ağaç');assert.equal(asciiTurkish('kopek',tr),'köpek');
   assert.equal(asciiTurkish('qwerty',tr),null);
 });
+test('round pressure: fuse length, costly misses and a bot that only plays canonical words',async()=>{
+  const { fuseMs, COSTLY, botMove, byFirstLetter, thinkMs, BOT } = await import('./round.mjs');
+  assert.deepEqual([0,10,30,100].map(fuseMs),[20000,16000,8000,8000]);
+  assert.deepEqual(COSTLY,['sozluk','baslangic','tekrar'],'typos (bos, harf, kisa) never cost a heart');
+  assert.ok(thinkMs('hard',8000,()=>1)<=5600);assert.equal(BOT.hard.fumble,0);
+  for(const lang of ['tr','en']){
+    const data=await (await import('./core/'+lang+'.mjs')).load(async url=>({ok:true,text:()=>readFile(url,'utf8')}));
+    const list=data.KELIMELER.split('\n'),dictionary=new Set(list),index=byFirstLetter(list),common=byFirstLetter(data.IPUCU.split('\n'));
+    let seed=7;const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+    for(const level of ['easy','normal','hard']){
+      const chain=[lang==='tr'?'elma':'apple'];
+      for(let i=0;i<12;i++){const word=botMove({chain,lang,dictionary,index,common,level,rng});assert.ok(word,level+' finds a word after '+chain.at(-1));assert.deepEqual(dene(chain,word,lang,dictionary),{kelime:word});chain.push(word);}
+    }
+  }
+});

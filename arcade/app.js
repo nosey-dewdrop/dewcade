@@ -143,7 +143,7 @@ function mountLeaderboard(){
  const modeSeg=document.createElement('div'),diffSeg=document.createElement('div');
  const gameSeg=seg(text('Game','Oyun'),games.map(g=>[g.id,g.name]),gid,v=>{gid=v;options();});
  controls.append(gameSeg,modeSeg,diffSeg);section.append(heading,controls,note,list);$('records-list').append(section);let requestId=0;
- function options(){const g=findGame(gid);mode=g.modes[0];const diffs=g.id==='ucuca'?['tr','en']:g.id==='bitbybit'?['normal','easy','hard','mixed']:['normal'];diff=diffs[0];
+ function options(){const g=findGame(gid);mode=g.modes[0];const diffs=g.id==='ucuca'?['tr','en']:g.id==='bitbybit'?['normal','easy','hard','mixed']:g.id==='boop'?['normal','easy','hard']:['normal'];diff=diffs[0];
   modeSeg.replaceWith(Object.assign(seg(text('Mode','Mod'),g.modes.map(v=>[v,v]),mode,v=>{mode=v;load();}),{id:'board-mode'}));
   diffSeg.replaceWith(Object.assign(seg(text('Difficulty or language','Zorluk veya dil'),diffs.map(v=>[v,v]),diff,v=>{diff=v;load();}),{id:'board-diff'}));load();}
  const modeHolder=()=>controls.children[1];void modeHolder;

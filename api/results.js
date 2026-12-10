@@ -1,6 +1,6 @@
 // Versioned, unverified result envelopes. Never writes or reads legacy scores/.
 const { list, put } = require('@vercel/blob');
-const MODES = { bitbybit: ['solo', 'coop'], ucuca: ['solo', 'coop'], boop: ['rally', 'versus'], wiggle: ['garden'] };
+const MODES = { bitbybit: ['solo', 'coop'], ucuca: ['solo', 'coop', 'fuse', 'bot'], boop: ['rally', 'versus'], wiggle: ['garden'] };
 const LEVELS = ['normal', 'easy', 'hard', 'mixed'];
 // ucuca chains are bounded by the adapter's MAX_WORDS (games/ucuca/index.mjs), not by 100.
 const MAX_SCORE = 5000000, MAX_UCUCA_SCORE = 5000, MAX_RATE_KEYS = 1000;
@@ -16,7 +16,7 @@ function category(value) {
 }
 function validPlayers(players, game, mode) {
   if (!Array.isArray(players) || !players.length || players.length > 2 || players.some(name => typeof name !== 'string' || !clean(name))) return false;
-  if (game === 'ucuca') return players.length === (mode === 'solo' ? 1 : 2);
+  if (game === 'ucuca') return players.length === (mode === 'coop' ? 2 : 1);
   return mode === 'solo' || players.length === 2;
 }
 function parse(pathname, expectedCategory) {

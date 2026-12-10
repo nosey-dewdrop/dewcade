@@ -60,6 +60,9 @@ test('ucuca accepts long chains up to the adapter cap', async () => {
   assert.equal(h.handler.parse(h.writes[0][0]).score,150);
   assert.equal(h.handler.parse(filename({score:5000})).score,5000);
   assert.equal(h.handler.parse(filename({score:5001})),null);
+  for (const mode of ['fuse','bot']) { h.advance(3001); assert.equal((await h.request('POST',{...valid,mode,score:30})).code,200,mode); }
+  h.advance(3001); assert.equal((await h.request('POST',{...valid,mode:'fuse',players:['Ada','Bora']})).code,400,'timed modes are single-player');
+  assert.equal(h.handler.parse(filename({mode:'bot',players:['Ada']})).score,12);
 });
 test('GET sorts before team deduplication, avoids delimiter collisions and isolates category',async()=>{
   const h=harness();
