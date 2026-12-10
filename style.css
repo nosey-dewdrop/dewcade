@@ -10,28 +10,36 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* *-*-*-*-*-*-*-*-*-*-*-* palettes *-*-*-*-*-*-*-*-*-*-*-* */
-:root, [data-palette="candy"] {
-  --bg: #241832; --bg2: #2f2042; --panel: #3a2a50; --panel-d: #1a1026; --board: #1b1229;
-  --ink: #fff6fc; --mute: #b7a5cc; --accent: #ffe08a; --accent-d: #c59f3c; --on-accent: #3a2a12;
-  --p1: #ff9ecb; --p1l: #ffd9ea; --p1d: #c2668f; --p1x: #8f4468;
-  --p2: #8fe3c8; --p2l: #d9faee; --p2d: #4fa489; --p2x: #327563;
-  --face: #3a2540;
+/* *-*-*-*-*-*-*-*-*-*-*-* palettes: three living grounds, the blocks bright on top *-*-*-*-*-*-*-*-*-*-*-* */
+/* garden is the arcade garden's own ramp (deep lawn, ink signs with a green rim, pink and teal characters). */
+:root, [data-palette="garden"] {
+  --bg: #264d3a; --bg2: #3d7142; --board: #19302b; --board2: #2b5440; --panel: #221d2e; --panel-d: #17131f;
+  --rim: #3d7142; --rim-l: #68994d; --glow: #f8e08a;
+  --ink: #fff6e2; --mute: #c3d6a2; --accent: #9fc566; --accent-d: #3d7142; --on-accent: #19302b;
+  --p1: #df8590; --p1l: #f6b9b8; --p1d: #b35468; --p1x: #7d3650;
+  --p2: #82c9bf; --p2l: #c9efe1; --p2d: #4799a0; --p2x: #28677a;
+  --face: #17131f;
 }
-[data-palette="meadow"] {
-  --bg: #f7edd9; --bg2: #fdf6e8; --panel: #ecdcbc; --panel-d: #cdb98f; --board: #e3d3b1;
-  --ink: #45372c; --mute: #84715d; --accent: #f2c14e; --accent-d: #bd8d24; --on-accent: #45372c;
-  --p1: #f08a6c; --p1l: #ffcdbc; --p1d: #b85e44; --p1x: #8a3f2a;
-  --p2: #5fb3a3; --p2l: #b9e6dc; --p2d: #3a8375; --p2x: #245e53;
-  --face: #45372c;
+[data-palette="plum"] {
+  --bg: #3a2459; --bg2: #4f3175; --board: #1f1433; --board2: #36235a; --panel: #1f1630; --panel-d: #130c20;
+  --rim: #5a3a85; --rim-l: #8a63b8; --glow: #f8e08a;
+  --ink: #fff6e2; --mute: #d4bde6; --accent: #f8e08a; --accent-d: #b98428; --on-accent: #2c1b45;
+  --p1: #f08a5d; --p1l: #fbbf8f; --p1d: #d0563e; --p1x: #9b3434;
+  --p2: #9fc566; --p2l: #d6ea98; --p2d: #68994d; --p2x: #3d7142;
+  --face: #17131f;
 }
-[data-palette="arcade"] {
-  --bg: #0c1330; --bg2: #141f47; --panel: #1c2a55; --panel-d: #060a1c; --board: #080d22;
-  --ink: #eef3ff; --mute: #8fa0cc; --accent: #ff7ab8; --accent-d: #b9417c; --on-accent: #2a0b1c;
-  --p1: #ffd447; --p1l: #fff3bf; --p1d: #c79a12; --p1x: #8f6c05;
-  --p2: #5ad1ff; --p2l: #cdf2ff; --p2d: #2494c4; --p2x: #136a91;
-  --face: #0c1330;
+[data-palette="tide"] {
+  --bg: #1b4352; --bg2: #28677a; --board: #102530; --board2: #1d4352; --panel: #11202b; --panel-d: #0a141c;
+  --rim: #28677a; --rim-l: #4799a0; --glow: #c9efe1;
+  --ink: #fff6e2; --mute: #a9d6cf; --accent: #f6b9b8; --accent-d: #b35468; --on-accent: #261f33;
+  --p1: #e2b649; --p1l: #f8e08a; --p1d: #b98428; --p1x: #7d4f1f;
+  --p2: #b083d1; --p2l: #dcb8ee; --p2d: #7a52a6; --p2x: #4f3175;
+  --face: #17131f;
 }
+/* the arcade's overlay panels (pause, game over) take the palette's own ramp for their rim and title */
+[data-palette="garden"] main { --g0: #19302b; --g1: #3d7142; --g2: #68994d; --g3: #9fc566; --g4: #d6ea98; }
+[data-palette="plum"] main { --g0: #2c1b45; --g1: #4f3175; --g2: #7a52a6; --g3: #b083d1; --g4: #f8e08a; }
+[data-palette="tide"] main { --g0: #132a36; --g1: #1b4352; --g2: #28677a; --g3: #4799a0; --g4: #c9efe1; }
 
 /* *-*-*-*-*-*-*-*-*-*-*-* base: one font, four sizes *-*-*-*-*-*-*-*-*-*-*-* */
 :root { --t1: clamp(64px, 8vw, 104px); --t2: 34px; --t3: 24px; --t4: 20px; --stepb: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)); --stepb2: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px)); }
@@ -71,15 +79,15 @@ p { margin: 0; }
 .bar-tools { display: flex; align-items: center; gap: 14px; }
 .swatches { display: flex; gap: 10px; align-items: flex-end; }
 .swatch {
-  width: 26px; height: 26px; padding: 0; border: 0; cursor: pointer; clip-path: var(--stepb);
-  background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%);
-  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25);
+  width: 30px; height: 26px; padding: 0; border: 0; cursor: pointer; clip-path: var(--stepb);
+  background: linear-gradient(90deg, var(--c) 0 5px, var(--a) 5px 50%, var(--b) 50% calc(100% - 5px), var(--c) calc(100% - 5px));
+  box-shadow: inset 0 5px 0 var(--c), inset 0 -5px 0 var(--c);
 }
-.swatch[data-set-palette="candy"] { --a: #ff9ecb; --b: #8fe3c8; }
-.swatch[data-set-palette="meadow"] { --a: #f08a6c; --b: #5fb3a3; }
-.swatch[data-set-palette="arcade"] { --a: #ffd447; --b: #5ad1ff; }
+.swatch[data-set-palette="garden"] { --a: #df8590; --b: #82c9bf; --c: #264d3a; }
+.swatch[data-set-palette="plum"] { --a: #f08a5d; --b: #9fc566; --c: #3a2459; }
+.swatch[data-set-palette="tide"] { --a: #e2b649; --b: #b083d1; --c: #1b4352; }
 .swatch:hover { transform: translateY(-2px); }
-.swatch[aria-pressed="true"] { transform: translateY(-4px); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25), inset 0 0 0 3px var(--ink); }
+.swatch[aria-pressed="true"] { transform: translateY(-4px); box-shadow: inset 0 0 0 3px var(--ink); }
 .tool {
   font: inherit; font-size: var(--t4); color: var(--ink); background: var(--panel);
   border: 0; height: 32px; min-width: 38px; padding: 0 9px 3px; cursor: pointer; clip-path: var(--stepb);
@@ -533,3 +541,41 @@ kbd.space { width: 66px; }
   .bb-mode, .swatch { transition: none; }
   .shake, .ov-art, .overlay { animation: none; }
 }
+
+/* *-*-*-*-*-*-*-*-*-*-*-* depth: ink panels with a lit rim on a textured ground (same sizes, only surfaces) *-*-*-*-*-*-*-*-*-*-*-* */
+body { background: var(--bg) var(--ground, none) 0 0 / var(--ground-size, 96px) repeat; }
+.card, .hud, .bb-mode, .bb-tag, .slot, .helpbox, .btn.ghost {
+  box-shadow: inset 0 3px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -7px 0 var(--panel-d);
+}
+.tool, kbd, .bb-pause, .reacts button {
+  box-shadow: inset 0 2px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -5px 0 var(--panel-d);
+}
+.card.mine { box-shadow: inset 0 3px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -7px 0 var(--accent); }
+.bb-mode.primary, .btn { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px var(--accent-d), inset 0 -7px 0 var(--accent-d); }
+button.bb-mode:active, .btn.ghost:active { box-shadow: inset 0 3px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -3px 0 var(--panel-d); }
+button.bb-mode.primary:active, .btn:active { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px var(--accent-d), inset 0 -3px 0 var(--accent-d); }
+.tool:active, .bb-pause:active, .reacts button:active { box-shadow: inset 0 2px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -2px 0 var(--panel-d); }
+.tool.help[aria-expanded="true"], .tool.mic.on, .bb-pause[aria-pressed="true"] { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px var(--accent-d), inset 0 -4px 0 var(--accent-d); }
+.bb-mode:focus-visible, .btn.ghost:focus-visible, .tool:focus-visible, .bb-pause:focus-visible { box-shadow: inset 0 0 0 3px var(--ink), inset 0 -7px 0 var(--panel-d); }
+.bb-mode.primary:focus-visible, .btn:focus-visible { box-shadow: inset 0 0 0 3px var(--on-accent), inset 0 -7px 0 var(--accent-d); }
+.frame { box-shadow: inset 0 4px 0 var(--rim-l), inset 0 0 0 3px var(--rim), inset 0 -12px 0 var(--panel-d), inset 0 -15px 0 var(--rim); }
+.frame > canvas { box-shadow: 0 0 0 3px var(--panel-d), 0 0 0 5px var(--rim); }
+.next { box-shadow: 0 0 0 2px var(--panel-d), 0 0 0 4px var(--rim); }
+.chat input, .joinrow input { background: var(--panel-d); box-shadow: inset 0 3px 0 rgba(0, 0, 0, .35), inset 0 0 0 2px var(--rim); }
+.chat input:focus, .joinrow input:focus { box-shadow: inset 0 3px 0 rgba(0, 0, 0, .35), inset 0 0 0 2px var(--accent); }
+.hud b, .plines b, .who b { color: var(--ink); }
+.hud .hud-score b { color: var(--accent); text-shadow: 0 3px 0 var(--panel-d); }
+.you { color: var(--on-accent); }
+@media (max-width: 760px), (pointer: coarse) {
+  .hud { box-shadow: none; }
+  .frame { box-shadow: inset 0 3px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -6px 0 var(--panel-d), inset 0 -8px 0 var(--rim); }
+  .pad button { box-shadow: inset 0 3px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -6px 0 var(--panel-d); }
+  .pad button.down { box-shadow: inset 0 3px 0 var(--rim-l), inset 0 0 0 2px var(--rim), inset 0 -2px 0 var(--panel-d); }
+  .pad .wide { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px var(--accent-d), inset 0 -6px 0 var(--accent-d); }
+  .pad .wide.down { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px var(--accent-d), inset 0 -2px 0 var(--accent-d); }
+}
+/* the start screen's attract board and the previews breathe a little */
+@media (prefers-reduced-motion: no-preference) {
+  .bb-mode.primary .bb-art { animation: bb-bob 1.1s steps(2) infinite; }
+}
+@keyframes bb-bob { 50% { transform: translateY(-2px); } }

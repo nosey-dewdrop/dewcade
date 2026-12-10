@@ -13,7 +13,8 @@
   let frameId = null;
   let simulationTick = null;
   const touchStops = [];
-  const gameIds = new Set(['bitbybit', 'ucuca', 'boop', 'wiggle']);
+  // 'arcade' is the shared room view with nobody at a machine: bitbybit stays suspended, as for any other game.
+  const gameIds = new Set(['bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'arcade']);
   let activeGame = 'bitbybit';
   let gameEpoch = 0;
   const switchListeners = new Set();
@@ -100,7 +101,7 @@
       youreIn: 'you are in. the game starts when the host presses start.',
       ready: 'you are both here.',
       over: 'the stack reached the top', rowsN: '{n} rows', rows1: '1 row', togetherN: '{n} of them together',
-      pause: 'pause', pauseNote: 'the blocks are napping. p or esc to come back.', pauseNoteTouch: 'the blocks are napping.', toArcade: 'arcade',
+      pause: 'pause', pauseNote: 'the blocks are napping. p or esc to come back.', pauseNoteTouch: 'the blocks are napping.', toArcade: 'arcade', comboN: 'combo x{n}',
       waitHost: 'the host can start another round.',
       partnerLeft: 'your partner dropped out', partnerLeftDetail: 'paused. they can come back with the code {code}.',
       awayYou: 'are you there?', awayYouDetail: 'paused. press any key to keep playing.',
@@ -142,7 +143,7 @@
       youreIn: 'içeridesin. oda sahibi başlatınca oyun başlar.',
       ready: 'ikiniz de buradasınız.',
       over: 'yığın tepeye ulaştı', rowsN: '{n} sıra', rows1: '1 sıra', togetherN: '{n} tanesi birlikte',
-      pause: 'mola', pauseNote: 'bloklar kestiriyor. dönmek için p ya da esc.', pauseNoteTouch: 'bloklar kestiriyor.', toArcade: 'salon',
+      pause: 'mola', pauseNote: 'bloklar kestiriyor. dönmek için p ya da esc.', pauseNoteTouch: 'bloklar kestiriyor.', toArcade: 'salon', comboN: 'kombo x{n}',
       waitHost: 'oda sahibi yeni tur başlatabilir.',
       partnerLeft: 'arkadaşın oyundan düştü', partnerLeftDetail: 'duraklatıldı. {code} koduyla geri gelebilir.',
       awayYou: 'orada mısın?', awayYouDetail: 'duraklatıldı. devam etmek için bir tuşa bas.',
@@ -312,18 +313,120 @@
   let C = {};
   function readColors() {
     const cs = getComputedStyle(document.documentElement);
-    const names = ['bg', 'bg2', 'board', 'panel', 'p1', 'p1l', 'p1d', 'p1x', 'p2', 'p2l', 'p2d', 'p2x', 'face', 'ink', 'mute', 'accent'];
+    const names = ['bg', 'bg2', 'board', 'board2', 'panel', 'rim', 'glow', 'p1', 'p1l', 'p1d', 'p1x', 'p2', 'p2l', 'p2d', 'p2x', 'face', 'ink', 'mute', 'accent'];
     for (const n of names) { C[n] = cs.getPropertyValue('--' + n).trim(); }
     C.panelD = cs.getPropertyValue('--panel-d').trim();
     C.accentD = cs.getPropertyValue('--accent-d').trim();
+    C.rimL = cs.getPropertyValue('--rim-l').trim();
+  }
+  // three living grounds; the names the game used before land on the closest one (the arcade still writes 'meadow').
+  const PALETTES = ['garden', 'plum', 'tide'];
+  const OLD_PALETTE = { meadow: 'garden', candy: 'plum', arcade: 'tide' };
+  function paletteName(n) { return PALETTES.indexOf(n) !== -1 ? n : OLD_PALETTE[n] || 'garden'; }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* textured grounds: never a flat fill *-*-*-*-*-*-*-*-*-*-*-*
+  function seeded(n) {
+    let a = n >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // the screen behind everything: the palette's ground with soft dithered drifts and little tufts, like the garden lawn.
+  function paintScreenGround() {
+    const art = 64;
+    const S = small() ? 2 : 3;
+    const k = S * Math.max(1, Math.round(window.devicePixelRatio || 1));
+    const cv = document.createElement('canvas');
+    cv.width = art * k;
+    cv.height = art * k;
+    const x = cv.getContext('2d');
+    const px = function (a, b, c, w, h) { x.fillStyle = c; x.fillRect(((a % art) + art) % art * k, ((b % art) + art) % art * k, (w || 1) * k, (h || 1) * k); };
+    const r = seeded(11);
+    x.fillStyle = C.bg;
+    x.fillRect(0, 0, art * k, art * k);
+    // soft drifts: a few uneven dithered patches, a shade lighter, wrapping across the tile edge.
+    const drift = mix(C.bg, C.bg2, 0.38);
+    for (let d = 0; d < 5; d++) {
+      const cx = r() * art;
+      const cy = r() * art;
+      const rx = 3 + r() * 7;
+      const ry = 2 + r() * 4;
+      for (let yy = -Math.ceil(ry); yy <= ry; yy++) {
+        for (let xx = -Math.ceil(rx); xx <= rx; xx++) {
+          const e = (xx * xx) / (rx * rx) + (yy * yy) / (ry * ry);
+          if (e > 1 || ((Math.floor(cx + xx) + Math.floor(cy + yy)) & 1) || (e > 0.6 && r() < 0.5)) { continue; }
+          px(Math.floor(cx + xx), Math.floor(cy + yy), drift);
+        }
+      }
+    }
+    // tufts: little three-blade marks, mostly darker, a few catching light.
+    const dark = mix(C.bg, '#000000', 0.22);
+    const light = mix(C.bg, C.bg2, 0.8);
+    for (let i = 0; i < 22; i++) {
+      const tx = Math.floor(r() * art);
+      const ty = Math.floor(r() * art);
+      const c = r() < 0.25 ? light : dark;
+      px(tx, ty, c);
+      px(tx + 2, ty, c);
+      px(tx + 1, ty - 1, c);
+      if (r() < 0.5) { px(tx + 1, ty - 2, c); }
+    }
+    for (let i = 0; i < 40; i++) { px(Math.floor(r() * art), Math.floor(r() * art), r() < 0.6 ? dark : drift); }
+    const root = document.documentElement.style;
+    root.setProperty('--ground', 'url(' + cv.toDataURL() + ')');
+    root.setProperty('--ground-size', (art * S) + 'px');
+  }
+  // the board floor: stone tiles, each a shade apart, a seam on two sides and a few specks. cached per block size.
+  const grounds = new Map();
+  function groundCanvas(c) {
+    const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+    const key = c + '|' + dpr + '|' + C.board + C.board2;
+    if (grounds.has(key)) { return grounds.get(key); }
+    if (grounds.size > 6) { grounds.clear(); }
+    const cv = document.createElement('canvas');
+    cv.width = E.W * c * dpr;
+    cv.height = E.H * c * dpr;
+    const x = cv.getContext('2d');
+    x.scale(dpr, dpr);
+    const u = Math.max(1, Math.round(c / 8));
+    const r = seeded(5 + c);
+    const seam = mix(C.board, '#000000', 0.16);
+    for (let y = 0; y < E.H; y++) {
+      for (let xx = 0; xx < E.W; xx++) {
+        const X = xx * c;
+        const Y = y * c;
+        const tone = mix(C.board, C.board2, 0.06 + r() * 0.26);
+        x.fillStyle = tone;
+        x.fillRect(X, Y, c, c);
+        x.fillStyle = mix(tone, C.board2, 0.3);
+        x.fillRect(X + u, Y, c - 2 * u, u);
+        x.fillStyle = seam;
+        x.fillRect(X, Y + c - u, c, u);
+        x.fillRect(X + c - u, Y, u, c - u);
+        const specks = Math.floor(r() * 3);
+        for (let i = 0; i < specks; i++) {
+          x.fillStyle = r() < 0.5 ? seam : mix(C.board, C.board2, 0.75);
+          x.fillRect(X + u * (1 + Math.floor(r() * 5)), Y + u * (1 + Math.floor(r() * 5)), u, u);
+        }
+      }
+    }
+    grounds.set(key, cv);
+    return cv;
   }
   function setPalette(name) {
+    name = paletteName(name);
     document.documentElement.dataset.palette = name;
     store('idkname-palette', name);
     document.querySelectorAll('.swatch').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.setPalette === name));
     });
     readColors();
+    grounds.clear();
+    paintScreenGround();
     drawLogos(1);
     setFavicon();
     drawModeArt();
@@ -1757,7 +1860,7 @@
   }
 
   // face: 0 none, 1 awake, 2 blink, 3 surprised
-  function block(ctx, x, y, c, owner, face, alpha, tiny) {
+  function block(ctx, x, y, c, owner, face, alpha, tiny, lookX, lookY) {
     const k = owner === 1 ? 'p1' : 'p2';
     const u = Math.max(1, Math.round(c / 8));
     ctx.globalAlpha = alpha || 1;
@@ -1781,8 +1884,12 @@
       const ey = y + Math.round(c * 0.36);
       const eh = face === 2 ? Math.max(1, Math.floor(e / 2)) : e + 1;
       const eo = face === 2 ? e : 0;
-      ctx.fillRect(cx - 2 * e, ey + eo, e, eh);
-      ctx.fillRect(cx + e, ey + eo, e, eh);
+      // eyes glance: one small step toward whatever the block is looking at.
+      const step = Math.max(1, Math.floor(e / 2));
+      const lx = face === 2 ? 0 : (lookX || 0) * step;
+      const ly = face === 2 ? 0 : (lookY || 0) * step;
+      ctx.fillRect(cx - 2 * e + lx, ey + eo + ly, e, eh);
+      ctx.fillRect(cx + e + lx, ey + eo + ly, e, eh);
       if (face === 3) {
         ctx.fillRect(cx - Math.floor(e / 2), y + Math.round(c * 0.62), e, e);
       } else {
@@ -1793,7 +1900,14 @@
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* drawing: effects *-*-*-*-*-*-*-*-*-*-*-*
-  const fx = { parts: [], floats: [], flash: null, trail: null, seenLock: 0, seenClear: 0, seenSwap: 0, seenLevel: 1, seenOver: false };
+  const fx = { parts: [], floats: [], flash: null, trail: null, land: null, glow: 0, combo: 0, lastClearAt: -1e9, seenLock: 0, seenClear: 0, seenSwap: 0, seenLevel: 1, seenOver: false };
+  // a few fireflies drift behind the grid; positions are in cells so they keep their place at any size.
+  const flies = (function () {
+    const r = seeded(3);
+    const out = [];
+    for (let i = 0; i < 9; i++) { out.push({ x: r() * E.W, y: r() * E.H, ph: r() * 6.28, sp: 0.25 + r() * 0.35 }); }
+    return out;
+  })();
 
   // the partner's piece is heard too, a little lower and softer than your own.
   let heard = null;
@@ -1824,10 +1938,15 @@
       fx.seenOver = false;
       fx.parts = [];
       fx.floats = [];
+      fx.land = null;
+      fx.combo = 0;
     }
     const now = performance.now();
     if (s.lockN > fx.seenLock && s.lastLock) {
       fx.flash = { cells: s.lastLock.cells, t0: now };
+      // the piece that just landed squashes a little, keeps its face for a moment, and kicks up dust.
+      fx.land = { cells: s.lastLock.cells, pi: s.lastLock.pi, t0: now };
+      if (!STILL) { dust(s.lastLock.cells, c); }
       if (s.lastLock.fall > 1 && s.lastLock.pi === me) {
         fx.trail = { cells: s.lastLock.cells, fall: s.lastLock.fall, pi: s.lastLock.pi, t0: now };
         SFX.slam();
@@ -1857,7 +1976,20 @@
           }
         }
       }
-      fx.floats.push({ text: '+' + lc.gain + (lc.mixed ? ' ' + t('together') : ''), x: E.W * c / 2, y: (lc.rows[0] + 0.5) * c, age: 0, life: lc.mixed ? 1.5 : 0.9 });
+      const fy = (lc.rows[0] + 0.5) * c;
+      fx.floats.push({ text: '+' + lc.gain + (lc.mixed ? ' ' + t('together') : ''), x: E.W * c / 2, y: fy, age: 0, life: lc.mixed ? 1.5 : 0.9 });
+      fx.glow = now;
+      // clears close together count up as a combo.
+      fx.combo = now - fx.lastClearAt < 4000 ? fx.combo + 1 : 1;
+      fx.lastClearAt = now;
+      if (fx.combo >= 2) { fx.floats.push({ text: t('comboN', { n: fx.combo }), x: E.W * c / 2, y: fy + c * 1.4, age: -0.12, life: 1.3, color: C.accent }); }
+      // a row closed by both colours bursts in both colours.
+      if (lc.mixed && !STILL) {
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          fx.parts.push({ x: E.W * c / 2, y: fy, vx: Math.cos(a) * c * 6, vy: Math.sin(a) * c * 5 - c * 2, life: 0.7, age: 0, color: C[i % 2 ? 'p2l' : 'p1l'], size: Math.max(2, Math.round(c / 4)), g: 0.4, fade: true });
+        }
+      }
     }
     fx.seenClear = s.clearN;
     if ((s.swapN || 0) > fx.seenSwap) {
@@ -1879,6 +2011,22 @@
     fx.seenOver = s.over;
   }
 
+  // two puffs under each bottom block of a landed piece, drifting out and up, fading fast.
+  function dust(cells, c) {
+    const u = Math.max(1, Math.round(c / 8));
+    const set = new Set(cells.map(function (q) { return q[0] + ',' + q[1]; }));
+    for (const q of cells) {
+      if (set.has(q[0] + ',' + (q[1] + 1))) { continue; }
+      for (const side of [-1, 1]) {
+        fx.parts.push({
+          x: (q[0] + (side < 0 ? 0.1 : 0.9)) * c, y: (q[1] + 1) * c - u,
+          vx: side * c * (1.2 + Math.random() * 1.6), vy: -c * (0.6 + Math.random() * 0.8),
+          life: 0.3 + Math.random() * 0.15, age: 0, color: C.mute, size: u * (1 + Math.round(Math.random())), g: 0.15, fade: true
+        });
+      }
+    }
+  }
+
   function shake() {
     if (STILL) { return; }
     const f = $('board-frame');
@@ -1888,25 +2036,41 @@
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* drawing: a whole board *-*-*-*-*-*-*-*-*-*-*-*
-  function drawBoard(ctx, s, c, ghostFor, live, dt) {
-    const now = performance.now();
-    ctx.fillStyle = C.board;
-    ctx.fillRect(0, 0, E.W * c, E.H * c);
-    // faint dots where four cells meet.
-    ctx.fillStyle = C.mute;
-    ctx.globalAlpha = 0.16;
-    const d = Math.max(1, Math.round(c / 14));
-    for (let y = 1; y < E.H; y++) {
-      for (let x = 1; x < E.W; x++) { ctx.fillRect(x * c - d, y * c - d, d * 2, d * 2); }
+  // fireflies behind the grid: a core pixel and a soft halo, drifting up slowly and pulsing out of step.
+  function drawFlies(ctx, c, now) {
+    const u = Math.max(1, Math.round(c / 8));
+    const tt = STILL ? 0 : now / 1000;
+    for (const f of flies) {
+      const fxp = f.x + Math.sin(tt * f.sp + f.ph) * 1.1;
+      const fyp = ((f.y - tt * f.sp * 0.35) % E.H + E.H) % E.H;
+      const a = STILL ? 0.3 : 0.15 + 0.5 * (0.5 + 0.5 * Math.sin(tt * f.sp * 5 + f.ph));
+      const X = Math.round(fxp * c);
+      const Y = Math.round(fyp * c);
+      ctx.fillStyle = C.glow;
+      ctx.globalAlpha = a * 0.28;
+      ctx.fillRect(X - u, Y - u, u * 3, u * 3);
+      ctx.globalAlpha = a;
+      ctx.fillRect(X, Y, u, u);
     }
     ctx.globalAlpha = 1;
+  }
+  function drawBoard(ctx, s, c, ghostFor, live, dt) {
+    const now = performance.now();
+    ctx.drawImage(groundCanvas(c), 0, 0, E.W * c, E.H * c);
+    drawFlies(ctx, c, now);
 
+    // the piece that just landed: squashed for a blink, its face stays a moment after.
+    const land = live && fx.land && now - fx.land.t0 < 1500 ? fx.land : null;
+    const landAge = land ? now - land.t0 : 0;
+    const squash = land && !STILL && landAge < 170;
+    const landSet = squash ? new Set(land.cells.map(function (q) { return q[0] + ',' + q[1]; })) : null;
     const blink = s.clearing && Math.floor(now / 60) % 2 === 0;
     for (let y = 0; y < E.H; y++) {
       const going = s.clearing && s.clearing.rows.indexOf(y) !== -1;
       for (let x = 0; x < E.W; x++) {
         const v = s.board[y][x];
         if (!v) { continue; }
+        if (landSet && !going && landSet.has(x + ',' + y)) { continue; }
         if (going && blink) {
           ctx.fillStyle = C.ink;
           ctx.fillRect(x * c, y * c, c, c);
@@ -1914,6 +2078,37 @@
           block(ctx, x * c, y * c, c, v, going ? 3 : 0);
         }
       }
+    }
+    if (land) {
+      const owner = land.pi + 1;
+      const going = function (y) { return s.clearing && s.clearing.rows.indexOf(y) !== -1; };
+      const cells = land.cells.filter(function (q) { return q[1] < E.H && s.board[q[1]][q[0]] === owner && !going(q[1]); });
+      const faceCell = land.cells[1];
+      const face = landAge < 200 ? 3 : landAge < 1150 ? 1 : 2;
+      if (squash && cells.length) {
+        let minX = E.W;
+        let maxX = 0;
+        let maxY = 0;
+        for (const q of cells) { minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0] + 1); maxY = Math.max(maxY, q[1] + 1); }
+        const k = Math.sin(Math.PI * landAge / 170);
+        const cx = (minX + maxX) / 2 * c;
+        const by = maxY * c;
+        ctx.save();
+        ctx.translate(cx, by);
+        ctx.scale(1 + 0.06 * k, 1 - 0.16 * k);
+        ctx.translate(-cx, -by);
+        for (const q of cells) { block(ctx, q[0] * c, q[1] * c, c, owner, q === faceCell ? face : 0); }
+        ctx.restore();
+      } else if (faceCell && cells.indexOf(faceCell) !== -1) {
+        block(ctx, faceCell[0] * c, faceCell[1] * c, c, owner, face);
+      }
+    }
+    // a clear lights the whole floor for a moment.
+    if (live && !STILL && now - fx.glow < 180) {
+      ctx.fillStyle = C.glow;
+      ctx.globalAlpha = 0.16 * (1 - (now - fx.glow) / 180);
+      ctx.fillRect(0, 0, E.W * c, E.H * c);
+      ctx.globalAlpha = 1;
     }
 
     if (ghostFor !== null && !s.over) {
@@ -1926,9 +2121,9 @@
         for (const q of p.cells) {
           const gx = (p.x + q[0]) * c;
           const gyy = (gy + q[1]) * c;
-          ctx.globalAlpha = 0.13;
+          ctx.globalAlpha = 0.2;
           ctx.fillRect(gx, gyy, c, c);
-          ctx.globalAlpha = 0.55;
+          ctx.globalAlpha = 0.7;
           ctx.fillRect(gx + u, gyy + u, u, u);
           ctx.fillRect(gx + c - 2 * u, gyy + u, u, u);
           ctx.fillRect(gx + u, gyy + c - 2 * u, u, u);
@@ -1957,12 +2152,27 @@
       if (!p) { continue; }
       // eyes shut while waiting a turn, while away, and while the game is paused.
       const closed = s.players[i].wait || away === i || (live && userPaused) || (now + i * 1700) % 3400 < 130;
+      // the face glances at the other falling piece now and then, and looks down just before it lands.
+      let lx = 0;
+      let ly = 0;
+      if (!closed && !STILL) {
+        const other = s.players[1 - i].piece;
+        const mid = p.x + p.cells[1][0];
+        if (other && Math.floor((now + i * 1100) / 1900) % 3 !== 0) {
+          const om = other.x + other.cells[1][0];
+          lx = om > mid + 1 ? 1 : om < mid - 1 ? -1 : 0;
+        }
+        const gy = E.landing(s, i);
+        if (gy !== null && gy - p.y <= 2) { ly = 1; }
+      }
       for (let j = 0; j < p.cells.length; j++) {
-        block(ctx, (p.x + p.cells[j][0]) * c, (p.y + p.cells[j][1]) * c, c, i + 1, j === 1 ? (closed ? 2 : 1) : 0);
+        block(ctx, (p.x + p.cells[j][0]) * c, (p.y + p.cells[j][1]) * c, c, i + 1, j === 1 ? (closed ? 2 : 1) : 0, 1, false, lx, ly);
       }
     }
 
     if (!live) { return; }
+    // with motion on, the squash is the landing; the white flash stays for reduced motion only.
+    if (fx.flash && !STILL) { fx.flash = null; }
     if (fx.flash) {
       const a = 1 - (now - fx.flash.t0) / 130;
       if (a <= 0) {
@@ -1976,24 +2186,30 @@
     }
     for (const p of fx.parts) {
       p.age += dt;
-      p.vy += c * 34 * dt;
+      p.vy += c * 34 * dt * (p.g === undefined ? 1 : p.g);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (p.age < p.life) {
+        ctx.globalAlpha = p.fade ? Math.max(0, 1 - p.age / p.life) : 1;
         ctx.fillStyle = p.color;
         ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
       }
     }
+    ctx.globalAlpha = 1;
     fx.parts = fx.parts.filter(function (p) { return p.age < p.life; });
-    ctx.font = Math.round(c * 1.25) + 'px "Jersey 15", monospace';
     ctx.textAlign = 'center';
     for (const f of fx.floats) {
       f.age += dt;
+      if (f.age < 0) { continue; }
+      // the number pops in a size too big and settles.
+      const k = STILL ? 1 : f.age < 0.12 ? 0.6 + f.age / 0.12 * 0.8 : f.age < 0.24 ? 1.4 - (f.age - 0.12) / 0.12 * 0.4 : 1;
+      ctx.font = Math.round(c * 1.25 * k) + 'px "Jersey 15", monospace';
+      const rise = STILL ? 0 : f.age * c * 2;
       ctx.globalAlpha = Math.max(0, Math.min(1, 2 * (1 - f.age / f.life)));
       ctx.fillStyle = C.face;
-      ctx.fillText(f.text, f.x + 2, f.y - f.age * c * 2 + 2);
-      ctx.fillStyle = C.ink;
-      ctx.fillText(f.text, f.x, f.y - f.age * c * 2);
+      ctx.fillText(f.text, f.x + 2, f.y - rise + 2);
+      ctx.fillStyle = f.color || C.ink;
+      ctx.fillText(f.text, f.x, f.y - rise);
     }
     ctx.globalAlpha = 1;
     fx.floats = fx.floats.filter(function (f) { return f.age < f.life; });
@@ -2037,16 +2253,23 @@
     if (bottom > right.clientHeight + 1) { g.classList.add('cramped'); }
   }
 
+  // the next piece waits on the same tiled floor, bobbing, its face turned toward the board.
   function drawNext(cv, piece, owner) {
     const ctx = cv.getContext('2d');
     const u = cv._u || 18;
-    ctx.fillStyle = C.board;
-    ctx.fillRect(0, 0, u * 5, u * 4);
+    const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+    ctx.drawImage(groundCanvas(u), 0, 0, u * 5 * dpr, u * 4 * dpr, 0, 0, u * 5, u * 4);
     if (!piece) { return; }
+    const now = performance.now();
     const sz = E.size(piece.cells);
     const ox = Math.round((u * 5 - sz.w * u) / 2);
-    const oy = Math.round((u * 4 - sz.h * u) / 2);
-    for (const q of piece.cells) { block(ctx, ox + q[0] * u, oy + q[1] * u, u, owner, 0); }
+    const bob = STILL ? 0 : ((Math.floor(now / 520) + owner) % 2) * Math.max(1, Math.round(u / 8));
+    const oy = Math.round((u * 4 - sz.h * u) / 2) - bob;
+    const shut = (now + owner * 1300) % 4100 < 140;
+    for (let j = 0; j < piece.cells.length; j++) {
+      const q = piece.cells[j];
+      block(ctx, ox + q[0] * u, oy + q[1] * u, u, owner, j === 1 ? (shut ? 2 : 1) : 0, 1, false, owner === 1 ? 1 : -1, 0);
+    }
   }
 
   function syncRoomMedia() {
@@ -2302,6 +2525,7 @@
   }
   function buildScene() {
     const cv = $('sky');
+    if (getComputedStyle(cv).display === 'none') { scene = null; return; }
     const r = sceneHost();
     if (r.width < 8 || r.height < 8 || !C.bg) { return; }
     const S = r.width <= 760 ? 2 : 3;
@@ -2427,6 +2651,7 @@
       if (suspended) { return; }
       drawLogos(1);
       drawModeArt();
+      paintScreenGround();
       if (!$('game').hidden) { fitBoard(); }
       if (!$('home').hidden) { if (demoTimer) { sizeDemo(); } else { startDemo(); } }
       fitHelp();
@@ -2908,7 +3133,7 @@
   // *-*-*-*-*-*-*-*-*-*-*-* boot *-*-*-*-*-*-*-*-*-*-*-*
   document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = pix(el.dataset.icon); });
   showSound();
-  setPalette(store('idkname-palette') || 'candy');
+  setPalette(store('idkname-palette') || 'garden');
   // a name to start with, so nobody plays as "p1"; the tag on the start screen changes it.
   // never a name the arcade's own characters use (pip, moss, fern, mochi)
   const NICKS = ['dot', 'bean', 'fig', 'plum', 'pebble', 'kiwi', 'sprout', 'tofu', 'miso', 'clover', 'juniper', 'biscuit'];

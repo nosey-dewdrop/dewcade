@@ -2,7 +2,7 @@
    language) is replaced by the arcade bar; the palette swatches sit inside the
    start screen and beside the board, never on top of anything. */
 body.dew{display:block}
-#legacy-root{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-size:var(--t3)}
+#legacy-root{display:flex;flex-direction:column;background:var(--bg) var(--ground,none) 0 0/var(--ground-size,96px) repeat;color:var(--ink);font-size:var(--t3)}
 #legacy-root #sky{display:none} /* no scenery behind the board: the board gets the screen */
 #legacy-root .bar{display:none}
 #legacy-root main{flex:1;min-height:0;display:flex}
