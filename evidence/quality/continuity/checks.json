@@ -1,0 +1,12 @@
+{
+  "physicalDevice": false,
+  "checks": [
+    "boop: language changes without remount or loss of pause",
+    "boop: pause remains after tab interaction; hidden state observed=false",
+    "wiggle: language changes without remount or loss of pause",
+    "wiggle: pause remains after tab interaction; hidden state observed=false",
+    "legacy bitbybit language synchronized while away",
+    "records retain reachable room drawer with leave, block and report controls"
+  ],
+  "errors": []
+}

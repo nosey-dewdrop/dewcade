@@ -1,0 +1,1601 @@
+{
+  "started": "2026-12-10T14:40:32.568Z",
+  "base": "http://127.0.0.1:18765/",
+  "physicalDevice": false,
+  "fieldData": false,
+  "cpuSlowdown": 4,
+  "network": {
+    "latencyMs": 40,
+    "downloadBitsPerSecond": 10000000,
+    "uploadBitsPerSecond": 2000000
+  },
+  "notes": [
+    "Fresh browser context and disabled HTTP cache per route; desktop 1280×900.",
+    "Local server may serve uncompressed files. Observed network transfer and offline gzip estimates are separate.",
+    "RAF sampling measures browser scheduler cadence and instrumented callbacks, not physical display frames.",
+    "Persistent room heartbeat/live-score polling are intentional session services; total timers are not expected to be zero.",
+    "No Lighthouse/INP/LCP claims; one lab sample per route."
+  ],
+  "routes": [
+    {
+      "id": "world",
+      "path": "/",
+      "controlReadyMs": 1344,
+      "firstActionMs": 1344,
+      "actionVerified": "room and cabinet images decoded; actionable links visible",
+      "firstActionUnder5Seconds": true,
+      "files": [
+        {
+          "path": "/arcade/app.js",
+          "kind": "javascript",
+          "rawBytes": 18223,
+          "gzipBytes": 6408
+        },
+        {
+          "path": "/arcade/registry.js",
+          "kind": "javascript",
+          "rawBytes": 686,
+          "gzipBytes": 383
+        },
+        {
+          "path": "/arcade/audio.js",
+          "kind": "javascript",
+          "rawBytes": 2220,
+          "gzipBytes": 980
+        },
+        {
+          "path": "/arcade/metrics.js",
+          "kind": "javascript",
+          "rawBytes": 491,
+          "gzipBytes": 316
+        },
+        {
+          "path": "/arcade/world.js",
+          "kind": "javascript",
+          "rawBytes": 4507,
+          "gzipBytes": 2043
+        }
+      ],
+      "javascriptGzipBytes": 10130,
+      "dataGzipBytes": 0,
+      "javascriptUnder200KB": true,
+      "totalJsAndDataUnder200KB": true,
+      "observedResourceTransferBytes": 769638,
+      "transfer": [
+        {
+          "name": "http://127.0.0.1:18765/arcade/style.css",
+          "transferSize": 7675,
+          "encodedBodySize": 7375,
+          "decodedBodySize": 7375
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.css",
+          "transferSize": 14571,
+          "encodedBodySize": 14271,
+          "decodedBodySize": 14271
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/room.webp",
+          "transferSize": 302368,
+          "encodedBodySize": 302068,
+          "decodedBodySize": 302068
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/app.js",
+          "transferSize": 18523,
+          "encodedBodySize": 18223,
+          "decodedBodySize": 18223
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/jersey-15-latin-400-normal.woff2",
+          "transferSize": 16880,
+          "encodedBodySize": 16580,
+          "decodedBodySize": 16580
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/registry.js",
+          "transferSize": 986,
+          "encodedBodySize": 686,
+          "decodedBodySize": 686
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/metrics.js",
+          "transferSize": 791,
+          "encodedBodySize": 491,
+          "decodedBodySize": 491
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/audio.js",
+          "transferSize": 2520,
+          "encodedBodySize": 2220,
+          "decodedBodySize": 2220
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.js",
+          "transferSize": 4807,
+          "encodedBodySize": 4507,
+          "decodedBodySize": 4507
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/cat.webp",
+          "transferSize": 21016,
+          "encodedBodySize": 20716,
+          "decodedBodySize": 20716
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/bitbybit.webp",
+          "transferSize": 93346,
+          "encodedBodySize": 93046,
+          "decodedBodySize": 93046
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/ucuca.webp",
+          "transferSize": 90174,
+          "encodedBodySize": 89874,
+          "decodedBodySize": 89874
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/boop.webp",
+          "transferSize": 88264,
+          "encodedBodySize": 87964,
+          "decodedBodySize": 87964
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/wiggle.webp",
+          "transferSize": 106920,
+          "encodedBodySize": 106620,
+          "decodedBodySize": 106620
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        }
+      ],
+      "frames": {
+        "elapsedMs": 5016.400000000001,
+        "frames": 301,
+        "averageFPS": 60.003189538314324,
+        "p95IntervalMs": 16.799999999999272,
+        "over33ms": 0,
+        "gameCallbackFPS": {
+          "shared": 60.20253568295988
+        }
+      },
+      "lifecycle": {
+        "pendingRAF": [
+          "shared"
+        ],
+        "timers": [],
+        "callbacks": {
+          "shared": 337
+        },
+        "heapBytes": 2548653
+      }
+    },
+    {
+      "id": "bitbybit",
+      "path": "/play/bitbybit/",
+      "controlReadyMs": 4149,
+      "firstActionMs": 4365,
+      "actionVerified": "player piece locked",
+      "firstActionUnder5Seconds": true,
+      "files": [
+        {
+          "path": "/arcade/app.js",
+          "kind": "javascript",
+          "rawBytes": 18223,
+          "gzipBytes": 6408
+        },
+        {
+          "path": "/arcade/registry.js",
+          "kind": "javascript",
+          "rawBytes": 686,
+          "gzipBytes": 383
+        },
+        {
+          "path": "/arcade/audio.js",
+          "kind": "javascript",
+          "rawBytes": 2220,
+          "gzipBytes": 980
+        },
+        {
+          "path": "/arcade/metrics.js",
+          "kind": "javascript",
+          "rawBytes": 491,
+          "gzipBytes": 316
+        },
+        {
+          "path": "/arcade/world.js",
+          "kind": "javascript",
+          "rawBytes": 4507,
+          "gzipBytes": 2043
+        },
+        {
+          "path": "/vendor/qrcode.min.js",
+          "kind": "javascript",
+          "rawBytes": 20387,
+          "gzipBytes": 7347
+        },
+        {
+          "path": "/net.js",
+          "kind": "javascript",
+          "rawBytes": 5052,
+          "gzipBytes": 1662
+        },
+        {
+          "path": "/engine.js",
+          "kind": "javascript",
+          "rawBytes": 11096,
+          "gzipBytes": 3506
+        },
+        {
+          "path": "/bot.js",
+          "kind": "javascript",
+          "rawBytes": 3928,
+          "gzipBytes": 1640
+        },
+        {
+          "path": "/app.js",
+          "kind": "javascript",
+          "rawBytes": 98663,
+          "gzipBytes": 27481
+        }
+      ],
+      "javascriptGzipBytes": 51766,
+      "dataGzipBytes": 0,
+      "javascriptUnder200KB": true,
+      "totalJsAndDataUnder200KB": true,
+      "observedResourceTransferBytes": 250231,
+      "transfer": [
+        {
+          "name": "http://127.0.0.1:18765/arcade/style.css",
+          "transferSize": 7675,
+          "encodedBodySize": 7375,
+          "decodedBodySize": 7375
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.css",
+          "transferSize": 14571,
+          "encodedBodySize": 14271,
+          "decodedBodySize": 14271
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/app.js",
+          "transferSize": 18523,
+          "encodedBodySize": 18223,
+          "decodedBodySize": 18223
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/jersey-15-latin-400-normal.woff2",
+          "transferSize": 16880,
+          "encodedBodySize": 16580,
+          "decodedBodySize": 16580
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/registry.js",
+          "transferSize": 986,
+          "encodedBodySize": 686,
+          "decodedBodySize": 686
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/audio.js",
+          "transferSize": 2520,
+          "encodedBodySize": 2220,
+          "decodedBodySize": 2220
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/metrics.js",
+          "transferSize": 791,
+          "encodedBodySize": 491,
+          "decodedBodySize": 491
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.js",
+          "transferSize": 4807,
+          "encodedBodySize": 4507,
+          "decodedBodySize": 4507
+        },
+        {
+          "name": "http://127.0.0.1:18765/bitbybit.html",
+          "transferSize": 11667,
+          "encodedBodySize": 11367,
+          "decodedBodySize": 11367
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        },
+        {
+          "name": "http://127.0.0.1:18765/style.css",
+          "transferSize": 21704,
+          "encodedBodySize": 21404,
+          "decodedBodySize": 21404
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/bitbybit-skin.css",
+          "transferSize": 7924,
+          "encodedBodySize": 7624,
+          "decodedBodySize": 7624
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/qrcode.min.js",
+          "transferSize": 20687,
+          "encodedBodySize": 20387,
+          "decodedBodySize": 20387
+        },
+        {
+          "name": "http://127.0.0.1:18765/net.js",
+          "transferSize": 5352,
+          "encodedBodySize": 5052,
+          "decodedBodySize": 5052
+        },
+        {
+          "name": "http://127.0.0.1:18765/engine.js",
+          "transferSize": 11396,
+          "encodedBodySize": 11096,
+          "decodedBodySize": 11096
+        },
+        {
+          "name": "http://127.0.0.1:18765/bot.js",
+          "transferSize": 4228,
+          "encodedBodySize": 3928,
+          "decodedBodySize": 3928
+        },
+        {
+          "name": "http://127.0.0.1:18765/app.js",
+          "transferSize": 98963,
+          "encodedBodySize": 98663,
+          "decodedBodySize": 98663
+        },
+        {
+          "name": "http://127.0.0.1:18765/api/scores",
+          "transferSize": 760,
+          "encodedBodySize": 460,
+          "decodedBodySize": 460
+        },
+        {
+          "name": "https://dewcade-relay-preview.damummyphus.workers.dev/live?test=1",
+          "transferSize": 0,
+          "encodedBodySize": 0,
+          "decodedBodySize": 0
+        }
+      ],
+      "frames": {
+        "elapsedMs": 5016.5,
+        "frames": 298,
+        "averageFPS": 59.40396690919964,
+        "p95IntervalMs": 16.799999999999272,
+        "over33ms": 1,
+        "gameCallbackFPS": {
+          "bitbybit": 59.603309080035885
+        }
+      },
+      "lifecycle": {
+        "pendingRAF": [
+          "bitbybit"
+        ],
+        "timers": [
+          {
+            "kind": "interval",
+            "delay": 1000,
+            "owner": "bitbybit"
+          },
+          {
+            "kind": "interval",
+            "delay": 20000,
+            "owner": "bitbybit"
+          },
+          {
+            "kind": "interval",
+            "delay": 5000,
+            "owner": "bitbybit"
+          },
+          {
+            "kind": "interval",
+            "delay": 16,
+            "owner": "bitbybit"
+          }
+        ],
+        "callbacks": {
+          "bitbybit": 354
+        },
+        "heapBytes": 4854388
+      }
+    },
+    {
+      "id": "ucuca",
+      "path": "/play/ucuca/",
+      "lang": "en",
+      "controlReadyMs": 2540,
+      "firstActionMs": 3866,
+      "actionVerified": "valid dictionary word appended",
+      "firstActionUnder5Seconds": true,
+      "files": [
+        {
+          "path": "/arcade/app.js",
+          "kind": "javascript",
+          "rawBytes": 18223,
+          "gzipBytes": 6408
+        },
+        {
+          "path": "/arcade/registry.js",
+          "kind": "javascript",
+          "rawBytes": 686,
+          "gzipBytes": 383
+        },
+        {
+          "path": "/arcade/audio.js",
+          "kind": "javascript",
+          "rawBytes": 2220,
+          "gzipBytes": 980
+        },
+        {
+          "path": "/arcade/metrics.js",
+          "kind": "javascript",
+          "rawBytes": 491,
+          "gzipBytes": 316
+        },
+        {
+          "path": "/arcade/world.js",
+          "kind": "javascript",
+          "rawBytes": 4507,
+          "gzipBytes": 2043
+        },
+        {
+          "path": "/games/ucuca/index.mjs",
+          "kind": "javascript",
+          "rawBytes": 17588,
+          "gzipBytes": 5871
+        },
+        {
+          "path": "/games/ucuca/core/kural.mjs",
+          "kind": "javascript",
+          "rawBytes": 2996,
+          "gzipBytes": 1157
+        },
+        {
+          "path": "/games/ucuca/core/ipucu.mjs",
+          "kind": "javascript",
+          "rawBytes": 1091,
+          "gzipBytes": 537
+        },
+        {
+          "path": "/games/ucuca/core/en.mjs",
+          "kind": "javascript",
+          "rawBytes": 554,
+          "gzipBytes": 356
+        },
+        {
+          "path": "/games/ucuca/dictionary.mjs",
+          "kind": "javascript",
+          "rawBytes": 934,
+          "gzipBytes": 521
+        },
+        {
+          "path": "/games/ucuca/core/en.txt",
+          "kind": "data",
+          "rawBytes": 739459,
+          "gzipBytes": 251856
+        }
+      ],
+      "javascriptGzipBytes": 18572,
+      "dataGzipBytes": 251856,
+      "javascriptUnder200KB": true,
+      "totalJsAndDataUnder200KB": false,
+      "observedResourceTransferBytes": 838206,
+      "transfer": [
+        {
+          "name": "http://127.0.0.1:18765/arcade/style.css",
+          "transferSize": 7675,
+          "encodedBodySize": 7375,
+          "decodedBodySize": 7375
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.css",
+          "transferSize": 14571,
+          "encodedBodySize": 14271,
+          "decodedBodySize": 14271
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/app.js",
+          "transferSize": 18523,
+          "encodedBodySize": 18223,
+          "decodedBodySize": 18223
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/registry.js",
+          "transferSize": 986,
+          "encodedBodySize": 686,
+          "decodedBodySize": 686
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/audio.js",
+          "transferSize": 2520,
+          "encodedBodySize": 2220,
+          "decodedBodySize": 2220
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/metrics.js",
+          "transferSize": 791,
+          "encodedBodySize": 491,
+          "decodedBodySize": 491
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.js",
+          "transferSize": 4807,
+          "encodedBodySize": 4507,
+          "decodedBodySize": 4507
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/jersey-15-latin-400-normal.woff2",
+          "transferSize": 16880,
+          "encodedBodySize": 16580,
+          "decodedBodySize": 16580
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/index.mjs",
+          "transferSize": 17888,
+          "encodedBodySize": 17588,
+          "decodedBodySize": 17588
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/kural.mjs",
+          "transferSize": 3296,
+          "encodedBodySize": 2996,
+          "decodedBodySize": 2996
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/ipucu.mjs",
+          "transferSize": 1391,
+          "encodedBodySize": 1091,
+          "decodedBodySize": 1091
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/style.css",
+          "transferSize": 6234,
+          "encodedBodySize": 5934,
+          "decodedBodySize": 5934
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/en.mjs",
+          "transferSize": 854,
+          "encodedBodySize": 554,
+          "decodedBodySize": 554
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/dictionary.mjs",
+          "transferSize": 1234,
+          "encodedBodySize": 934,
+          "decodedBodySize": 934
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/en.txt",
+          "transferSize": 739759,
+          "encodedBodySize": 739459,
+          "decodedBodySize": 739459
+        }
+      ],
+      "frames": {
+        "elapsedMs": 5016.374,
+        "frames": 301,
+        "averageFPS": 60.003500536443255,
+        "p95IntervalMs": 16.800000000000182,
+        "over33ms": 0,
+        "gameCallbackFPS": {
+          "shared": 0
+        }
+      },
+      "lifecycle": {
+        "pendingRAF": [],
+        "timers": [],
+        "callbacks": {
+          "shared": 34
+        },
+        "heapBytes": 11217573
+      }
+    },
+    {
+      "id": "ucuca",
+      "path": "/play/ucuca/",
+      "lang": "tr",
+      "controlReadyMs": 4579,
+      "firstActionMs": 5807,
+      "actionVerified": "valid dictionary word appended",
+      "firstActionUnder5Seconds": false,
+      "files": [
+        {
+          "path": "/arcade/app.js",
+          "kind": "javascript",
+          "rawBytes": 18223,
+          "gzipBytes": 6408
+        },
+        {
+          "path": "/arcade/registry.js",
+          "kind": "javascript",
+          "rawBytes": 686,
+          "gzipBytes": 383
+        },
+        {
+          "path": "/arcade/audio.js",
+          "kind": "javascript",
+          "rawBytes": 2220,
+          "gzipBytes": 980
+        },
+        {
+          "path": "/arcade/metrics.js",
+          "kind": "javascript",
+          "rawBytes": 491,
+          "gzipBytes": 316
+        },
+        {
+          "path": "/arcade/world.js",
+          "kind": "javascript",
+          "rawBytes": 4507,
+          "gzipBytes": 2043
+        },
+        {
+          "path": "/games/ucuca/index.mjs",
+          "kind": "javascript",
+          "rawBytes": 17588,
+          "gzipBytes": 5871
+        },
+        {
+          "path": "/games/ucuca/core/kural.mjs",
+          "kind": "javascript",
+          "rawBytes": 2996,
+          "gzipBytes": 1157
+        },
+        {
+          "path": "/games/ucuca/core/ipucu.mjs",
+          "kind": "javascript",
+          "rawBytes": 1091,
+          "gzipBytes": 537
+        },
+        {
+          "path": "/games/ucuca/core/tr.mjs",
+          "kind": "javascript",
+          "rawBytes": 554,
+          "gzipBytes": 356
+        },
+        {
+          "path": "/games/ucuca/dictionary.mjs",
+          "kind": "javascript",
+          "rawBytes": 934,
+          "gzipBytes": 521
+        },
+        {
+          "path": "/games/ucuca/core/tr.txt",
+          "kind": "data",
+          "rawBytes": 141833,
+          "gzipBytes": 62414
+        }
+      ],
+      "javascriptGzipBytes": 18572,
+      "dataGzipBytes": 62414,
+      "javascriptUnder200KB": true,
+      "totalJsAndDataUnder200KB": true,
+      "observedResourceTransferBytes": 253376,
+      "transfer": [
+        {
+          "name": "http://127.0.0.1:18765/arcade/style.css",
+          "transferSize": 7675,
+          "encodedBodySize": 7375,
+          "decodedBodySize": 7375
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.css",
+          "transferSize": 14571,
+          "encodedBodySize": 14271,
+          "decodedBodySize": 14271
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/app.js",
+          "transferSize": 18523,
+          "encodedBodySize": 18223,
+          "decodedBodySize": 18223
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/registry.js",
+          "transferSize": 986,
+          "encodedBodySize": 686,
+          "decodedBodySize": 686
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/audio.js",
+          "transferSize": 2520,
+          "encodedBodySize": 2220,
+          "decodedBodySize": 2220
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/metrics.js",
+          "transferSize": 791,
+          "encodedBodySize": 491,
+          "decodedBodySize": 491
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.js",
+          "transferSize": 4807,
+          "encodedBodySize": 4507,
+          "decodedBodySize": 4507
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/jersey-15-latin-400-normal.woff2",
+          "transferSize": 16880,
+          "encodedBodySize": 16580,
+          "decodedBodySize": 16580
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/index.mjs",
+          "transferSize": 17888,
+          "encodedBodySize": 17588,
+          "decodedBodySize": 17588
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/jersey-15-latin-ext-400-normal.woff2",
+          "transferSize": 12796,
+          "encodedBodySize": 12496,
+          "decodedBodySize": 12496
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/kural.mjs",
+          "transferSize": 3296,
+          "encodedBodySize": 2996,
+          "decodedBodySize": 2996
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/ipucu.mjs",
+          "transferSize": 1391,
+          "encodedBodySize": 1091,
+          "decodedBodySize": 1091
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/style.css",
+          "transferSize": 6234,
+          "encodedBodySize": 5934,
+          "decodedBodySize": 5934
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/tr.mjs",
+          "transferSize": 854,
+          "encodedBodySize": 554,
+          "decodedBodySize": 554
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/dictionary.mjs",
+          "transferSize": 1234,
+          "encodedBodySize": 934,
+          "decodedBodySize": 934
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/ucuca/core/tr.txt",
+          "transferSize": 142133,
+          "encodedBodySize": 141833,
+          "decodedBodySize": 141833
+        }
+      ],
+      "frames": {
+        "elapsedMs": 5016.400000000001,
+        "frames": 301,
+        "averageFPS": 60.003189538314324,
+        "p95IntervalMs": 16.700000000000728,
+        "over33ms": 0,
+        "gameCallbackFPS": {}
+      },
+      "lifecycle": {
+        "pendingRAF": [],
+        "timers": [],
+        "callbacks": {},
+        "heapBytes": 6841530
+      }
+    },
+    {
+      "id": "boop",
+      "path": "/play/boop/",
+      "controlReadyMs": 3913,
+      "firstActionMs": 4931,
+      "actionVerified": "canvas player pixels moved after input",
+      "firstActionUnder5Seconds": true,
+      "files": [
+        {
+          "path": "/arcade/app.js",
+          "kind": "javascript",
+          "rawBytes": 18223,
+          "gzipBytes": 6408
+        },
+        {
+          "path": "/arcade/registry.js",
+          "kind": "javascript",
+          "rawBytes": 686,
+          "gzipBytes": 383
+        },
+        {
+          "path": "/arcade/audio.js",
+          "kind": "javascript",
+          "rawBytes": 2220,
+          "gzipBytes": 980
+        },
+        {
+          "path": "/arcade/metrics.js",
+          "kind": "javascript",
+          "rawBytes": 491,
+          "gzipBytes": 316
+        },
+        {
+          "path": "/arcade/world.js",
+          "kind": "javascript",
+          "rawBytes": 4507,
+          "gzipBytes": 2043
+        },
+        {
+          "path": "/games/boop/index.js",
+          "kind": "javascript",
+          "rawBytes": 9041,
+          "gzipBytes": 3681
+        },
+        {
+          "path": "/games/boop/art.mjs",
+          "kind": "javascript",
+          "rawBytes": 3025,
+          "gzipBytes": 1615
+        },
+        {
+          "path": "/games/common/feedback.mjs",
+          "kind": "javascript",
+          "rawBytes": 3120,
+          "gzipBytes": 1401
+        }
+      ],
+      "javascriptGzipBytes": 16827,
+      "dataGzipBytes": 0,
+      "javascriptUnder200KB": true,
+      "totalJsAndDataUnder200KB": true,
+      "observedResourceTransferBytes": 138859,
+      "transfer": [
+        {
+          "name": "http://127.0.0.1:18765/arcade/style.css",
+          "transferSize": 7675,
+          "encodedBodySize": 7375,
+          "decodedBodySize": 7375
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.css",
+          "transferSize": 14571,
+          "encodedBodySize": 14271,
+          "decodedBodySize": 14271
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/app.js",
+          "transferSize": 18523,
+          "encodedBodySize": 18223,
+          "decodedBodySize": 18223
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/jersey-15-latin-400-normal.woff2",
+          "transferSize": 16880,
+          "encodedBodySize": 16580,
+          "decodedBodySize": 16580
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/registry.js",
+          "transferSize": 986,
+          "encodedBodySize": 686,
+          "decodedBodySize": 686
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/audio.js",
+          "transferSize": 2520,
+          "encodedBodySize": 2220,
+          "decodedBodySize": 2220
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/metrics.js",
+          "transferSize": 791,
+          "encodedBodySize": 491,
+          "decodedBodySize": 491
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.js",
+          "transferSize": 4807,
+          "encodedBodySize": 4507,
+          "decodedBodySize": 4507
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/boop/index.js",
+          "transferSize": 9341,
+          "encodedBodySize": 9041,
+          "decodedBodySize": 9041
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/boop/art.mjs",
+          "transferSize": 3325,
+          "encodedBodySize": 3025,
+          "decodedBodySize": 3025
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/common/feedback.mjs",
+          "transferSize": 3420,
+          "encodedBodySize": 3120,
+          "decodedBodySize": 3120
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/boop-board.webp",
+          "transferSize": 54426,
+          "encodedBodySize": 54126,
+          "decodedBodySize": 54126
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        }
+      ],
+      "frames": {
+        "elapsedMs": 5016.500000000001,
+        "frames": 301,
+        "averageFPS": 60.00199342170835,
+        "p95IntervalMs": 16.700000000000728,
+        "over33ms": 0,
+        "gameCallbackFPS": {
+          "boop": 60.201335592544595
+        }
+      },
+      "lifecycle": {
+        "pendingRAF": [
+          "boop"
+        ],
+        "timers": [],
+        "callbacks": {
+          "boop": 373
+        },
+        "heapBytes": 3773285
+      }
+    },
+    {
+      "id": "wiggle",
+      "path": "/play/wiggle/",
+      "controlReadyMs": 2582,
+      "firstActionMs": 3309,
+      "actionVerified": "canvas player pixels moved after input",
+      "firstActionUnder5Seconds": true,
+      "files": [
+        {
+          "path": "/arcade/app.js",
+          "kind": "javascript",
+          "rawBytes": 18223,
+          "gzipBytes": 6408
+        },
+        {
+          "path": "/arcade/registry.js",
+          "kind": "javascript",
+          "rawBytes": 686,
+          "gzipBytes": 383
+        },
+        {
+          "path": "/arcade/audio.js",
+          "kind": "javascript",
+          "rawBytes": 2220,
+          "gzipBytes": 980
+        },
+        {
+          "path": "/arcade/metrics.js",
+          "kind": "javascript",
+          "rawBytes": 491,
+          "gzipBytes": 316
+        },
+        {
+          "path": "/arcade/world.js",
+          "kind": "javascript",
+          "rawBytes": 4507,
+          "gzipBytes": 2043
+        },
+        {
+          "path": "/games/wiggle/index.js",
+          "kind": "javascript",
+          "rawBytes": 9910,
+          "gzipBytes": 3790
+        },
+        {
+          "path": "/games/wiggle/art.mjs",
+          "kind": "javascript",
+          "rawBytes": 5866,
+          "gzipBytes": 2740
+        },
+        {
+          "path": "/games/common/feedback.mjs",
+          "kind": "javascript",
+          "rawBytes": 3120,
+          "gzipBytes": 1401
+        }
+      ],
+      "javascriptGzipBytes": 18061,
+      "dataGzipBytes": 0,
+      "javascriptUnder200KB": true,
+      "totalJsAndDataUnder200KB": true,
+      "observedResourceTransferBytes": 144727,
+      "transfer": [
+        {
+          "name": "http://127.0.0.1:18765/arcade/style.css",
+          "transferSize": 7675,
+          "encodedBodySize": 7375,
+          "decodedBodySize": 7375
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.css",
+          "transferSize": 14571,
+          "encodedBodySize": 14271,
+          "decodedBodySize": 14271
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/app.js",
+          "transferSize": 18523,
+          "encodedBodySize": 18223,
+          "decodedBodySize": 18223
+        },
+        {
+          "name": "http://127.0.0.1:18765/vendor/jersey-15-latin-400-normal.woff2",
+          "transferSize": 16880,
+          "encodedBodySize": 16580,
+          "decodedBodySize": 16580
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/registry.js",
+          "transferSize": 986,
+          "encodedBodySize": 686,
+          "decodedBodySize": 686
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/audio.js",
+          "transferSize": 2520,
+          "encodedBodySize": 2220,
+          "decodedBodySize": 2220
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/metrics.js",
+          "transferSize": 791,
+          "encodedBodySize": 491,
+          "decodedBodySize": 491
+        },
+        {
+          "name": "http://127.0.0.1:18765/arcade/world.js",
+          "transferSize": 4807,
+          "encodedBodySize": 4507,
+          "decodedBodySize": 4507
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/wiggle/index.js",
+          "transferSize": 10210,
+          "encodedBodySize": 9910,
+          "decodedBodySize": 9910
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/wiggle/art.mjs",
+          "transferSize": 6166,
+          "encodedBodySize": 5866,
+          "decodedBodySize": 5866
+        },
+        {
+          "name": "http://127.0.0.1:18765/games/common/feedback.mjs",
+          "transferSize": 3420,
+          "encodedBodySize": 3120,
+          "decodedBodySize": 3120
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        },
+        {
+          "name": "http://127.0.0.1:18765/assets/dewcade/quality/garden-board.webp",
+          "transferSize": 56584,
+          "encodedBodySize": 56284,
+          "decodedBodySize": 56284
+        },
+        {
+          "name": "http://127.0.0.1:18765/favicon.svg",
+          "transferSize": 797,
+          "encodedBodySize": 497,
+          "decodedBodySize": 497
+        }
+      ],
+      "frames": {
+        "elapsedMs": 5016.6,
+        "frames": 291,
+        "averageFPS": 58.00741538093529,
+        "p95IntervalMs": 16.700000000000728,
+        "over33ms": 1,
+        "gameCallbackFPS": {
+          "wiggle": 58.20675357812063
+        }
+      },
+      "lifecycle": {
+        "pendingRAF": [
+          "wiggle"
+        ],
+        "timers": [],
+        "callbacks": {
+          "wiggle": 356
+        },
+        "heapBytes": 6761873
+      }
+    }
+  ],
+  "lifecycle": [
+    {
+      "cycle": 0,
+      "game": "boop",
+      "pendingRAF": [
+        "boop"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 138,
+        "boop": 98
+      },
+      "heapBytes": 4043668,
+      "activeEngineOwners": [
+        "boop"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 0,
+      "game": "ucuca",
+      "pendingRAF": [],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 138,
+        "boop": 101
+      },
+      "heapBytes": 11894331,
+      "activeEngineOwners": [],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 0,
+      "game": "wiggle",
+      "pendingRAF": [
+        "wiggle"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 138,
+        "boop": 101,
+        "wiggle": 70
+      },
+      "heapBytes": 13315001,
+      "activeEngineOwners": [
+        "wiggle"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 0,
+      "game": "bitbybit",
+      "pendingRAF": [
+        "bitbybit"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 16,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 214,
+        "boop": 101,
+        "wiggle": 75
+      },
+      "heapBytes": 14628430,
+      "activeEngineOwners": [
+        "bitbybit"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 1,
+      "game": "boop",
+      "pendingRAF": [
+        "boop"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 217,
+        "boop": 171,
+        "wiggle": 75
+      },
+      "heapBytes": 15298284,
+      "activeEngineOwners": [
+        "boop"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 1,
+      "game": "ucuca",
+      "pendingRAF": [],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 217,
+        "boop": 174,
+        "wiggle": 75
+      },
+      "heapBytes": 25294120,
+      "activeEngineOwners": [],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 1,
+      "game": "wiggle",
+      "pendingRAF": [
+        "wiggle"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 217,
+        "boop": 174,
+        "wiggle": 145
+      },
+      "heapBytes": 26574407,
+      "activeEngineOwners": [
+        "wiggle"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 1,
+      "game": "bitbybit",
+      "pendingRAF": [
+        "bitbybit"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 16,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 282,
+        "boop": 174,
+        "wiggle": 147
+      },
+      "heapBytes": 27248026,
+      "activeEngineOwners": [
+        "bitbybit"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 2,
+      "game": "boop",
+      "pendingRAF": [
+        "boop"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 284,
+        "boop": 245,
+        "wiggle": 147
+      },
+      "heapBytes": 27856245,
+      "activeEngineOwners": [
+        "boop"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 2,
+      "game": "ucuca",
+      "pendingRAF": [],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 284,
+        "boop": 248,
+        "wiggle": 147
+      },
+      "heapBytes": 18204388,
+      "activeEngineOwners": [],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 2,
+      "game": "wiggle",
+      "pendingRAF": [
+        "wiggle"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 284,
+        "boop": 248,
+        "wiggle": 220
+      },
+      "heapBytes": 19414512,
+      "activeEngineOwners": [
+        "wiggle"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    },
+    {
+      "cycle": 2,
+      "game": "bitbybit",
+      "pendingRAF": [
+        "bitbybit"
+      ],
+      "timers": [
+        {
+          "kind": "interval",
+          "delay": 1000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 20000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 5000,
+          "owner": "bitbybit"
+        },
+        {
+          "kind": "interval",
+          "delay": 16,
+          "owner": "bitbybit"
+        }
+      ],
+      "callbacks": {
+        "bitbybit": 345,
+        "boop": 248,
+        "wiggle": 225
+      },
+      "heapBytes": 5580193,
+      "activeEngineOwners": [
+        "bitbybit"
+      ],
+      "atMostOneEngineOwner": true,
+      "expectedOwner": true
+    }
+  ],
+  "errors": [],
+  "browserVersion": "158.0.8127.108",
+  "worldAfterSwitching": {
+    "pendingRAF": [
+      "shared"
+    ],
+    "timers": [
+      {
+        "kind": "interval",
+        "delay": 1000,
+        "owner": "bitbybit"
+      },
+      {
+        "kind": "interval",
+        "delay": 20000,
+        "owner": "bitbybit"
+      },
+      {
+        "kind": "interval",
+        "delay": 5000,
+        "owner": "bitbybit"
+      }
+    ],
+    "callbacks": {
+      "bitbybit": 351,
+      "boop": 248,
+      "wiggle": 225,
+      "shared": 71
+    },
+    "heapBytes": 5920863
+  },
+  "finished": "2026-12-10T14:42:42.526Z"
+}

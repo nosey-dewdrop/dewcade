@@ -71,3 +71,20 @@ Transparent original game sprite sheet, exactly four isolated sprites in2×2 gri
 ### Decorative cat animation
 
 `source/cat.png` is a separate original transparent generation: exactly two frames of the same curled cream-and-ginger sleeping cat on moss woven cushion, side-by-side breathing out/in, front-facing slightly overhead furniture perspective, upper-left lighting, chunky warm pixel palette, no text/hearts/UI, no interactive-pet identity. Export aligns both cushion bases, crops to common 510×372 boxes, nearest-resizes each to96×70 and assembles a192×70 lossless WebP. Use a slow two-frame animation (~3s), pause for reduced motion/hidden world. Cat is decoration only, no backend, progression or pet controls.
+
+## Game-board material iteration
+
+Two additional original built-in generations bring the game playfields closer to the salon's physical material craft. They are decorative backgrounds, loaded only by the corresponding game. Gameplay, dynamic sprites, collision geometry and HUD are not baked into them.
+
+- `garden-board.webp`: 736×576, open playfield `[48,48,640,480]`. Wood garden edging, small flowers and terracotta planters, watering can and seed tray at edges. Central lawn stays low contrast with restrained grass texture. No snake or food artwork is baked in.
+- `boop-board.webp`: 720×420, open playfield `[26,26,668,368]`. Warm wood tabletop rim, brass screws, woven felt seam, modest floral inlay. Empty deep green-teal felt allows moving ball/paddles/gate and mode-specific marks to remain readable.
+
+The generator's border dimensions were approximate. `export.py` uses deterministic nine-slice export from retained full-resolution source; source inner boxes are recorded in `manifest.json`. This keeps decorative objects outside the specified gameplay rectangles and preserves continuous empty playfields. Nearest-neighbor resizing followed by WebP quality90; initial sizes ~55KiB garden and ~53KiB boop. Both exports were visually opened after transformation.
+
+### Garden board prompt specification
+
+Original production pixel-art game board background, landscape736:576, straight overhead orthographic, no isometric tilt. Exact intended inner rectangle x48..688,y48..528 empty low-contrast moss lawn for32×24 gameplay. Absolutely no paths, stones, flowers, leaves, characters, creatures, snakes, pickups, letters, HUD or grid in that rectangle; very subtle low-contrast clustered grass only. Outer48px richly detailed aged wood fence, corner cream/rose flower beds, terracotta planters, miniature watering can and seed tray outside lawn, little screws and seams. Decoration must not protrude into center. Crisp clustered pixels, warm palette ink#342b32 wood#9b624d cream#f3dfb0 moss#739565 deep moss#3d5643 rose#c87578 amber#e9b85f, no blur or glow, no copied game assets, board fills canvas.
+
+### Boop board prompt specification
+
+Original premium pixel-art tabletop arcade court background, landscape720:420, overhead orthographic. Exact intended empty rectangle x26..694,y26..394 dark muted green-teal felt with subtle woven texture. No lines, centerline, circles, field markings, paddles, ball, gate, score, text, logos, icons or HUD. Outer26px detailed aged warm wood rim with brass corner screws, carved joinery, cream felt-edge stitching, worn rounded corners, small rose/moss inlay. Restrained clustered pixels and common warm palette, felt#304d49. Top-left highlight confined to rim. No neon, glow, blur or photographed materials. Board fills canvas with no margins.

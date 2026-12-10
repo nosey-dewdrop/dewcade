@@ -1,7 +1,9 @@
+const backdrop=typeof Image==='undefined'?null:new Image();if(backdrop)backdrop.src='/assets/dewcade/quality/garden-board.webp';
 // Original pixel garden. Decoration is deliberately low contrast; edible fruit is outlined.
 export function garden(c,s,time,particles,growth,tr){
  const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h);};
 
+ const ready=backdrop?.complete&&backdrop.naturalWidth;if(ready){c.imageSmoothingEnabled=false;c.drawImage(backdrop,0,0,736,576);}else{
  rect(0,0,736,576,'#342b32');rect(4,4,728,568,'#9b624d');
  // The entire playable plot is framed by a lived-in allotment; none of these objects collide.
  for(let y=6;y<576;y+=16)for(let x=6;x<736;x+=32){rect(x,y,29,13,(x/32+y/16)%3===0?'#b48464':'#a57458');rect(x+2,y+2,25,2,'#c69a71');}
@@ -17,7 +19,9 @@ export function garden(c,s,time,particles,growth,tr){
  // A watering can and a little seed tray at the near edge.
  rect(25,535,23,22,'#342b32');rect(28,537,18,17,'#739b92');rect(32,533,10,4,'#b1c6aa');rect(45,539,14,4,'#739b92');rect(55,535,4,7,'#a8c1a6');rect(20,539,6,12,'#739b92');rect(22,541,3,8,'#9b624d');
  rect(675,539,36,18,'#65483b');rect(679,542,28,11,'#cfad79');for(let x=680;x<708;x+=8){rect(x,544,5,6,'#739565');rect(x+1,541,3,4,'#aec18c');}
+ }
  c.save();c.translate(48,48);
+ if(!ready){
  rect(0,0,640,480,'#527a59');
  // Irregular moss, seed flecks and short blades replace the chessboard grid.
  for(let y=0;y<24;y++)for(let x=0;x<32;x++){
@@ -30,6 +34,7 @@ export function garden(c,s,time,particles,growth,tr){
  for(let i=0;i<18;i++){const x=(i*139+21)%630,y=(i*83+19)%470;rect(x,y,2,3,'#91a27b');if(i%3===0)rect(x+3,y-1,3,2,'#b5aa87');}
  // A low inset wooden frame; edge wraps are marked with paired leaf portals.
  rect(0,0,640,4,'#9b624d');rect(0,476,640,4,'#9b624d');rect(0,0,4,480,'#9b624d');rect(636,0,4,480,'#9b624d');
+ }
  for(const [x,y] of [[2,235],[626,235],[315,2],[315,466]]){rect(x,y,12,8,'#b1bd8a');rect(x+3,y+2,6,4,'#6c8e61');}
  s.food.forEach(([x,y],i)=>{
  const px=x*20,py=y*20,bob=Math.sin(time/260+i*3)>0?0:1;

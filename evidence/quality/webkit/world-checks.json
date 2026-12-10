@@ -1,0 +1,25 @@
+{
+  "browser": "webkit",
+  "physicalDevice": false,
+  "checks": [
+    "desktop: direct play skips room assets",
+    "desktop: four in-viewport focusable machine targets; no overflow",
+    "desktop: Turkish world and independently muted effects; no fabricated soundtrack",
+    "desktop: keyboard machine entry reaches real word input",
+    "mobile: direct play skips room assets",
+    "mobile: four in-viewport focusable machine targets; no overflow",
+    "mobile: Turkish world and independently muted effects; no fabricated soundtrack",
+    "mobile: keyboard machine entry reaches real word input",
+    "small: direct play skips room assets",
+    "small: four in-viewport focusable machine targets; no overflow",
+    "small: Turkish world and independently muted effects; no fabricated soundtrack",
+    "small: keyboard machine entry reaches real word input"
+  ],
+  "errors": [],
+  "screenshots": [
+    "evidence/quality/webkit/desktop-world.png",
+    "evidence/quality/webkit/mobile-world.png",
+    "evidence/quality/webkit/small-world.png"
+  ],
+  "status": "passed"
+}

@@ -7,6 +7,46 @@
       1024
     ]
   },
+  "boards": {
+    "garden": {
+      "src": "/assets/dewcade/quality/garden-board.webp",
+      "size": [
+        736,
+        576
+      ],
+      "playfield": [
+        48,
+        48,
+        640,
+        480
+      ],
+      "sourceInner": [
+        180,
+        140,
+        1238,
+        975
+      ]
+    },
+    "boop": {
+      "src": "/assets/dewcade/quality/boop-board.webp",
+      "size": [
+        720,
+        420
+      ],
+      "playfield": [
+        26,
+        26,
+        668,
+        368
+      ],
+      "sourceInner": [
+        80,
+        80,
+        1562,
+        881
+      ]
+    }
+  },
   "sprites": {
     "bitbybit": {
       "src": "/assets/dewcade/quality/bitbybit.png",
@@ -110,6 +150,10 @@
       "bytes": 302068,
       "sha256": "d7c35a2ded2fc784c4e68f2e8ca331ffaf0fa50bcb45be92010ccb37ff2f40ee"
     },
+    "boop-board.webp": {
+      "bytes": 54126,
+      "sha256": "a66f3a7e9885fe18743f9b1876f46bbd4ea7a18dda7c5b6b96b7e93cf059f570"
+    },
     "boop.webp": {
       "bytes": 87964,
       "sha256": "13c55649156b7fd37f80d002f97d0f467f294e420511cc54f90016eac11a0937"
@@ -133,6 +177,10 @@
     "ucuca.png": {
       "bytes": 118775,
       "sha256": "b23ebaa31b662675034d09d5c734474a2e6bf639a233b8ab1ab8e437f568371c"
+    },
+    "garden-board.webp": {
+      "bytes": 56284,
+      "sha256": "e82a423e90da4a145723b8b1363b50d62b85653106c98e8da2d20cd946444f92"
     },
     "wiggle.png": {
       "bytes": 144620,

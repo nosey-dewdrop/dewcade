@@ -34,6 +34,20 @@ for i,box in enumerate([(76,465,586,837),(666,465,1176,837)]):
  frame=cat.crop(box).resize((96,70),Image.Resampling.NEAREST)
  cat_atlas.alpha_composite(frame,(i*96,0))
 cat_atlas.save(OUT/'cat.webp',format='WEBP',lossless=True,method=6)
+# Nine-slice export guarantees scenery remains outside gameplay rectangles.
+def board(name,size,source_inner,border):
+ source=Image.open(SRC/(name+'.png')).convert('RGB')
+ x1,y1,x2,y2=source_inner
+ sx=[0,x1,x2,source.width];sy=[0,y1,y2,source.height]
+ dx=[0,border,size[0]-border,size[0]];dy=[0,border,size[1]-border,size[1]]
+ output=Image.new('RGB',size)
+ for y in range(3):
+  for x in range(3):
+   tile=source.crop((sx[x],sy[y],sx[x+1],sy[y+1]))
+   output.paste(tile.resize((dx[x+1]-dx[x],dy[y+1]-dy[y]),Image.Resampling.NEAREST),(dx[x],dy[y]))
+ output.save(OUT/(name+'.webp'),format='WEBP',quality=90,method=6)
+ return {'src':'/assets/dewcade/quality/'+name+'.webp','size':list(size),'playfield':[border,border,size[0]-border*2,size[1]-border*2],'sourceInner':source_inner}
+boards={'garden':board('garden-board',(736,576),[180,140,1238,975],48),'boop':board('boop-board',(720,420),[80,80,1562,881],26)}
 files={p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in OUT.iterdir() if p.suffix in ['.png','.webp']}
-(OUT/'manifest.json').write_text(json.dumps({'version':1,'room':{'src':'/assets/dewcade/quality/room.webp','size':list(room.size)},'sprites':entries,'ambient':{'cat':{'src':'/assets/dewcade/quality/cat.webp','size':[192,70],'frames':2,'frameSize':[96,70],'durationMs':3000,'decorative':True}},'files':files,'source':'Original built-in image generation, 2026-12-10; prompts and direction in art/quality/README.md; deterministic crop/export, retained source RGBA alpha.','license':'Project original generated artwork; no third-party game assets imported.'},indent=2)+'\n')
+(OUT/'manifest.json').write_text(json.dumps({'version':1,'room':{'src':'/assets/dewcade/quality/room.webp','size':list(room.size)},'boards':boards,'sprites':entries,'ambient':{'cat':{'src':'/assets/dewcade/quality/cat.webp','size':[192,70],'frames':2,'frameSize':[96,70],'durationMs':3000,'decorative':True}},'files':files,'source':'Original built-in image generation, 2026-12-10; prompts and direction in art/quality/README.md; deterministic crop/export, retained source RGBA alpha.','license':'Project original generated artwork; no third-party game assets imported.'},indent=2)+'\n')
 print(json.dumps(entries,indent=2));print('Runtime bytes:',sum(f['bytes'] for f in files.values()))

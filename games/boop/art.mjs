@@ -1,6 +1,8 @@
+const backdrop=typeof Image==='undefined'?null:new Image();if(backdrop)backdrop.src='/assets/dewcade/quality/boop-board.webp';
 // Original canvas-native pixel art; logical coordinates remain the game simulation's.
 export function arena(c,s,particles,trail,tr){
  const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h);};
+ if(backdrop?.complete&&backdrop.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(backdrop,0,0,720,420);}else{
  rect(0,0,720,420,'#342b32');rect(8,8,704,404,'#8d5749');
  for(let y=12;y<420;y+=35){rect(12,y,696,2,'#6d443d');for(let x=(y%2?24:84);x<710;x+=120)rect(x,y,2,34,'#75483e');}
  rect(20,14,680,392,'#bd8c64');rect(26,20,668,380,'#52766d');rect(32,26,656,368,'#49776a');
@@ -8,6 +10,7 @@ export function arena(c,s,particles,trail,tr){
  for(let y=32;y<394;y+=12)for(let x=32;x<688;x+=12)rect(x,y,2,1,(x+y)%24?'#4d7a6d':'#457265');
  for(let x=58;x<670;x+=20){rect(x,27,9,2,'#acb78e');rect(x,391,9,2,'#acb78e');}
  for(let y=40;y<390;y+=20){rect(30,y,2,9,'#acb78e');rect(688,y,2,9,'#acb78e');}
+ }
  // Center emblem and optional rally ribbon. Versus is an open court.
  c.strokeStyle='#91a58a';c.lineWidth=2;c.beginPath();c.arc(360,210,67,0,Math.PI*2);c.stroke();
  for(let y=38;y<386;y+=22)rect(359,y,2,8,'#a8b598');
