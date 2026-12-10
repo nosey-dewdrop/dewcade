@@ -131,3 +131,16 @@ Live: https://dewcade.noseydewdrop.com (Vercel project `dewcade`, production dep
 Verification at a9ca38f: unit 111/111, engine, routes (7), SEO (72 sitemap URLs), pinned ucuca core; browser smoke 30/30, room switch 13/13, report flow 9/9, invite 6/6. On the live domain: every route 200, chess/booth/hamsi load their start cards with no page errors, and the hamsi API answers.
 
 Still open: physical phone and separate-network tests; TURN; real soundtrack files; the photobooth with real cameras in a real room; hard chess bot strength; resign in friend chess games.
+
+## Playing together for real (2026-12-10, night)
+
+Damla played with a friend on the live site. Fixed from that session and from a two-player playtest agent:
+- A refused room switch left the world zoomed into a machine (the jukebox and hamsilyon were missing from the room's allowed games). It now zooms back out. Either player picks a machine or a game, and the host's client follows the guest's pick.
+- In every game either player starts, restarts, picks the mode and pauses. The host's client stays authoritative and checks every request. A guest returning to the arcade brings the room along, and a guest whose host left is told so.
+- hamsilyon in a room is a together dive: the same seven questions, the friend's diver at their own depth, answers revealed side by side, both scores at the end. Tokens and answers are not sent early.
+- The jukebox is a synthesizer: a step sequencer (lead, bass, pad, drums), live recording, knobs, press to vinyl, a shelf with hearts, remix and report, and `api/tunes.js` on Blob. Audio timing held over two minutes with no drift.
+- dew (the girl, Damla's look) hosts by default; a friend arriving by link comes as the boy. Looks are chosen per device and sent with presence.
+- The chess captured-piece trays, the rookie level and helper assists, and a hamsilyon bank of 419 questions and 88,222 answers (generator in `tools/hamsi/`). Two names are blocked from any answer list.
+- dewcade is on the portfolio: https://noseydewdrop.com/projects/dewcade/
+
+Verification at 5c5ced0: unit 134/134, engine, browser smoke 30/30, room switch 13/13, report flow 9/9, invite 6/6, plus two-browser checks on the live domain (invite to the arcade, join, presence, chat bubble).
