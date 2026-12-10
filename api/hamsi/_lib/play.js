@@ -1,5 +1,5 @@
-// hamsi (dewcade) stateless play, ported unchanged from hamsilyon lib/play.js (sha256 c3ac4970…).
-// Only the import path differs.
+// hamsi (dewcade) stateless play, ported from hamsilyon lib/play.js (sha256 c3ac4970…).
+// Differences: the import path, and readToken() so suggest.js can check the same signature.
 // *-*-*-*-*-*-*-*-*-*-*-* oyunun sunucu tarafı *-*-*-*-*-*-*-*-*-*-*-*
 // sunucu hiçbir şey saklamaz: oyunun durumu imzalı bir jetonla tarayıcıda taşınır, her istekte doğrulanır
 // aynı kod hem yerelde (server.js) hem vercel işlevinde (api/[action].js) çalışır
@@ -55,3 +55,5 @@ export function play(action, body) {
   run.endsAt = null;
   return [200, { game: view(run) }];
 }
+// the signed run, or null; shared with suggest.js so there is one signature check
+export function readToken(token) { return open(token); }

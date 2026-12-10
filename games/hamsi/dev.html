@@ -4,7 +4,7 @@
 <style>#dev-log{position:fixed;left:6px;bottom:4px;z-index:99;font:11px monospace;color:#fff6e2;opacity:.7;pointer-events:none;max-width:60vw;white-space:pre}#sheet{image-rendering:pixelated;display:block}body.sheet{overflow:auto;background:#3a3047}</style>
 </head>
 <body class="dew on-stage">
-<!-- Run with: node tools/dev-server.mjs, then open /games/hamsi/dev.html (?lang=tr, ?room=1, ?sheet) -->
+<!-- Run with: node tools/dev-server.mjs, then open /games/hamsi/dev.html (?lang=tr, ?room=1, ?sheet). The fanus in the room is the way in; this page opens the dive directly. -->
 <section id="dew-stage"><div class="stage-bar"><button id="back-world" class="px-btn small">arcade</button><span class="px-plate">hamsi</span><span class="stage-spacer"></span></div>
 <div class="stage-body"><div class="cabinet"><div class="screen-wrap"><div id="active-game" class="game-screen"></div></div></div></div></section>
 <div id="dev-log"></div>
@@ -26,7 +26,9 @@ if (q.has('sheet')) {
   parts.push(tile(32, 36, x => { x.drawImage(A.castleSprite(), 1, 1); A.pennant(x, 6, 1, 0); x.save(); x.beginPath(); x.rect(1 + A.GATE.x, 1 + A.GATE.y, A.GATE.w, A.GATE.h - 1); x.clip(); A.octopus(x, 1 + A.GATE.x, 1 + A.GATE.y + 3); x.restore(); }));
   parts.push(tile(18, 22, x => A.chest(x, 1, 20, 0, 1)), tile(18, 22, x => A.chest(x, 1, 20, 1, 1)), tile(10, 11, x => A.octopus(x, 1, 1)));
   parts.push(tile(23, 11, x => A.bottle(x, 1, 10, true)), tile(9, 9, x => A.starfish(x, 1, 1)), tile(11, 8, x => A.snail(x, 1, 1)));
-  parts.push(tile(16, 90, x => A.tube(x, { x: 4, top: 4, bottom: 86, w: 9 }, 17, 25, false, 0)), tile(16, 90, x => A.tube(x, { x: 4, top: 4, bottom: 86, w: 9 }, 4, 25, true, 0)));
+  for (const kind of ['minnow', 'barbun', 'lufer', 'lantern', 'angler']) parts.push(tile(16, 12, x => A.critter(x, kind, 8, 6)));
+  parts.push(tile(11, 11, x => A.critter(x, 'jelly', 5, 5, { frame: 0 })), tile(11, 11, x => A.critter(x, 'jelly', 5, 5, { frame: 1 })));
+  parts.push(tile(44, 44, x => { x.fillStyle = '#4799a0'; x.fillRect(0, 36, 44, 8); A.boat(x, 20, 36); }));
   parts.push(A.titleArt(), A.profileArt([{ tier: 0, score: 10 }, { tier: 2, score: 60 }, { tier: -1, score: 0 }, { tier: 4, score: 100 }, { tier: 1, score: 30 }, { tier: 3, score: 85 }, { tier: 2, score: 60 }]), A.profileArt(Array.from({ length: 7 }, () => ({ tier: 4, score: 100 })), { perfect: true }));
   const W = 1400, cv = document.createElement('canvas'); cv.id = 'sheet';
   let x = 6, y = 6, rowH = 0; const pos = [];

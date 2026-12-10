@@ -4,14 +4,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { play } from '../api/hamsi/_lib/play.js';
 import { questions, question, matchAnswer, fold, selectQuestions, dayKey } from '../api/hamsi/_lib/game.js';
+import { suggest, poolFor } from '../api/hamsi/_lib/suggest.js';
 import handler from '../api/hamsi/[action].js';
 import { createDevServer } from '../tools/dev-server.mjs';
 
 const top = id => question(id).answers.find(answer => answer.score === 100).name;
 const begin = game => play('begin', { token: game.token })[1].game;
 
-test('the bank is the full hamsilyon bank', () => {
-  assert.equal(questions.length, 263);
+test('the bank is at least the full hamsilyon bank (it only grows)', () => {
+  assert.ok(questions.length >= 263, String(questions.length));
+  assert.equal(new Set(questions.map(item => item.id)).size, questions.length, 'question ids are unique');
   assert.ok(questions.every(item => item.answers.length >= 5));
   assert.equal(selectQuestions(dayKey()).length, 7);
   assert.deepEqual(selectQuestions('2026-12-10'), selectQuestions('2026-12-10'));
@@ -109,6 +111,74 @@ test('matching: Turkish folding, apostrophes, aliases, one-letter correction', (
   assert.ok(game.results[0].score > 0);
 });
 
+// a live round on a chosen question: sign a practice run whose first question is that one
+import { createHmac } from 'node:crypto';
+function roundOn(id) {
+  const run = { id: 'test-' + id + '-' + Math.random(), day: dayKey(), mode: 'practice', ids: [id, ...selectQuestions('x').filter(other => other !== id).slice(0, 6)], results: [], endsAt: Date.now() + 25000 };
+  const body = Buffer.from(JSON.stringify(run)).toString('base64url');
+  return body + '.' + createHmac('sha256', process.env.HAMSILYON_SECRET || 'yalniz-yerel-gelistirme').update(body).digest('base64url');
+}
+const kindOf = family => questions.filter(item => item.family === family);
+
+test('suggest: valid token, a live round, 2 to 40 characters, at most 6 plain names', () => {
+  const fresh = play('start', { mode: 'practice' })[1];
+  assert.equal(suggest({ token: fresh.token, q: 'ka' })[0], 409, 'no suggestions before the round starts');
+  assert.equal(suggest({ token: 'forged.token', q: 'ka' })[0], 404);
+  assert.equal(suggest(null)[0], 400);
+  const token = roundOn(kindOf('il')[0].id);
+  assert.deepEqual(suggest({ token, q: 'a' })[1], { suggestions: [] });
+  assert.equal(suggest({ token, q: 'a'.repeat(41) })[0], 400);
+  assert.equal(suggest({ token, q: 7 })[0], 400);
+  const [status, out] = suggest({ token, q: 'ka' });
+  assert.equal(status, 200);
+  assert.deepEqual(Object.keys(out), ['suggestions']);
+  assert.ok(out.suggestions.length > 0 && out.suggestions.length <= 6);
+  assert.ok(out.suggestions.every(name => typeof name === 'string'), 'names only: no tier, no score, no validity');
+});
+
+test('suggest: Turkish folding and aliases find the name', () => {
+  const token = roundOn('il');
+  assert.ok(suggest({ token, q: 'sanli' })[1].suggestions.includes('Şanlıurfa'));
+  assert.ok(suggest({ token, q: 'IGD' })[1].suggestions.includes('Iğdır'));
+  assert.ok(suggest({ token, q: 'antep' })[1].suggestions.includes('Gaziantep'));
+  // a name that starts with the text comes before one that only matches through another name
+  const film = suggest({ token: roundOn(kindOf('film')[0].id), q: 'the' })[1].suggestions;
+  assert.ok(film.length && film.every(name => fold(name).startsWith('the')), film.join(', '));
+});
+
+test('suggest: spoiler-safe pools mix in other questions and never depend on this one', () => {
+  const films = kindOf('film');
+  assert.ok(films.length >= 2);
+  const [a, b] = films, pa = poolFor(a.id), pb = poolFor(b.id);
+  assert.equal(pa.kind, pb.kind);
+  assert.deepEqual(pa.names, pb.names, 'two questions of a kind share one pool');
+  for (const item of questions) {
+    const pool = poolFor(item.id);
+    const own = new Set(item.answers.map(answer => answer.name));
+    const folded = new Set(pool.names.map(fold));
+    assert.ok(item.answers.every(answer => folded.has(fold(answer.name))), item.id + ' pool holds its answers (one spelling per folded name)');
+    if (pool.safe) { assert.ok(own.size / pool.names.length <= 0.5, item.id + ' answers are a minority of its pool'); }
+  }
+  // the same prefix gives the same list on two different film questions
+  assert.deepEqual(suggest({ token: roundOn(a.id), q: 'ba' })[1], suggest({ token: roundOn(b.id), q: 'ba' })[1]);
+  // and that list holds films that are not answers to the first question
+  const own = new Set(a.answers.map(answer => answer.name));
+  const pool = poolFor(a.id).names.filter(name => !own.has(name));
+  assert.ok(pool.length > own.size, 'most of the pool is other films');
+  // a kind with no safe pool gives nothing rather than the answer list
+  const element = questions.find(item => item.family === 'element');
+  assert.equal(poolFor(element.id).safe, false);
+  assert.deepEqual(suggest({ token: roundOn(element.id), q: 'al' })[1], { suggestions: [] });
+});
+
+test('suggest: a cheap rate limit per run', () => {
+  const token = roundOn('ulke');
+  let status = 200, n = 0;
+  while (status === 200 && n < 60) { status = suggest({ token, q: 'tu' })[0]; n++; }
+  assert.equal(status, 429);
+  assert.equal(n, 41);
+});
+
 function call({ method = 'POST', action = 'start', body = { mode: 'practice' }, headers = { host: 'dewcade.test' } } = {}) {
   const res = { statusCode: 0, headers: {}, body: null };
   res.setHeader = (key, value) => { res.headers[key.toLowerCase()] = value; return res; };
@@ -134,6 +204,8 @@ test('handler: POST only, same origin, known actions, no-store', () => {
   assert.equal(call({ body: '{nope' }).statusCode, 400);
   assert.equal(call({ body: 'x'.repeat(40000) }).statusCode, 413);
   assert.equal(call({ action: 'begin', body: { token: 'bad.token' } }).statusCode, 404);
+  assert.equal(call({ action: 'suggest', body: { token: 'bad.token', q: 'ab' } }).statusCode, 404);
+  assert.deepEqual(call({ action: 'suggest', body: { token: roundOn('il'), q: 'ank' } }).body.suggestions.slice(0, 1), ['Ankara']);
 });
 
 test('dev server: static files and the API on one port, api sources stay private', async () => {

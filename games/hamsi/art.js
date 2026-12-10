@@ -1,7 +1,8 @@
-// hamsi art: a glass fanus on a lace doily, on a wooden table in a plum attic. Every pixel
-// comes from the shared palette. Static parts (wall, window, table, bowl glass and water) are
-// baked once per layout; the hamsi, the toy diver, the castle and its octopus, the chest, the
-// gull, the bottle, bubbles and the timer tube are drawn every frame at native resolution.
+// hamsi art: the dive. A tall pixel sea from the night sky over the Bosphorus to the floor at
+// 2212 m, baked once per layout; the hamsi, the toy diver, the boat and its gull, the bottle,
+// fish by depth, the sunken castle with its octopus and the chest are drawn every frame.
+// The little fanus survives only as the title card art: the room's entry is a fishbowl.
+// Every pixel comes from the shared palette.
 import { col, sprite, canvas, rect, rng, text } from '../common/pixel.js';
 
 // *-*-*-*-*-*-*-*-*-*-*-* tiers *-*-*-*-*-*-*-*-*-*-*-*
@@ -89,29 +90,11 @@ function waterRow(ctx, B, y, a, b) {
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* the room *-*-*-*-*-*-*-*-*-*-*-*
-function wall(ctx, W, yT, seed) {
-  rect(ctx, 0, 0, W, yT, 'pu0');
-  const r = rng(seed);
-  // wallpaper: dotted pinstripes, little diamonds and the odd rosebud
-  for (let x = 5; x < W; x += 12) { for (let y = 0; y < yT; y++) { if ((y & 3) !== 3) { px(ctx, x, y, 'ink2'); } } }
-  for (let y = 7, row = 0; y < yT - 3; y += 13, row++) {
-    for (let x = 11 + (row & 1) * 6, i = 0; x < W; x += 12, i++) {
-      if ((i + row) % 5 === 2) {
-        px(ctx, x, y - 1, 'ro1'); px(ctx, x - 1, y, 'ro1'); px(ctx, x + 1, y, 'ro2'); px(ctx, x, y + 1, 'ro1'); px(ctx, x, y, 'ro3'); px(ctx, x + 1, y + 2, 'lf1');
-      } else {
-        px(ctx, x, y - 1, 'pu1'); px(ctx, x - 1, y, 'pu1'); px(ctx, x + 1, y, 'pu1'); px(ctx, x, y + 1, 'pu1'); px(ctx, x, y, r() < 0.5 ? 'pu2' : 'pu1');
-      }
-    }
-  }
-  // the ceiling corner is darker, the wall meets the table in a soft shadow
-  for (let y = 0; y < 6; y++) { dspan(ctx, 0, W - 1, y, 'ink1', 4 - Math.floor(y / 1.6)); }
-  for (let y = yT - 3; y < yT; y++) { dspan(ctx, 0, W - 1, y, 'ink1', y - yT + 4); }
-}
 function skyline(ctx, x0, yH, w, c, lit, r) {
   // a few domes, minarets and a stone tower on the far shore
   const dome = (x, rr) => { for (let y = 0; y <= rr; y++) { const hwid = Math.round(Math.sqrt(rr * rr - y * y)); px(ctx, x - hwid, yH - y, c, hwid * 2 + 1, 1); } px(ctx, x, yH - rr - 2, c, 1, 2); };
   const minaret = (x, hgt) => { px(ctx, x, yH - hgt, c, 1, hgt); px(ctx, x - 1, yH - Math.round(hgt * 0.7), c, 3, 1); px(ctx, x, yH - hgt - 2, c, 1, 2); };
-  const s = Math.max(1, Math.round(w / 60));
+  const s = Math.max(1, Math.round(w / 150));
   px(ctx, x0, yH - 1, c, w, 2);
   const m = x0 + Math.round(w * 0.24);
   dome(m, 4 * s); dome(m - 6 * s, 2 * s); dome(m + 6 * s, 2 * s); minaret(m - 9 * s, 10 * s); minaret(m + 9 * s, 10 * s);
@@ -121,85 +104,6 @@ function skyline(ctx, x0, yH, w, c, lit, r) {
   px(ctx, x0 + Math.round(w * 0.86), yH - 2 * s, c, 5 * s, 2 * s);
   if (lit) { for (let i = 0; i < Math.round(w / 9); i++) { px(ctx, x0 + Math.floor(r() * w), yH - 1 - Math.floor(r() * 3 * s), 'go3'); } }
 }
-function windowArt(ctx, Wn, night, seed) {
-  const { x, y, w, h } = Wn, r = rng(seed + 3);
-  const gx = x + 3, gy = y + 3, gw = w - 6, gh = h - 6, horizon = gy + Math.round(gh * 0.62);
-  // sky
-  for (let j = 0; j < horizon - gy; j++) {
-    const f = j / (horizon - gy);
-    if (night) { px(ctx, gx, gy + j, f < 0.45 ? 'nt0' : 'nt1', gw, 1); if (f > 0.3 && f < 0.45) { dspan(ctx, gx, gx + gw - 1, gy + j, 'nt1', 2); } if (f > 0.75) { dspan(ctx, gx, gx + gw - 1, gy + j, 'nt2', f > 0.9 ? 2 : 1); } }
-    else { px(ctx, gx, gy + j, f < 0.5 ? 'nt4' : 'nt5', gw, 1); if (f > 0.38 && f < 0.5) { dspan(ctx, gx, gx + gw - 1, gy + j, 'nt5', 2); } if (f > 0.85) { dspan(ctx, gx, gx + gw - 1, gy + j, 'te5', 2); } }
-  }
-  const mx = gx + Math.round(gw * 0.74), my = gy + Math.round(gh * 0.2), mr = Math.max(3, Math.round(gw / 16));
-  if (night) {
-    for (let i = 0; i < Math.round(gw * gh / 55); i++) { const sx = gx + Math.floor(r() * gw), sy = gy + Math.floor(r() * (horizon - gy - 4)); px(ctx, sx, sy, r() < 0.3 ? 'go4' : r() < 0.5 ? 'nt5' : 'cr0'); }
-    disc(ctx, mx, my, mr, 'cr1'); px(ctx, mx - 1, my - 1, 'cr2', 2, 1); px(ctx, mx + 1, my + 1, 'cr2'); px(ctx, mx - mr + 1, my, 'go4', 1, 2);
-  } else {
-    disc(ctx, mx, my, mr, 'go4'); disc(ctx, mx, my, Math.max(1, mr - 2), 'cr0');
-    for (let i = 0; i < 3; i++) { const cxx = gx + Math.round(gw * (0.15 + i * 0.3)), cyy = gy + Math.round(gh * (0.14 + (i % 2) * 0.16)); oval(ctx, cxx, cyy, 5, 1, 'cr0'); oval(ctx, cxx + 3, cyy - 1, 3, 1, 'cr0'); px(ctx, cxx - 4, cyy + 1, 'nt5', 9, 1); }
-  }
-  skyline(ctx, gx, horizon, gw, night ? 'ink1' : 'nt2', night, r);
-  // sea, with the moon or sun laid on it in broken dashes
-  for (let yy = horizon + 1; yy < gy + gh; yy++) {
-    const f = (yy - horizon) / (gy + gh - horizon);
-    px(ctx, gx, yy, night ? (f < 0.5 ? 'nt1' : 'nt0') : (f < 0.5 ? 'te3' : 'te2'), gw, 1);
-    for (let i = 0; i < 3; i++) { const dx = gx + Math.floor(r() * gw); px(ctx, dx, yy, night ? 'nt2' : 'te4', 2 + Math.floor(r() * 3), 1); }
-    if ((yy & 1) === 0) { const len = Math.max(1, Math.round(3 - f * 2)); px(ctx, mx - len + Math.floor(r() * 3) - 1, yy, night ? 'go4' : 'cr0', len * 2, 1); }
-  }
-  // frame, cross bars, sill
-  px(ctx, x, y, 'wd1', w, 3); px(ctx, x, y + h - 3, 'wd1', w, 3); px(ctx, x, y, 'wd1', 3, h); px(ctx, x + w - 3, y, 'wd1', 3, h);
-  px(ctx, x + 1, y + 1, 'wd3', w - 2, 1); px(ctx, x + 1, y + 1, 'wd3', 1, h - 2); px(ctx, x + 2, y + 2, 'wd4', w - 4, 1);
-  px(ctx, x + w - 2, y + 1, 'wd2', 1, h - 2); px(ctx, x + 1, y + h - 2, 'wd2', w - 2, 1);
-  const bx = x + Math.round(w / 2) - 1, by = gy + Math.round(gh * 0.45);
-  px(ctx, bx, gy, 'wd2', 2, gh); px(ctx, bx, gy, 'wd3', 1, gh); px(ctx, gx, by, 'wd2', gw, 2); px(ctx, gx, by, 'wd3', gw, 1);
-  px(ctx, gx + 1, gy + 1, night ? 'nt2' : 'cr0', 1, 4); px(ctx, gx + 1, gy + 1, night ? 'nt2' : 'cr0', 3, 1);
-  px(ctx, x - 3, y + h, 'wd3', w + 6, 2); px(ctx, x - 3, y + h, 'wd5', w + 6, 1); px(ctx, x - 3, y + h + 2, 'wd1', w + 6, 1); px(ctx, x - 2, y + h + 3, 'ink1', w + 4, 1);
-  // velvet curtains with a gold rod
-  const cw = Math.max(5, Math.round(w * 0.17)), ct = y - 5, cb = y + h + 7;
-  px(ctx, x - cw - 3, ct - 1, 'go2', w + cw * 2 + 6, 2); px(ctx, x - cw - 3, ct - 1, 'go3', w + cw * 2 + 6, 1); px(ctx, x - cw - 5, ct - 2, 'go3', 3, 3); px(ctx, x + w + cw + 2, ct - 2, 'go3', 3, 3);
-  for (const side of [0, 1]) {
-    const x0 = side ? x + w - 2 : x - cw + 2;
-    for (let yy = ct + 1; yy < cb; yy++) {
-      const pinch = yy > y + h * 0.55 && yy < y + h * 0.55 + 4 ? 2 : 0, ww = cw - pinch;
-      const xs = side ? x0 + pinch : x0;
-      px(ctx, xs, yy, 'ro1', ww, 1);
-      for (let k = 1; k < ww; k += 3) { px(ctx, xs + k, yy, 'ro2'); }
-      px(ctx, side ? xs : xs + ww - 1, yy, 'ro0');
-      if (!(yy & 3)) { px(ctx, xs + 1 + ((yy >> 2) % Math.max(1, ww - 2)), yy, 'ro3'); }
-    }
-    px(ctx, side ? x0 + 1 : x0 + cw - 4, Math.round(y + h * 0.55) + 1, 'go3', 3, 2);
-  }
-}
-function table(ctx, W, NH, yT, yF, seed) {
-  const r = rng(seed + 7);
-  rect(ctx, 0, yT, W, yF - yT, 'wd3');
-  px(ctx, 0, yT, 'wd2', W, 1);
-  for (let yy = yT + 3; yy < yF - 1; yy += 4) { for (let x = 0; x < W; x++) { if (r() < 0.82) { px(ctx, x, yy, 'wd2'); } } }
-  for (let i = 0; i < W * (yF - yT) / 22; i++) { const gx = Math.floor(r() * W), gy = yT + 1 + Math.floor(r() * (yF - yT - 2)); px(ctx, gx, gy, r() < 0.55 ? 'wd4' : 'wd2', 2 + Math.floor(r() * 5), 1); }
-  for (let i = 0; i < W / 30; i++) { const kx = Math.floor(r() * W), ky = yT + 2 + Math.floor(r() * (yF - yT - 4)); px(ctx, kx, ky, 'wd1', 2, 1); px(ctx, kx - 1, ky, 'wd2'); px(ctx, kx + 2, ky, 'wd2'); }
-  px(ctx, 0, yF, 'wd5', W, 1); px(ctx, 0, yF + 1, 'wd4', W, 1);
-  rect(ctx, 0, yF + 2, W, NH - yF - 2, 'wd1');
-  for (let yy = yF + 4; yy < NH; yy += 3) { for (let i = 0; i < W / 9; i++) { px(ctx, Math.floor(r() * W), yy, 'wd2', 2 + Math.floor(r() * 6), 1); } }
-  px(ctx, 0, yF + 2, 'wd2', W, 1); px(ctx, 0, NH - 1, 'wd0', W, 1);
-  for (let x = 40 + Math.floor(r() * 30); x < W; x += 70 + Math.floor(r() * 40)) { px(ctx, x, yF + 3, 'wd0', 1, NH - yF - 3); px(ctx, x + 1, yF + 3, 'wd2', 1, NH - yF - 3); }
-}
-function doily(ctx, B) {
-  const rx = B.hw(B.baseY) + Math.round(B.R * 0.2) + 3, ry = Math.max(3, Math.round(rx * 0.2)), cx = B.cx, cy = B.baseY + 2;
-  oval(ctx, cx, cy + 1, rx + 1, ry + 1, 'wd2');
-  oval(ctx, cx, cy, rx, ry, 'cr1');
-  for (let y = -ry; y <= ry; y++) {
-    const w = ovalW(rx, ry, y);
-    for (let x = -w; x <= w; x++) {
-      const edge = Math.abs(x) >= w - 1 || Math.abs(y) === ry;
-      if (edge && ((x + 300) % 3) === 0) { px(ctx, cx + x, cy + y, 'wd3'); }
-      else if (!edge && ((x + y + 400) % 4 === 0) && Math.abs(y) < ry - 1) { px(ctx, cx + x, cy + y, 'cr2'); }
-    }
-  }
-  oval(ctx, cx, cy, Math.round(rx * 0.55), Math.max(1, Math.round(ry * 0.55)), 'cr2');
-  oval(ctx, cx, cy, Math.round(rx * 0.5), Math.max(1, Math.round(ry * 0.45)), 'cr1');
-  oval(ctx, cx + 2, cy + 1, B.hw(B.baseY) + 2, 2, 'wd4');
-}
-
 // *-*-*-*-*-*-*-*-*-*-*-* the fanus *-*-*-*-*-*-*-*-*-*-*-*
 function ringPixels(B, rOuter, rInner, fn) {
   for (let y = B.lipY; y <= B.baseY; y++) {
@@ -267,55 +171,9 @@ function bowlFront(ctx, B) {
   oval(ctx, B.cx, B.baseY + 1, fw + 1, 2, 'nt0'); oval(ctx, B.cx, B.baseY + 1, fw, 1, 'te3'); px(ctx, B.cx - fw + 1, B.baseY, 'te5', Math.round(fw * 0.8), 1); px(ctx, B.cx - fw + 2, B.baseY + 2, 'te2', fw * 2 - 3, 1);
 }
 
-// The whole static scene, once per layout. G comes from the adapter's layout().
-export function background(G, { night = false, seed = 11 } = {}) {
-  const c = canvas(G.NW, G.NH), ctx = c.getContext('2d'), B = G.bowl;
-  wall(ctx, G.NW, G.tableY, seed);
-  if (G.win) { windowArt(ctx, G.win, night, seed); }
-  table(ctx, G.NW, G.NH, G.tableY, G.tableFront, seed);
-  doily(ctx, B);
-  if (G.tube) { oval(ctx, G.tube.x + (G.tube.w >> 1) + 1, G.tube.bottom + 1, (G.tube.w >> 1) + 3, 1, 'wd2'); }
-  if (G.bottle) { oval(ctx, G.bottle.x + 10, G.bottle.y + 1, 11, 1, 'wd2'); }
-  // the paper tag hangs from the lip on a cotton string
-  if (G.anchor) {
-    const ax = G.anchor.x, ay = G.anchor.y, lx = B.cx + (ax < B.cx ? -B.lipA + 3 : ax > B.cx + B.lipA ? B.lipA - 3 : -4), ly = B.lipY + 1;
-    const midx = (ax + lx) / 2, midy = Math.max(ay, ly) + Math.max(4, Math.abs(ax - lx) * 0.12);
-    let prev = [lx, ly];
-    for (let i = 1; i <= 16; i++) { const t = i / 16, x = (1 - t) * (1 - t) * lx + 2 * (1 - t) * t * midx + t * t * ax, y = (1 - t) * (1 - t) * ly + 2 * (1 - t) * t * midy + t * t * ay; line(ctx, prev[0], prev[1], x, y, 'cr2'); prev = [x, y]; }
-    px(ctx, lx - 1, ly - 1, 'cr1', 3, 2);
-  }
-  bowlBack(ctx, B);
-  return c;
-}
-export function foreground(G) {
-  const c = canvas(G.NW, G.NH), ctx = c.getContext('2d');
-  bowlFront(ctx, G.bowl);
-  return c;
-}
-
 // *-*-*-*-*-*-*-*-*-*-*-* the pebble bed *-*-*-*-*-*-*-*-*-*-*-*
 // Bright aquarium gravel, baked once per layout; the scene reveals it from the bottom up.
 const PEBBLES = [['ro3', 'ro2'], ['go3', 'go2'], ['te4', 'te3'], ['lf4', 'lf3'], ['pu3', 'pu2'], ['cr1', 'cr2'], ['co3', 'co2'], ['nt4', 'nt3']];
-const STONES = [['cr2', 'wd4', 'cr1'], ['mt3', 'mt2', 'mt4'], ['wd4', 'wd3', 'wd5'], ['te3', 'te2', 'te4']];
-export function pebbleBed(G, seed = 5) {
-  const B = G.bowl, c = canvas(G.NW, G.NH), ctx = c.getContext('2d'), r = rng(seed);
-  for (let y = B.bedTop; y <= B.floorY; y++) { const s = B.span(y); if (s) { px(ctx, s[1], y, 'wd2', s[2] - s[1] + 1, 1); dspan(ctx, s[1], s[2], y, y < B.bedTop + 2 ? 'wd3' : 'wd1', 2); } }
-  // rows of rounded pebbles, back to front, each with a lit top and a shaded bottom
-  for (let y = B.bedTop - 1; y <= B.floorY - 1; y += 2) {
-    const s = B.span(Math.max(B.bedTop, y + 1)); if (!s) { continue; }
-    for (let x = s[1] + 1 + Math.floor(r() * 3); x < s[2] - 2; x += 3 + Math.floor(r() * 3)) {
-      if (y < B.bedTop + 1 && r() < 0.35) { continue; }
-      const bright = r() < 0.38, [base, shade] = bright ? PEBBLES[Math.floor(r() * PEBBLES.length)] : STONES[Math.floor(r() * STONES.length)];
-      const hi = bright ? 'cr0' : STONES.find(t => t[0] === base)?.[2] || 'cr1', big = r() < 0.4, w = big ? 4 : 3, hgt = big ? 3 : 2, yy = y + Math.floor(r() * 2);
-      if (!inWater(B, x + w - 1, yy + hgt - 1) || !inWater(B, x, yy + hgt - 1)) { continue; }
-      for (let j = 0; j < hgt; j++) { const inset = big && (j === 0 || j === hgt - 1) ? 1 : 0; px(ctx, x + inset, yy + j, j === hgt - 1 ? shade : base, w - inset * 2, 1); }
-      px(ctx, x + (big ? 1 : 0), yy, hi);
-    }
-  }
-  for (let y = B.bedTop; y <= B.floorY; y++) { const s = B.span(y); if (s) { px(ctx, s[1], y, 'te3'); px(ctx, s[2], y, 'nt0'); } }
-  return c;
-}
-
 // *-*-*-*-*-*-*-*-*-*-*-* the hamsi *-*-*-*-*-*-*-*-*-*-*-*
 // A chubby anchovy facing right: blue-green back, a silver stripe, a pale belly, a forked tail.
 const BODY = [[5, 3, 5], [6, 3, 5], [7, 2, 6], [8, 2, 6], [9, 2, 6], [10, 1, 7], [11, 1, 7], [12, 1, 7], [13, 1, 7], [14, 1, 7], [15, 1, 7], [16, 1, 7], [17, 1, 7], [18, 1, 6], [19, 2, 6], [20, 2, 6], [21, 3, 5], [22, 4, 4]];
@@ -547,22 +405,146 @@ export function bubble(ctx, x, y, r, c = 'te5', hi = 'cr0') {
   rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { if (row[i] === 'o') { ctx.fillRect(x - o + i, y - o + j, 1, 1); } } });
   px(ctx, x - o + 1, y - o + 1, hi);
 }
-// T: {x, top, bottom, w}. n bubbles left of total; low turns them warm.
-export function tube(ctx, T, n, total, low, t, shake = 0) {
-  const x = Math.round(T.x + shake), w = T.w, top = T.top, bottom = T.bottom;
-  px(ctx, x - 1, top, 'nt0', w + 2, bottom - top + 1);
-  for (let y = top + 3; y < bottom - 2; y++) { px(ctx, x, y, y - top < (bottom - top) * 0.35 ? 'te2' : 'te1', w, 1); }
-  dspan(ctx, x, x + w - 1, Math.round(top + (bottom - top) * 0.35), 'te1', 2);
-  px(ctx, x, top + 3, 'te4', 1, bottom - top - 5); px(ctx, x + w - 1, top + 3, 'te1', 1, bottom - top - 5); px(ctx, x + 1, top + 4, 'cr0', 1, Math.max(2, Math.round((bottom - top) * 0.25)));
-  px(ctx, x - 2, top, 'mt1', w + 4, 3); px(ctx, x - 2, top, 'mt4', w + 4, 1); px(ctx, x - 1, top + 1, 'mt3', w + 2, 1);
-  px(ctx, x - 3, bottom - 2, 'mt1', w + 6, 3); px(ctx, x - 3, bottom - 2, 'mt3', w + 6, 1); px(ctx, x - 3, bottom, 'mt0', w + 6, 1);
-  const bs = Math.max(3, Math.min(7, Math.floor((bottom - top - 8) / total))), r = bs >= 6 ? 2 : 1;
-  const c = low ? 'co3' : 'te5', hi = low ? 'go4' : 'cr0';
-  for (let i = 0; i < n; i++) {
-    const by = bottom - 3 - Math.round((i + 0.5) * bs), wob = i === n - 1 ? Math.round(Math.sin(t * 9) * 0.6) : 0;
-    bubble(ctx, x + (w >> 1) + wob, by, r, c, hi);
+// *-*-*-*-*-*-*-*-*-*-*-* life by depth *-*-*-*-*-*-*-*-*-*-*-*
+const MINNOW = ['..ddd.', 'tdwwwk', '..lll.'];
+const LUFER = ['...nnn...', '.nnNNNnn.', 'tnwwwwwnk', '.nlllllnn', '...lll...'];
+const BARBUN = ['..rrr...', '.rRRRrr.', 'trwwwwrk', '.rlllll.'];
+const JELLY = [
+  ['..ppppp..', '.pPPPPPp.', 'pPhhPPPPp', 'pPPPPPPPp', '.ppppppp.', '.t.t.t.t.', '.t..t..t.', '..t.t.t..', '.t..t..t.'],
+  ['...ppp...', '.ppPPPpp.', 'pPhhPPPPp', '.pPPPPPp.', '..ppppp..', '..t.t.t..', '.t..t..t.', '.t.t.t.t.', '..t...t..']
+];
+const LANTERN = ['.ooo...', 'oOOOOOk', 'oOyOyO.', '.ooo...'];
+const ANGLER = ['..........o...', '.........o....', '..ooooo..o....', '.oPPPPPooo....', 'oPPPPPPPPPo...', 'oPPPkPPPPPPo..', 'oPPPPPPwPwPwo.', '.oPPPPPPPPo...', 'tt.ooooooo....', 'ttt...........'];
+const LIFE_KEYS = {
+  minnow: { d: 'nt3', t: 'te3', w: 'cr0', l: 'mt4', k: 'ink0' },
+  lufer: { n: 'nt3', N: 'nt4', w: 'cr1', l: 'mt4', t: 'nt2', k: 'ink0' },
+  barbun: { r: 'co2', R: 'co3', w: 'cr1', l: 'cr2', t: 'co1', k: 'ink0' },
+  jelly: { p: 'pu2', P: 'pu3', h: 'pu4', t: 'ro3' },
+  lantern: { o: 'nt0', O: 'nt2', y: 'go4', k: 'cr0' },
+  angler: { o: 'ink0', P: 'pu1', k: 'go4', w: 'cr0', t: 'pu0' }
+};
+export function critter(ctx, kind, x, y, { dir = 1, frame = 0 } = {}) {
+  const rows = kind === 'jelly' ? JELLY[frame & 1] : { minnow: MINNOW, lufer: LUFER, barbun: BARBUN, lantern: LANTERN, angler: ANGLER }[kind];
+  const spr = sprite(rows, LIFE_KEYS[kind], 'hamsi-' + kind + (kind === 'jelly' ? frame & 1 : ''));
+  const ox = Math.round(x - spr.width / 2), oy = Math.round(y - spr.height / 2);
+  if (dir < 0) { ctx.save(); ctx.translate(ox + spr.width, oy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0); ctx.restore(); }
+  else { ctx.drawImage(spr, ox, oy); }
+  return spr;
+}
+
+// *-*-*-*-*-*-*-*-*-*-*-* the boat at the surface *-*-*-*-*-*-*-*-*-*-*-*
+// (x, y): the middle of the waterline. The rope hangs from its stern, the gull sits on the mast.
+export const BOAT = { w: 34, mast: 24 };
+export function boatMast(x, y) { return [Math.round(x) - 6, Math.round(y) - 6 - BOAT.mast]; }
+export function boat(ctx, x, y) {
+  x = Math.round(x); y = Math.round(y);
+  const [mx, my] = boatMast(x, y);
+  px(ctx, mx, my, 'wd1', 2, BOAT.mast + 1); px(ctx, mx, my, 'wd3', 1, BOAT.mast + 1);
+  px(ctx, mx - 8, my + 6, 'wd1', 17, 1);
+  for (let j = 0; j < 12; j++) { const w = Math.max(1, Math.round(j * 0.9)); px(ctx, mx + 2, my + 3 + j, j % 4 === 3 ? 'cr2' : 'cr1', w, 1); }
+  px(ctx, mx + 2, my + 14, 'cr2', 11, 1);
+  px(ctx, mx + 1, my - 3, 'ro3', 5, 2); px(ctx, mx + 1, my - 3, 'ro4', 2, 1);
+  // cabin
+  px(ctx, x + 2, y - 11, 'wd0', 12, 7); px(ctx, x + 3, y - 10, 'cr1', 10, 5); px(ctx, x + 3, y - 10, 'cr0', 10, 1);
+  px(ctx, x + 5, y - 8, 'te3', 2, 2); px(ctx, x + 9, y - 8, 'te3', 2, 2); px(ctx, x + 5, y - 8, 'te5', 1, 1); px(ctx, x + 9, y - 8, 'te5', 1, 1);
+  px(ctx, x + 1, y - 12, 'ro1', 14, 1); px(ctx, x + 2, y - 13, 'ro2', 12, 1);
+  // hull: deck, a red stripe, the dark keel line in the water
+  for (let j = 0; j < 7; j++) {
+    const half = 17 - Math.max(0, j - 2) * 2;
+    px(ctx, x - half - 1, y - 4 + j, 'wd0', half * 2 + 2, 1);
+    px(ctx, x - half, y - 4 + j, j === 0 ? 'wd4' : j < 3 ? 'ro2' : j === 3 ? 'cr1' : 'wd2', half * 2, 1);
   }
-  return bs;
+  px(ctx, x - 17, y - 4, 'wd5', 6, 1); px(ctx, x + 12, y - 3, 'ro3', 3, 1);
+}
+
+// *-*-*-*-*-*-*-*-*-*-*-* the sea, baked *-*-*-*-*-*-*-*-*-*-*-*
+// W: { NW, skyH, floorPx, bottom, mpp, ropeX, wall, night, seed, castleX }. World y = 0 is the surface;
+// the returned canvas starts skyH rows above it.
+const LITTLE_M = ['####.', '#.#.#', '#.#.#'];
+function depthLabel(ctx, digits, x, y, c) {
+  const shadow = (dx, dy, color) => {
+    text(ctx, digits, x + dx, y + dy, color, { font: 'tiny' });
+    LITTLE_M.forEach((row, j) => { for (let i = 0; i < row.length; i++) { if (row[i] === '#') { px(ctx, x + digits.length * 4 + i + dx, y + 2 + j + dy, color); } } });
+  };
+  shadow(0, 1, 'ink0'); shadow(0, 0, c);
+}
+export const ZONES = [[0, 'te4'], [25, 'te3'], [150, 'te2'], [450, 'te1'], [900, 'nt1'], [1500, 'nt0']];
+function zoneAt(m) { let i = 0; while (i + 1 < ZONES.length && m >= ZONES[i + 1][0]) { i++; } return i; }
+export function wallWidth(W, y) {
+  if (y < 0) { return 0; }
+  const taper = Math.min(1, (y + 6) / 26), a = W.seed * 0.7;
+  return Math.max(2, Math.round((W.wall + 3 * Math.sin(y * 0.031 + a) + 2 * Math.sin(y * 0.087 + a * 2) + 1.4 * Math.sin(y * 0.19 + a * 3)) * taper));
+}
+export function seaWorld(W) {
+  const { NW, skyH, floorPx, bottom, mpp } = W, H = skyH + bottom, c = canvas(NW, H), ctx = c.getContext('2d'), r = rng(W.seed);
+  const Y = y => y + skyH;
+  // sky: night or day by Istanbul time, the far shore on the horizon
+  for (let j = 0; j < skyH; j++) {
+    const f = j / skyH;
+    if (W.night) { px(ctx, 0, j, f < 0.5 ? 'nt0' : 'nt1', NW, 1); if (f > 0.4 && f < 0.5) { dspan(ctx, 0, NW - 1, j, 'nt1', 2); } if (f > 0.82) { dspan(ctx, 0, NW - 1, j, 'nt2', f > 0.93 ? 2 : 1); } }
+    else { px(ctx, 0, j, f < 0.5 ? 'nt4' : 'nt5', NW, 1); if (f > 0.4 && f < 0.5) { dspan(ctx, 0, NW - 1, j, 'nt5', 2); } if (f > 0.88) { dspan(ctx, 0, NW - 1, j, 'te5', 2); } }
+  }
+  const mx = Math.round(NW * 0.2), my = Math.round(skyH * 0.42), mr = Math.max(4, Math.round(NW / 70));
+  if (W.night) {
+    for (let i = 0; i < NW * skyH / 70; i++) { px(ctx, Math.floor(r() * NW), Math.floor(r() * skyH * 0.9), r() < 0.25 ? 'go4' : r() < 0.5 ? 'nt5' : 'cr0'); }
+    disc(ctx, mx, my, mr, 'cr1'); disc(ctx, mx + Math.round(mr * 0.6), my - 1, mr - 1, W.night ? 'nt0' : 'nt4');
+    px(ctx, mx - mr + 1, my, 'go4', 1, 2);
+  } else {
+    disc(ctx, mx, my, mr, 'go4'); disc(ctx, mx, my, Math.max(1, mr - 2), 'cr0');
+    for (let i = 0; i < 4; i++) { const cx = Math.round(NW * (0.3 + i * 0.19)), cy = Math.round(skyH * (0.3 + (i % 2) * 0.18)); oval(ctx, cx, cy, 7, 1, 'cr0'); oval(ctx, cx + 4, cy - 1, 4, 1, 'cr0'); px(ctx, cx - 6, cy + 1, 'nt5', 13, 1); }
+  }
+  skyline(ctx, 0, skyH - 1, NW, W.night ? 'ink1' : 'nt2', W.night, r);
+  // water, zone by zone, with dithered seams so depth reads as texture
+  for (let y = 0; y < floorPx + 2; y++) {
+    const m = y * mpp, i = zoneAt(m);
+    px(ctx, 0, Y(y), ZONES[i][1], NW, 1);
+    const next = ZONES[i + 1];
+    if (next) { const d = (next[0] - m) / mpp; if (d < 2) { dspan(ctx, 0, NW - 1, Y(y), next[1], 3); } else if (d < 4) { dspan(ctx, 0, NW - 1, Y(y), next[1], 2); } else if (d < 7) { dspan(ctx, 0, NW - 1, Y(y), next[1], 1); } }
+  }
+  px(ctx, 0, Y(0), 'te5', NW, 1); px(ctx, 0, Y(1), 'te4', NW, 1);
+  // the floor: sand, pebbles, rocks, the sunken castle
+  for (let y = floorPx; y < bottom; y++) { px(ctx, 0, Y(y), y < floorPx + 2 ? 'wd3' : y < floorPx + 8 ? 'wd2' : 'wd1', NW, 1); dspan(ctx, 0, NW - 1, Y(y), y < floorPx + 3 ? 'wd4' : 'wd0', y < floorPx + 3 ? 1 : 2); }
+  for (let i = 0; i < NW / 3; i++) { const [a] = PEBBLES[Math.floor(r() * PEBBLES.length)]; px(ctx, Math.floor(r() * NW), Y(floorPx + 2 + Math.floor(r() * 14)), r() < 0.6 ? 'wd3' : a, 2, 1); }
+  for (let i = 0; i < Math.max(3, NW / 60); i++) {
+    const rx = Math.floor(r() * NW), rw = 5 + Math.floor(r() * 9), rh = 3 + Math.floor(r() * 4), ry = floorPx + 1;
+    oval(ctx, rx, Y(ry), rw, rh, 'ink1'); oval(ctx, rx, Y(ry), rw - 1, rh - 1, 'mt1'); oval(ctx, rx - 1, Y(ry - 1), rw - 3, Math.max(1, rh - 2), 'mt2'); px(ctx, rx - rw + 3, Y(ry - rh + 1), 'mt3', 3, 1);
+  }
+  if (W.castleX != null) { ctx.drawImage(castleSprite(), W.castleX, Y(floorPx + 3 - CASTLE_H)); }
+  // canyon walls: sandstone and moss in the light, blue stone lower, plum black in the deep
+  for (let y = 0; y < bottom; y++) {
+    const m = y * mpp, i = zoneAt(m), deep = m >= 900, mid = m >= 150;
+    const base = deep ? 'pu0' : mid ? 'nt2' : 'wd2', lit = deep ? 'ink2' : mid ? 'te1' : 'wd3', moss = deep ? 'pu1' : mid ? 'te2' : 'lf2';
+    void i;
+    for (const side of [0, 1]) {
+      const w = wallWidth({ ...W, seed: W.seed + side * 3 }, y);
+      if (w <= 0) { continue; }
+      const x0 = side ? NW - w : 0;
+      px(ctx, x0, Y(y), base, w, 1);
+      dspan(ctx, x0, x0 + w - 1, Y(y), lit, ((y >> 2) & 1) + 1);
+      px(ctx, side ? x0 : x0 + w - 1, Y(y), 'ink0'); px(ctx, side ? x0 + 1 : x0 + w - 2, Y(y), moss);
+    }
+  }
+  // things growing on the walls: weeds in the light, corals lower, anemones in the deep
+  for (let i = 0; i < bottom / 9; i++) {
+    const y = 4 + Math.floor(r() * (floorPx - 8)), m = y * mpp, side = r() < 0.5 ? 0 : 1, w = wallWidth({ ...W, seed: W.seed + side * 3 }, y), x = side ? NW - w - 1 : w, dir = side ? -1 : 1;
+    if (m < 150) { for (let k = 0; k < 5; k++) { px(ctx, x + dir * Math.round(k * 0.4), Y(y - k), k % 2 ? 'lf4' : 'lf3'); } }
+    else if (m < 900) { const c2 = r() < 0.5 ? 'ro3' : 'co3'; px(ctx, x, Y(y), c2, 1, 1); px(ctx, x + dir, Y(y - 1), c2); px(ctx, x + dir * 2, Y(y), c2); px(ctx, x + dir, Y(y - 2), r() < 0.5 ? 'go3' : c2); }
+    else { px(ctx, x + dir, Y(y), 'pu3'); px(ctx, x + dir, Y(y - 1), 'pu4'); px(ctx, x + dir * 2, Y(y - 1), 'pu3'); }
+  }
+  // the rope from the boat, a knot every 50 m, a label every 100 m
+  for (let y = 0; y < floorPx - 2; y++) { px(ctx, W.ropeX, Y(y), (y >> 1) & 1 ? 'wd4' : 'wd3'); }
+  for (let m = 50; m < 2212; m += 50) {
+    const y = Math.round(m / mpp);
+    if (y >= floorPx - 20) { break; }
+    px(ctx, W.ropeX - 1, Y(y), 'wd2', 3, 2); px(ctx, W.ropeX - 1, Y(y), 'wd5', 1, 1);
+    if (m % 200 === 0) {
+      // small digits and a lowercase m, on the free side of the rope
+      const c2 = m < 450 ? 'te5' : m < 1500 ? 'nt5' : 'pu4', label = String(m), lw = label.length * 4 + 5;
+      const right = NW - wallWidth({ ...W, seed: W.seed + 3 }, y) - W.ropeX - 3 >= lw, lx = right ? W.ropeX + 3 : W.ropeX - 2 - lw;
+      depthLabel(ctx, label, lx, Y(y) - 2, c2);
+    }
+  }
+  return c;
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* cards *-*-*-*-*-*-*-*-*-*-*-*

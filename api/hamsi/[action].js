@@ -1,11 +1,12 @@
 // *-*-*-*-*-*-*-*-*-*-*-* hamsi: vercel function *-*-*-*-*-*-*-*-*-*-*-*
-// POST /api/hamsi/start | begin | answer. The server keeps nothing: the run travels in an
+// POST /api/hamsi/start | begin | answer | suggest. The server keeps nothing: the run travels in an
 // HMAC-signed token (_lib/play.js, secret HAMSILYON_SECRET). ESM through ./package.json, so the
 // repo's CommonJS functions (api/*.js) are untouched. _lib/ is not a function (leading underscore)
 // and api/** is never served as a static file, so the answer bank stays private.
 import { play } from './_lib/play.js';
+import { suggest } from './_lib/suggest.js';
 
-const ACTIONS = new Set(['start', 'begin', 'answer']);
+const ACTIONS = new Set(['start', 'begin', 'answer', 'suggest']);
 const MAX_BODY = 32768;
 
 function sameOrigin(request) {
@@ -34,7 +35,7 @@ export default function handler(request, response) {
     const body = readBody(request.body);
     if (body.tooLarge) { return response.status(413).json({ error: 'İstek çok büyük.' }); }
     if (body.invalid) { return response.status(400).json({ error: 'Geçersiz istek.' }); }
-    const [status, data] = play(action, body.value);
+    const [status, data] = action === 'suggest' ? suggest(body.value) : play(action, body.value);
     return response.status(status).json(data);
   } catch (error) {
     console.error(error);
