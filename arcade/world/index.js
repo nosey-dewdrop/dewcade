@@ -8,8 +8,8 @@
 import { col, canvas, outline, text, measure, rng, reducedMotion } from '../../games/common/pixel.js';
 import { sfx, startRoomTone, stopRoomTone, sfxEnabled, onSfxChange } from '../../games/common/sfx.js';
 import { games } from '../registry.js';
-import { buildLayout, brickTile } from './map.js';
-import { lightMap, relight, shift } from './light.js';
+import { buildLayout, brickTile, PAD } from './map.js';
+import { lightMap, relight, shift, shiftName } from './light.js';
 import { attract } from './attract.js';
 import * as A from './art.js';
 
@@ -19,14 +19,14 @@ const WORDS = {
     play: n => `Play ${n}`, room: 'Arcade room',
     music: ['jukebox', 'pick the music.', 'Music'],
     records: ['records', 'your little victories.', 'Records'],
-    invite: ['phone', 'invite a friend.', 'Invite a friend'],
+    invite: ['invite a friend', 'pick a machine together.', 'Invite a friend'],
     cat: ['mochi', 'shh, napping.', 'Pet the cat'], meow: 'meow!'
   },
   tr: {
     play: n => `${n} oyna`, room: 'Oyun salonu',
     music: ['müzik kutusu', 'müziği seç.', 'Müzik'],
     records: ['rekorlar', 'küçük zaferlerin.', 'Rekorlar'],
-    invite: ['telefon', 'arkadaşını çağır.', 'Arkadaşını davet et'],
+    invite: ['arkadaşını çağır', 'birlikte bir makine seçin.', 'Arkadaşını çağır'],
     cat: ['mochi', 'şşş, uyuyor.', 'Kediyi sev'], meow: 'miyav!'
   }
 };
@@ -111,7 +111,7 @@ function outside(M, tod) {
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* mount *-*-*-*-*-*-*-*-*-*-*-*
-export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, time, safeTop } = {}) {
+export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, time, safeTop, hud } = {}) {
   injectStyle();
   const abort = new AbortController(), on = { signal: abort.signal };
   const tod = ['day', 'evening', 'night'].includes(time) ? time : timeOfDay();
@@ -160,6 +160,19 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         }
       }
     }
+    // string lights strung between the rafters in the ceiling band
+    const cctx = M.ceil.getContext('2d');
+    M.roofBulbs = [];
+    for (let i = 0; i + 1 < M.rafters.length; i++) {
+      const x0 = M.rafters[i] + 6, x1 = M.rafters[i + 1];
+      for (let xx = x0; xx < x1; xx++) {
+        const yy = Math.round(M.capY - 17 + 3 * Math.sin(Math.PI * (xx - x0) / (x1 - x0)));
+        cctx.fillStyle = col('ink2'); cctx.fillRect(xx, yy + PAD, 1, 1);
+        if ((xx - x0) % 8 === 4) {
+          M.roofBulbs.push({ x: xx, y: yy + 1, k: ['go4', 'co3', 'go4', 'ro3'][M.roofBulbs.length % 4], ph: (M.roofBulbs.length * 23) % 13 });
+        }
+      }
+    }
     const LM = lightMap(M.W, M.H, M.lightSpec);
     M.LM = LM;
     M.lit = relight(M.bg, (x, y) => LM.at(x, y));
@@ -176,6 +189,8 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         }
       }
     }
+    const sp = M.scores.prop && M.props.find(p => p.id === M.scores.prop);
+    M.scores.lv = sp ? Math.max(-1, Math.min(0, LM.at(sp.x + sp.w / 2, sp.base - 2))) : LM.at(M.scores.x + 18, M.scores.y + 12);
     M.catLv = Math.max(-1, Math.min(0, LM.at(M.cat.x + 10, M.cat.base - 2)));
     M.catLit = {};
     for (const [k, f] of Object.entries(catArt)) {
@@ -240,7 +255,19 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   // *-*-*-*-*-*-*-*-*-*-*-* state *-*-*-*-*-*-*-*-*-*-*-*
   let M = null, view = { w: 1, h: 1, S: 1, dpr: 1, k: 1, ox: 0, oy: 0 }, cam = { x: 0, y: 0, z: 1, cx: 0, cy: 0, free: false };
   let hover = null, focus = null, target = null, busy = false, paused = false, gone = false, gestured = false;
-  let raf = 0, last = 0, clock = 0, fx = null;
+  let raf = 0, last = 0, clock = 0, fx = null, hold = null, best = [];
+  const pendantArt = A.pendant(), basketArt = [A.basket(0), A.basket(1)];
+  // the two best scores on this device, for the chalkboard
+  function readScores() {
+    try {
+      const rows = JSON.parse(localStorage.getItem('dewcade-results-v1') || '[]');
+      best = Array.isArray(rows) ? rows.filter(r => r && games.some(g => g.id === r.game) && Number.isFinite(r.score) && r.score > 0)
+        .sort((a, b) => b.score - a.score).slice(0, 2) : [];
+    } catch {
+      best = [];
+    }
+  }
+  readScores();
   const held = new Set();
   const P = { x: 0, y: 0, dir: 'down', step: 0, moving: false, path: null, done: null, blinkAt: 2, still: 0 };
   const cat = { state: 'sleepA', until: 0, next: 6, after: null, hearts: [] };
@@ -248,9 +275,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
 
   function place(kind) {
     M = build(kind);
-    wcv.width = M.W; wcv.height = M.H;
+    wcv.width = M.W; wcv.height = M.H + PAD;
     wctx = wcv.getContext('2d');
     wctx.imageSmoothingEnabled = false;
+    wctx.setTransform(1, 0, 0, 1, 0, PAD);
     P.x = M.start.x; P.y = M.start.y; P.dir = M.start.dir; P.path = null;
     if (P.done) {
       P.done(false); P.done = null;
@@ -271,15 +299,20 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     // largest whole scale that still shows the core; if that leaves bleed
     // outside the map, step one closer when most of the core stays in view
     // the shell's HUD covers the top band; the room's core must fit below it
-    const hud = typeof safeTop === 'function' ? safeTop() : typeof safeTop === 'number' ? safeTop : (Math.min(cw, ch) < 500 ? 60 : 64);
-    const dhs = Math.max(dh * 0.5, dh - hud * dpr);
+    const hudH = typeof safeTop === 'function' ? safeTop() : typeof safeTop === 'number' ? safeTop : (Math.min(cw, ch) < 500 ? 60 : 64);
+    const dhs = Math.max(dh * 0.5, dh - hudH * dpr);
     let S = Math.max(1, Math.floor(Math.min(dw / M.core.w, dhs / M.core.h)));
     if (Math.ceil(dw / S) > M.W && Math.ceil(dw / (S + 1)) >= M.core.w * 0.9 && Math.ceil(dhs / (S + 1)) >= M.core.h * 0.75) {
       S += 1;
     }
     const vw = Math.ceil(dw / S), vh = Math.ceil(dh / S);
     view = { w: vw, h: vh, S, dpr, k: S / dpr, ox: -Math.floor((vw * S - dw) / 2) / dpr, oy: -Math.floor((vh * S - dh) / 2) / dpr };
-    view.safe = Math.ceil(hud / view.k);
+    view.safe = Math.ceil(hudH / view.k);
+    // the HUD's wooden signs hang in the top corners: nothing hangs there
+    const phone = Math.min(cw, ch) < 500;
+    const zone = hud || (phone ? { left: 120, right: 180 } : { left: 0, right: 580 });
+    view.calmL = Math.ceil((zone.left || 0) / view.k);
+    view.calmR = Math.ceil(Math.min(cw * 0.6, zone.right || 0) / view.k);
     cv.width = vw; cv.height = vh;
     cv.style.width = (vw * S / dpr) + 'px'; cv.style.height = (vh * S / dpr) + 'px';
     cv.style.left = view.ox + 'px'; cv.style.top = view.oy + 'px';
@@ -637,7 +670,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     P.dir = 'up';
     if (still) {
+      const s0 = screenOf(id), zl = zooms(s0).pop();
+      hold = { z: zl, cx: s0.x, cy: s0.y, crt: 2, bg: s0.bg, scr: { x: s0.x - s0.w / 2, y: s0.y - s0.h / 2, w: s0.w, h: s0.h } };
       busy = false; host.classList.remove('dw-busy');
+      paused = true; stop(); draw();
       return Promise.resolve();
     }
     const s = screenOf(id), seq = zooms(s);
@@ -647,18 +683,23 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       const t = seq.length > 1 ? i / (seq.length - 1) : 1;
       return { z, cx: s.x + (c0.x - s.x) * (1 - t) / z, cy: s.y + (c0.y - s.y) * (1 - t) / z };
     });
-    const zl = seq[seq.length - 1];
-    frames.push({ z: zl, cx: s.x, cy: s.y, crt: 0, bg: s.bg }, { z: zl, cx: s.x, cy: s.y, crt: 1, bg: s.bg }, { z: zl, cx: s.x, cy: s.y, crt: 2, bg: s.bg });
+    const zl = seq[seq.length - 1], scr = { x: s.x - s.w / 2, y: s.y - s.h / 2, w: s.w, h: s.h };
+    frames.push({ z: zl, cx: s.x, cy: s.y, crt: 0, bg: s.bg, scr }, { z: zl, cx: s.x, cy: s.y, crt: 1, bg: s.bg, scr }, { z: zl, cx: s.x, cy: s.y, crt: 2, bg: s.bg, scr });
     sfx.start();
+    hold = null;
     return run(frames, 70).then(() => {
+      // keep the lit screen on the canvas until the shell resumes or returns
+      hold = frames[frames.length - 1];
       busy = false; host.classList.remove('dw-busy');
-      paused = true; stop();
+      paused = true; stop(); draw();
     });
   }
   function returnFrom(id) {
     if (fx && pending) {
       return pending;
     }
+    hold = null;
+    readScores();
     paused = false;
     if (!M || !M.machines[id]) {
       resume(); return Promise.resolve();
@@ -757,6 +798,27 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     text(c, name, x + 7, y + 2, 'cr0', { font: 'sign' });
     text(c, hook, x + 5, y + 13, 'cr2', { font: 'sign' });
   }
+  // chalk the two best local scores onto the board (or dashes if none yet)
+  function drawScores(W) {
+    const { x, y, lv } = M.scores, k = n => shiftName(n, lv);
+    const accent = { bitbybit: 'ro3', ucuca: 'go3', boop: 'te4', wiggle: 'lf4' };
+    for (let i = 0; i < 2; i++) {
+      const ry = y + 9 + i * 6, r = best[i];
+      text(W, String(i + 1), x + 5, ry, k(i ? 'cr2' : 'go4'));
+      if (!r) {
+        for (let d = 0; d < 4; d++) {
+          R(W, x + 11 + d * 5, ry + 2, 3, 1, k('cr2'));
+        }
+        continue;
+      }
+      const sc = String(Math.min(99999, Math.floor(r.score)));
+      R(W, x + 9, ry + 1, 2, 3, k(accent[r.game]));
+      if (sc.length < 5) {
+        text(W, r.game[0], x + 12, ry, k('cr1'));
+      }
+      text(W, sc, x + 32, ry, k(i ? 'cr2' : 'cr0'), { align: 'right' });
+    }
+  }
   function draw() {
     if (!M) {
       return;
@@ -764,6 +826,14 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     const t = still ? 0 : clock;
     const W = wctx;
     W.drawImage(M.lit, 0, 0);
+    W.drawImage(M.ceil, 0, -PAD);
+    for (const b of M.roofBulbs) {
+      const on = still || (Math.floor(t * 1.2) + b.ph) % 13 !== 0;
+      R(W, b.x, b.y, 1, 1, on ? b.k : 'ink2');
+    }
+    if (!M.scores.prop) {
+      drawScores(W);
+    }
     // rain and stars in the panes
     const rc = tod === 'day' ? 'mt2' : tod === 'evening' ? 'pu3' : 'nt4', rh = tod === 'day' ? 'mt5' : 'pu4';
     M.drops.forEach((ds, i) => {
@@ -815,8 +885,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     list.sort((a, b) => a.base - b.base);
     for (const it of list) {
       if (it.p) {
-        const p = it.p, bob = p.kind === 'machine' && hl && hl.ref === p && !still && Math.floor(clock * 4) % 2 ? -1 : 0;
+        const p = it.p, bob = p.kind === 'machine' && hl && hl.ref === p && !still && !fx && !hold && Math.floor(clock * 4) % 2 ? -1 : 0;
         W.drawImage(frameOf(p, t), p.x, p.y + bob);
+        if (p.id === M.scores.prop) {
+          drawScores(W);
+        }
         if (p.loop) {
           const s = p.screen;
           p.loop.draw(W, p.x + s.x, p.y + s.y + bob, Math.floor(t * 8));
@@ -845,6 +918,20 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         W.drawImage(lit[lv < 0 ? 0 : 1], Math.round(P.x) - 8, Math.round(P.y) - 23);
       }
     }
+    // lamps and plant baskets hanging from the beam, kept clear of the HUD signs
+    const calmL = cam.x + view.calmL, calmR = cam.x + view.w - view.calmR;
+    for (const h of M.hangers) {
+      const hw = h.k === 'lamp' ? 5 : 8;
+      if (h.x - hw <= calmL || h.x + hw >= calmR) {
+        continue;
+      }
+      if (h.k === 'lamp') {
+        R(W, h.x, M.capY, 1, 5, 'ink2');
+        W.drawImage(pendantArt, h.x - 4, M.capY + 5);
+      } else {
+        W.drawImage(basketArt[!still && (Math.floor(t / 1.4) + h.x) % 2 ? 1 : 0], h.x - 7, M.capY);
+      }
+    }
     // steam, dust, hearts
     if (!still) {
       for (const s of [M.steam, M.steam2].filter(Boolean)) {
@@ -868,15 +955,16 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       }
     }
     // highlight ring and name tag
-    if (hl && !fx) {
+    if (hl && !fx && !hold) {
       const bob = hl.kind === 'machine' && !still && Math.floor(clock * 4) % 2 ? -1 : 0;
       W.drawImage(hl.ring, hl.x - 1, hl.y - 1 + bob);
       drawTag(W, hl, bob);
     }
     // camera
-    let z = 1, sx = cam.x, sy = cam.y, crt = -1, crtBg = 'ink0';
-    if (fx) {
-      const i = Math.min(fx.frames.length - 1, Math.floor((performance.now() - fx.t0) / fx.ms)), f = fx.frames[i];
+    let z = 1, sx = cam.x, sy = cam.y, crt = -1, crtBg = 'ink0', scr = null;
+    if (fx || hold) {
+      const f = fx ? fx.frames[Math.min(fx.frames.length - 1, Math.floor((performance.now() - fx.t0) / fx.ms))] : hold;
+      scr = f.scr || null;
       z = f.z;
       const sw = Math.ceil(view.w / z), sh = Math.ceil(view.h / z);
       sx = Math.round(f.cx - sw / 2); sy = Math.round(f.cy - sh / 2);
@@ -892,28 +980,21 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     ctx.translate(-sx * z, -sy * z);
     ctx.fillRect(sx * z, sy * z, view.w, view.h);
     ctx.restore();
-    if (sy < 0) {
-      // repeat the lit top row of the ceiling upward, pixel for pixel
-      const cw = M.right + 6 - M.left;
-      ctx.drawImage(M.lit, M.left, 0, cw, 1, (M.left - sx) * z, 0, cw * z, -sy * z);
-    }
     if (z === 1) {
-      ctx.drawImage(wcv, -sx, -sy);
+      ctx.drawImage(wcv, -sx, -sy - PAD);
     } else {
       const sw = Math.ceil(view.w / z), sh = Math.ceil(view.h / z);
-      ctx.drawImage(wcv, sx, sy, sw, sh, 0, 0, sw * z, sh * z);
+      ctx.drawImage(wcv, sx, sy + PAD, sw, sh, 0, 0, sw * z, sh * z);
     }
-    if (crt >= 0) {
-      const vw = view.w, vh = view.h;
+    if (crt >= 0 && scr) {
+      // the machine's own screen switches on; the bezel stays in view
+      const X = (scr.x - sx) * z, Y = (scr.y - sy) * z, Wd = scr.w * z, Ht = scr.h * z, mid = Y + Math.floor(scr.h / 2) * z;
       if (crt === 0) {
-        R(ctx, 0, 0, vw, vh, crtBg); R(ctx, 0, Math.floor(vh / 2) - 1, vw, 2, 'cr0');
+        R(ctx, X, Y, Wd, Ht, crtBg); R(ctx, X, mid, Wd, z, 'cr0');
       } else if (crt === 1) {
-        R(ctx, 0, 0, vw, vh, crtBg); R(ctx, 0, Math.floor(vh / 2 - vh / 8), vw, Math.floor(vh / 4), 'cr1');
-        R(ctx, 0, Math.floor(vh / 2) - 1, vw, 2, 'cr0');
-      } else if (crt === 2) {
-        R(ctx, 0, 0, vw, vh, 'cr0');
+        R(ctx, X, Y, Wd, Ht, crtBg); R(ctx, X, mid - Math.floor(scr.h / 4) * z, Wd, Math.floor(scr.h / 2) * z, 'cr1'); R(ctx, X, mid, Wd, z, 'wh');
       } else {
-        R(ctx, 0, 0, vw, vh, 'wh');
+        R(ctx, X, Y, Wd, Ht, 'cr0'); R(ctx, X + z, Y + z, Wd - 2 * z, Ht - 2 * z, 'wh');
       }
     }
   }
@@ -973,7 +1054,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       last = now;
       update(dt);
       if (fx && performance.now() - fx.t0 >= fx.frames.length * fx.ms) {
-        const r = fx.res; fx = null;
+        const r = fx.res, endFrame = fx.frames[fx.frames.length - 1];
+        fx = null;
+        if (endFrame.crt !== undefined) {
+          hold = endFrame;
+        }
         draw();
         r();
       } else {
@@ -1103,6 +1188,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
   }, on);
   window.addEventListener('blur', () => held.clear(), on);
+  window.addEventListener('storage', e => {
+    if (e.key === 'dewcade-results-v1') {
+      readScores();
+    }
+  }, on);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stop();
@@ -1130,6 +1220,8 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     if (gone) {
       return;
     }
+    hold = null;
+    readScores();
     paused = false; start(); toneIfAllowed();
   }
   return {

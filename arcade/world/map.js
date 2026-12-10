@@ -93,6 +93,75 @@ function paintShell(ctx, M) {
   R(ctx, left, frontY + 7, right - left + 6, 1, 'ink0');
 }
 
+// *-*-*-*-*-*-*-*-*-*-*-* ceiling *-*-*-*-*-*-*-*-*-*-*-*
+// The band above the back wall, from PAD pixels above the map down to the
+// wall's top trim: roof boards, rafters, a beam the lamps hang from, a pipe.
+export const PAD = 48;
+function paintCeiling(M) {
+  const { W, capY, left, right } = M, H = PAD + capY, c = canvas(W, H), ctx = c.getContext('2d');
+  const y0 = PAD; // world y 0 is at canvas row PAD
+  R(ctx, 0, 0, W, H, 'ink0');
+  for (let y = 0; y < H; y += 6) {
+    R(ctx, 0, y + 5, W, 1, 'ink1');
+    for (let x = ((y * 37) % 50); x < W; x += 50 + ((y * 13) % 30)) {
+      R(ctx, x, y, 1, 5, 'ink1');
+    }
+  }
+  // roof boards get a lit edge so the band has texture, not just black
+  for (let y = 0; y < H; y += 6) {
+    R(ctx, 0, y, W, 1, 'ink2');
+  }
+  // rafters running back toward the wall
+  M.rafters = [];
+  for (let x = left + 8; x < right; x += 60) {
+    R(ctx, x - 1, 0, 9, H, 'ink0');
+    R(ctx, x, 0, 7, H, 'wd1'); R(ctx, x, 0, 1, H, 'wd2'); R(ctx, x + 5, 0, 2, H, 'wd0');
+    for (let y = 4; y < H; y += 11) {
+      R(ctx, x + 2, y, 2, 1, 'wd0');
+    }
+    M.rafters.push(x);
+  }
+  // copper pipe with brackets and a valve
+  const py = y0 + capY - 12;
+  R(ctx, 0, py, W, 1, 'co1'); R(ctx, 0, py + 1, W, 1, 'wd0'); R(ctx, 0, py - 1, W, 1, 'ink0');
+  for (const x of M.rafters) {
+    R(ctx, x + 1, py - 1, 4, 3, 'mt1'); R(ctx, x + 1, py - 1, 4, 1, 'mt2');
+  }
+  for (let x = 30; x < W; x += 47) {
+    R(ctx, x, py, 2, 1, 'co2');
+  }
+  const vx = M.rafters[1] + 24;
+  R(ctx, vx - 2, py - 3, 5, 1, 'ro2'); R(ctx, vx, py - 4, 1, 3, 'ro2'); R(ctx, vx - 1, py - 2, 3, 1, 'ro1');
+  // the beam the lamps hang from, sitting on the wall's top trim
+  const by = y0 + capY - 7;
+  R(ctx, 0, by, W, 7, 'wd1'); R(ctx, 0, by, W, 1, 'wd2'); R(ctx, 0, by + 5, W, 1, 'wd0'); R(ctx, 0, by + 6, W, 1, 'ink0');
+  for (let x = 12; x < W; x += 30) {
+    R(ctx, x, by + 2, 1, 1, 'mt2'); R(ctx, x, by + 3, 1, 1, 'ink1');
+  }
+  for (const x of M.rafters) {
+    R(ctx, x, by - 1, 7, 1, 'ink0');
+    // knee braces from each rafter down onto the beam
+    for (let i = 0; i < 5; i++) {
+      R(ctx, x - 1 - i, by - 6 + i, 2, 1, 'wd1'); R(ctx, x + 7 + i, by - 6 + i, 2, 1, 'wd0');
+    }
+  }
+  // a few things kept up on the beam, away from the sign corner
+  const on = (x, rows, key) => {
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (key[row[i]]) {
+          R(ctx, x + i, by - rows.length + j, 1, 1, key[row[i]]);
+        }
+      }
+    });
+  };
+  on(left + 30, ['.l.l.', 'lLlql', '.kkk.', '.ccc.'], { l: 'lf3', L: 'lf4', q: 'lf2', k: 'co1', c: 'co2' });
+  on(left + 92, ['rrttgg', 'rRttgG', 'rrttgg'], { r: 'ro2', R: 'ro3', t: 'te2', g: 'go2', G: 'go3' });
+  on(left + 150, ['.mmmmmm.', 'mkmmmmkm', 'mkmccmkm', 'mmmmmmmm'], { m: 'mt2', k: 'ink1', c: 'co3' });
+  on(left + 206, ['.ww.', 'wWww', 'wwww'], { w: 'cr2', W: 'cr1' });
+  return c;
+}
+
 // woven rug: bordered bands, a diamond lattice and fringe on the short ends
 function rug(ctx, x, y, w, h, [a, b, c, d, e]) {
   R(ctx, x, y, w, h, b);
@@ -173,6 +242,7 @@ export function buildLayout(kind, tod) {
     ctx.drawImage(d.spr, d.x, d.y);
   }
   M.bg = bg;
+  M.ceil = paintCeiling(M);
   M.lightSpec = lights(M, tod);
   return M;
 }
@@ -259,6 +329,8 @@ function wide() {
     { id: 'invite', action: 'invite', ...wallDecor[3], use: { x: 262, y: 104, face: 'up' } }
   ];
   M.stringLights = [[24, 84], [84, 132], [134, 178], [178, 212], [260, 306], [306, 350], [350, 398], [398, 456]];
+  M.hangers = [{ k: 'plant', x: 40 }, { k: 'lamp', x: 72 }, { k: 'plant', x: 120 }, { k: 'lamp', x: 166 }, { k: 'plant', x: 268 }, { k: 'lamp', x: 300 }, { k: 'plant', x: 362 }, { k: 'lamp', x: 412 }, { k: 'plant', x: 446 }];
+  M.scores = { x: 178, y: 32 };
   M.start = { x: 236, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 222, y: 136, rx: 74, ry: 30 }],
@@ -345,6 +417,8 @@ function tall() {
     { id: 'invite', action: 'invite', ...wallDecor[2], use: { x: 130, y: 104, face: 'up' } }
   ];
   M.stringLights = [[10, 48], [48, 80], [128, 168], [168, 208]];
+  M.hangers = [{ k: 'plant', x: 26 }, { k: 'lamp', x: 72 }, { k: 'lamp', x: 140 }, { k: 'plant', x: 186 }];
+  M.scores = { x: 129, y: 266, prop: 'records' };
   M.start = { x: 104, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 100, y: 205, rx: 70, ry: 34 }, { x: 100, y: 372, rx: 70, ry: 32 }],

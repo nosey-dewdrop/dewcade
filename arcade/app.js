@@ -102,12 +102,12 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
  if(session&&!fromSession&&session.info().game!==id){switchOptions={quick,historyEntry};if(!session.requestSwitch(id)){switchOptions=null;status(text('The room host chooses the next game.','Sonraki oyunu oda sahibi seçer.'));return;}return;}
  const token=++generation;
  // Load first while the (zoomed) world is still on screen, so entering never cuts to an empty frame.
- const fromWorld=view==='world';let preload=null;
+ const fromWorld=view==='world';let preload=null;if(fromWorld)document.body.classList.add('entering');
  try{if(id==='bitbybit')await ensureLegacy();else preload=await import(id==='ucuca'?'/games/ucuca/index.mjs':`/games/${id}/index.js`);}catch(e){console.error(e);}
- if(token!==generation)return;
+ if(token!==generation){document.body.classList.remove('entering');return;}
  if(active&&active!==id)count('switch');stop();active=id;status('');
  if(fromWorld&&transition&&!reduced()){document.body.classList.add('xfade');setTimeout(()=>document.body.classList.remove('xfade'),520);$('dew-stage').classList.remove('fade-in');void $('dew-stage').offsetWidth;$('dew-stage').classList.add('fade-in');}
- world?.pause?.();stopRoomTone();setView('stage');$('dew-records').hidden=true;$('dew-world').hidden=true;$('dew-stage').hidden=false;themeStage(g);pickerLabel();drawMarquee();
+ world?.pause?.();stopRoomTone();setView('stage');document.body.classList.remove('entering');$('dew-records').hidden=true;$('dew-world').hidden=true;$('dew-stage').hidden=false;themeStage(g);pickerLabel();drawMarquee();
  const screen=document.querySelector('.screen-wrap');if(transition&&!reduced()){screen.classList.remove('power-on');void screen.offsetWidth;screen.classList.add('power-on');}
  if(historyEntry)updatePath(id);document.title=`${id} — dewcade`;
  try{

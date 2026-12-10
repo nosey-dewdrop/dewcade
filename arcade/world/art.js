@@ -367,10 +367,9 @@ export function scoreboard() {
   for (let i = 0; i < 18; i++) {
     P.p(5 + ((i * 7) % 27), 4 + ((i * 5) % 16), 'lf1');
   }
+  // title only; the two best local scores are chalked on live by the room
   P.text('HI', 5, 4, 'cr0').p(13, 5, 'go4').p(12, 6, 'go4').p(14, 6, 'go4').p(13, 7, 'go3');
-  P.text('1', 5, 11, 'go4').r(9, 13, 11, 1, 'cr2').text('980', 21, 11, 'cr1');
-  P.text('2', 5, 17, 'cr2').r(9, 19, 8, 1, 'lf2').text('640', 21, 17, 'cr2');
-  P.r(10, 12, 1, 1, 'ro3');
+  P.r(5, 16, 27, 1, 'lf1');
   // chalk tray
   P.r(2, 23, 32, 2, 'wd2').r(2, 23, 32, 1, 'wd4').r(6, 22, 4, 1, 'cr0').r(12, 22, 2, 1, 'ro4');
   // trophies standing on the rail
@@ -633,6 +632,30 @@ export function floorCushion(k = 'go') {
   const P = pen(16, 10);
   P.r(1, 0, 14, 1, R[3]).r(0, 1, 16, 6, R[3]).r(1, 1, 14, 5, R[1]).r(1, 1, 14, 1, R[0]).r(1, 1, 1, 4, R[0]);
   P.r(0, 7, 16, 2, R[2]).r(1, 9, 14, 1, R[3]).p(7, 3, R[2]).p(8, 3, R[2]);
+  return P.c;
+}
+
+// things hanging from the ceiling beam: a brass pendant lamp and a plant basket
+export function pendant() {
+  return pen(9, 5).g(['..aaaaa..', '.abbbbbc.', 'abbbbbbbc', 'ddddddddd', '...eLe...'], { a: 'go3', b: 'go2', c: 'go1', d: 'go1', e: 'go4', L: 'cr0' }).c;
+}
+export function basket(f = 0) {
+  const P = pen(15, 20);
+  // macrame strings from three hooks to the pot
+  P.line(1, 0, 4, 6, 'cr2').line(7, 0, 7, 6, 'cr2').line(13, 0, 10, 6, 'cr2').p(7, 3, 'cr1');
+  P.g(['.l.l.l.', 'lLlqlLl'], { l: 'lf3', L: 'lf4', q: 'lf2' }, 4, 4);
+  P.r(4, 6, 7, 1, 'co3').r(4, 7, 7, 3, 'co2').r(4, 7, 1, 3, 'co3').r(10, 7, 1, 3, 'co1').r(5, 10, 5, 1, 'co1');
+  // trailing vines sway by a pixel
+  const vines = [[4, 9], [6, 12], [10, 8], [11, 5]];
+  for (const [vx, len] of vines) {
+    for (let j = 0; j < len; j++) {
+      const x = vx + (j > 3 ? f * (vx < 8 ? -1 : 1) : 0) + (j % 5 === 4 ? 1 : 0);
+      P.p(x, 9 + j, j % 3 === 1 ? 'lf4' : 'lf3');
+      if (j % 4 === 2) {
+        P.p(x - 1, 9 + j, 'lf2');
+      }
+    }
+  }
   return P.c;
 }
 

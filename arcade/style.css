@@ -42,6 +42,8 @@ body.on-records .hang:has(> #quick-play),body.on-records .hang:has(> #records-bu
 .wordmark{margin-top:10px}
 /* entering a machine: the zoomed world stays under the stage while it fades in */
 body.xfade #world-host{visibility:visible}
+#world-host.dw-busy ~ #dew-hud,body.entering #dew-hud,#world-host.dw-busy ~ #dew-world .world-hint,body.entering .world-hint{opacity:0;pointer-events:none}
+#dew-hud{transition:opacity .2s steps(3)}
 #dew-stage.fade-in{animation:stage-in .45s steps(6) both}
 @keyframes stage-in{from{opacity:0}to{opacity:1}}
 .invite-games{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
