@@ -98,3 +98,11 @@ Verified so far:59unit tests passed; engine random/bot tests passed; canonical u
 Scores for changed boop/wiggle rules use gameVersion2 with isolated `results/v2/` keys; old `results/v1/` remains readable and untouched. ucuca's100-word cap was adapter/API policy, not canonical rule; now up to1000 submitted words subject to12500UTF8-byte state bound, with latest100 rendered and full bounded chain retained. Both active-player limit and canonical dictionary coverage gaps remain explicit. Roots-only dictionary rejects some legitimate forms/modern words; no divergent hand-edited export was introduced.
 
 Environment rechecked: local8GB Apple Mac, not VM. Parallels Windows entry invalid; no usable VM verified. At most3 specialist production lines and one sequential browser process; no heavy local models installed. Existing user processes untouched.
+
+### Integration corrections after3a04bdf
+
+Read-only independent integration review found and corrected direct-route SSR hiding (new aria-label invalidated the exact-string builder), room safety controls hidden on records, and stale legacy language after changing language from another game. Boop/wiggle manual-pause and language-state preservation fixes are being added and tested. These are reported as found bugs, not masked as successful tests.
+
+Explicit bitbybit manual pause now uses a validated optional boolean in existing host snapshots, separate from connection/AFK pause. Both players see a pause panel; only host can resume. Chat remains active, and resume cannot bypass a disconnected partner. Five real two-context browser assertions passed, including390×664 guest-panel fit, with no page errors; source test `test/manual-pause-browser.cjs`, artifacts under `evidence/quality/word-studio/`. Mock-camera room-switch regression13checks passed across all four games with the same connection retained; no physical or cross-network claim.
+
+Actual boop/wiggle game-over and rematch play-through passed using normal inputs/canvas observation and local result recording. Initial test tried to wrap the frozen session API and failed as a harness mistake; corrected test does not mutate gameplay state. Outcomes: boop16returns/0lives, wiggle1bite, both rematch score0. `evidence/quality/game-endings/` retains screens and report.

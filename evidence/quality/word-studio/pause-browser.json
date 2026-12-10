@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "host manual pause freezes simulation and guest input; guest cannot resume",
+    "chat remains usable and does not cancel manual pause",
+    "small mobile guest pause panel fits",
+    "explicit resume synchronizes host and guest",
+    "disconnect while manually paused cannot be bypassed by resume"
+  ],
+  "errors": [],
+  "physicalDevice": false,
+  "crossNetwork": false
+}

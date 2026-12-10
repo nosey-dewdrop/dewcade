@@ -11,7 +11,7 @@ let switchOptions=null;
 const text=(en,tr)=>lang==='tr'?tr:en;
 const status=s=>$('dew-status').textContent=s;
 function words(){document.documentElement.lang=lang;$('dew-language').textContent=lang==='tr'?'EN':'TR';
- const pairs={'quick-play':['quick play','hemen oyna'],'records-button':['records','rekorlar'],'music-button':['music','müzik'],'welcome-note':['a little place to stay awhile','biraz daha kalmak isteyeceğin bir yer'],'welcome-title':['Come in. Make yourself at home.','İçeri gel. Kendini evinde hisset.'],'welcome-copy':['Pick a machine. Bring a friend. One more game?','Bir makine seç. Arkadaşını çağır. Bir oyun daha?'],'footer-copy':['independent games, shared little moments.','bağımsız oyunlar, paylaşılan küçük anlar.'],'back-world':['arcade','salon'],'invite-button':['invite a friend','arkadaşını davet et'],'switch-label':['game','oyun'],'records-back':['arcade','salon'],'records-title':['Your little victories','Küçük zaferlerin'],'records-note':['Records on this device. Scores are unverified.','Bu cihazdaki rekorlar. Skorlar doğrulanmamıştır.']};Object.entries(pairs).forEach(([id,a])=>$(id)&&( $(id).textContent=a[lang==='tr'?1:0]));
+ const pairs={'quick-play':['quick play','hemen oyna'],'records-button':['records','rekorlar'],'music-button':['sound','ses'],'welcome-note':['a little place to stay awhile','biraz daha kalmak isteyeceğin bir yer'],'welcome-title':['Come in. Make yourself at home.','İçeri gel. Kendini evinde hisset.'],'welcome-copy':['Pick a machine. Bring a friend. One more game?','Bir makine seç. Arkadaşını çağır. Bir oyun daha?'],'footer-copy':['independent games, shared little moments.','bağımsız oyunlar, paylaşılan küçük anlar.'],'back-world':['arcade','salon'],'invite-button':['invite a friend','arkadaşını davet et'],'switch-label':['game','oyun'],'records-back':['arcade','salon'],'records-title':['Your little victories','Küçük zaferlerin'],'records-note':['Records on this device. Scores are unverified.','Bu cihazdaki rekorlar. Skorlar doğrulanmamıştır.']};Object.entries(pairs).forEach(([id,a])=>$(id)&&( $(id).textContent=a[lang==='tr'?1:0]));
  $('game-switch').replaceChildren();
  games.forEach(g=>$('game-switch').add(new Option(g.name,g.id)));if(active)$('game-switch').value=active;
  mountWorld(games,lang);
@@ -46,7 +46,7 @@ function updatePath(game){const u=new URL(location.href);u.pathname=path(game);i
 async function activate(id,{fromSession=false,quick=false,historyEntry=true}={}){
  if(!findGame(id))return;
  if(session&&!fromSession&&session.info().game!==id){switchOptions={quick,historyEntry};if(!session.requestSwitch(id)){switchOptions=null;status(text('The room host chooses the next game.','Sonraki oyunu oda sahibi seçer.'));$('game-switch').value=active;return;}return;}
- $('dock-menu').open=false;setWorldVisible(false);document.body.dataset.surface=id;
+ $('dock-menu').open=false;$('music-panel').hidden=true;$('music-button').setAttribute('aria-expanded','false');setWorldVisible(false);document.body.dataset.surface=id;
  const token=++generation;if(active&&active!==id)count('switch');stop();active=id;status('');$('dew-world').hidden=true;$('dew-records').hidden=true;$('dew-stage').hidden=false;$('active-game').hidden=false;$('game-switch').value=id;
  if(historyEntry)updatePath(id);document.title=`${id} — dewcade`;
  try{
@@ -56,7 +56,7 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true}={})
  }catch(e){status(text('The game could not load. Please try again.','Oyun yüklenemedi. Lütfen tekrar dene.'));console.error(e);}
 }
 function world(historyEntry=true){$('dock-menu').open=false;setWorldVisible(true);document.body.dataset.surface='world';const roomImage=document.querySelector('[data-world-src]');if(roomImage&&!roomImage.src)roomImage.src=roomImage.dataset.worldSrc;++generation;stop();active=null;$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('active-game').hidden=true;media(true);$('dew-records').hidden=true;document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');}
-function records(){setWorldVisible(false);document.body.dataset.surface='records';++generation;stop();active=null;$('dew-world').hidden=true;$('dew-stage').hidden=!session?.info().code;$('active-game').hidden=true;media(true);$('dew-records').hidden=false;$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
+function records(){$('dock-menu').open=false;setWorldVisible(false);document.body.dataset.surface='records';++generation;stop();active=null;$('dew-world').hidden=true;$('dew-stage').hidden=!session?.info().code;$('active-game').hidden=true;media(true);$('dew-records').hidden=false;$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
  const best=new Map();rows.filter(r=>r&&findGame(r.game)&&Number.isFinite(r.score)).forEach(r=>{const key=[r.game,'v'+(r.gameVersion||1),r.mode,r.difficulty].join(' / ');if(!best.has(key)||best.get(key).score<r.score)best.set(key,r);});
  for(const [key,r]of best){const a=document.createElement('article'),h=document.createElement('h2'),p=document.createElement('p');h.textContent=key;p.textContent=String(r.score);a.append(h,p);$('records-list').append(a);}if(!best.size)$('records-list').textContent=text('Your first record is one game away.','İlk rekorun bir oyun uzakta.');
  mountLeaderboard();
@@ -94,10 +94,11 @@ async function invite(){
 $('dew-world').before($('dew-stage'));
 $('dew-header').insertBefore(document.querySelector('.stage-nav'),$('quick-play'));
 words();
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-game],a[data-route]');if(!a||e.ctrlKey||e.metaKey)return;e.preventDefault();if(a.dataset.game)activate(a.dataset.game);else world();});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-game],a[data-route]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(a.dataset.game)activate(a.dataset.game);else world();});
 $('quick-play').onclick=()=>activate('bitbybit',{quick:true});$('back-world').onclick=()=>world();$('records-back').onclick=()=>world();$('records-button').onclick=records;$('game-switch').onchange=e=>activate(e.target.value);$('invite-button').onclick=invite;
-$('dew-language').onclick=()=>{lang=lang==='en'?'tr':'en';try{localStorage.setItem('dewcade-lang',lang);}catch{}words();if(active==='bitbybit')$('lang')?.click();else if(active==='ucuca'&&adapter?.setLanguage)adapter.setLanguage(lang);else if(active)activate(active);};
+$('dew-language').onclick=()=>{lang=lang==='en'?'tr':'en';try{localStorage.setItem('dewcade-lang',lang);}catch{}words();if(session)$('lang')?.click();if(adapter?.setLanguage)adapter.setLanguage(lang);};
 let musicLoaded=false;$('music-button').onclick=async()=>{$('music-panel').hidden=!$('music-panel').hidden;$('music-button').setAttribute('aria-expanded',String(!$('music-panel').hidden));if(!musicLoaded){musicLoaded=true;try{await mountAudio($('music-panel'),lang);}catch{musicLoaded=false;$('music-panel').textContent=text('Music could not load.','Müzik yüklenemedi.');}}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&($('dock-menu').open||!$('music-panel').hidden)){$('dock-menu').open=false;$('music-panel').hidden=true;$('music-button').setAttribute('aria-expanded','false');$('dock-menu').querySelector('summary').focus();}});
 window.addEventListener('popstate',()=>{const id=location.pathname.split('/')[2];if(findGame(id))activate(id,{historyEntry:false});else world(false);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)adapter?.pause();else adapter?.resume();});
 const initial=location.pathname.split('/')[2];document.body.dataset.surface=findGame(initial)?initial:'world';setWorldVisible(!findGame(initial));count(findGame(initial)?'direct':'world');if(new URLSearchParams(location.search).has('room'))activate('bitbybit',{historyEntry:false});else if(findGame(initial))activate(initial,{historyEntry:false});

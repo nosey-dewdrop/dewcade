@@ -1,5 +1,8 @@
 # V0 architecture
 
+> Quality continuation: the shell now owns one shared in-game dock and a separate optional world renderer. Attract-screen drawing is scenery (12fps drawing, one RAF scheduler) stopped outside the world/hidden tabs; direct pages skip room imagery. `results/v2/` isolates new boop/wiggle rules from previous unverified v1 records. ucuca retains canonical rules but supports up to1000 submitted words under12500UTF8 bytes and renders only latest100. Explicit bitbybit manual pause is separate from AFK/disconnection and host-authoritative.
+
+
 Preserve: static vanilla JS / Canvas block engine, bot, websocket relay, WebRTC, original Blob records, QR, guide generation; Expo/native ucuca remains its own application.
 
 Polish: names, accessibility, warm art, scoped game UI, independent metadata.

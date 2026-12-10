@@ -1,5 +1,8 @@
 # Resume dewcade V0
 
+> **Current status:** product-quality continuation after user correction, not finished V0. First visual/game checkpoint `3a04bdf` is pushed. Latest active details are in the bottom continuation section and REPORTS. The older technical RC below is historical context, not current product sign-off.
+
+
 Worktree: /Users/damummyphus/damla_projects_2026/idkname, branch dewcade/v0. Original local folder /Users/damummyphus/idkname is not this repository. Do not operate on the home-directory Git repository.
 
 Read PROJECT.md, ARCHITECTURE.md, REPORTS.md, ART_DIRECTION.md and original CLAUDE.md. Source ucuca unchanged under sibling kelimezinciri. Do not restart audit.

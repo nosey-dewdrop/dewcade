@@ -70,3 +70,6 @@ body.dew-bitbybit #legacy-root #game-pause{min-height:32px;height:32px;padding:2
 body.dew-bitbybit #legacy-root .hud{gap:12px}
 body.dew-bitbybit #legacy-root #game-pause[aria-pressed=true]{background:#e9b85f}
 @media(max-width:760px),(pointer:coarse){body.dew-bitbybit #legacy-root .hud{gap:10px}body.dew-bitbybit #legacy-root .hud div{gap:5px}body.dew-bitbybit #legacy-root #game-pause{font-size:16px;padding:2px 7px}}
+/* Small boards still show a complete pause panel; long result panels can scroll. */
+body.dew-bitbybit #legacy-root .overlay{overflow-y:auto;justify-content:safe center}
+@media(max-width:760px),(pointer:coarse){body.dew-bitbybit #legacy-root #game:has(#game-pause[aria-pressed=true]) .overlay{padding:9px;gap:8px}body.dew-bitbybit #legacy-root #game:has(#game-pause[aria-pressed=true]) .overlay .label{font-size:22px;line-height:1.05}body.dew-bitbybit #legacy-root #game:has(#game-pause[aria-pressed=true]) .overlay .hint{font-size:16px;line-height:1.15;margin-bottom:0}body.dew-bitbybit #legacy-root #manual-resume{font-size:18px;min-height:36px;flex:none}}

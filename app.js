@@ -98,6 +98,7 @@
       over: 'the stack reached the top', overDetail: '{a} closed {x} rows, {b} closed {y}, {z} of them together.',
       waitHost: 'the host can start another round.',
       partnerLeft: 'your partner dropped out', partnerLeftDetail: 'paused. they can come back with the code {code}.',
+      pause: 'pause', resume: 'resume', manualPause: 'a little break', manualPauseDetail: 'Ready when you are.', manualPauseGuest: 'The host paused. Chat stays open.',
       awayYou: 'are you there?', awayYouDetail: 'paused. press any key to keep playing.',
       awayOther: '{name} is away', awayOtherDetail: 'paused. the game goes on when they are back.',
       hostLeft: 'lost the host', hostLeftDetail: 'trying to get back in...',
@@ -136,6 +137,7 @@
       over: 'yığın tepeye ulaştı', overDetail: '{a} {x} sıra kapattı, {b} {y} sıra kapattı, {z} tanesi birlikte.',
       waitHost: 'oda sahibi yeni tur başlatabilir.',
       partnerLeft: 'arkadaşın oyundan düştü', partnerLeftDetail: 'duraklatıldı. {code} koduyla geri gelebilir.',
+      pause: 'duraklat', resume: 'devam', manualPause: 'küçük bir mola', manualPauseDetail: 'Hazır olduğunda devam et.', manualPauseGuest: 'Oda sahibi duraklattı. Sohbet açık.',
       awayYou: 'orada mısın?', awayYouDetail: 'duraklatıldı. devam etmek için bir tuşa bas.',
       awayOther: '{name} uzakta', awayOtherDetail: 'duraklatıldı. geri gelince oyun devam eder.',
       hostLeft: 'oda sahibiyle bağlantı koptu', hostLeftDetail: 'tekrar girmeye çalışılıyor...',
@@ -337,6 +339,7 @@
   let state = null;       // host: live engine state
   let view = null;        // what gets drawn (host: state, guest: last snapshot)
   let paused = false;
+  let manualPaused = false; // Separate from disconnect and AFK pauses.
   let botOn = false;
   let botClock = 0;
   const BOT_PACE = [2.2, 1, 0.45];
@@ -468,7 +471,7 @@
           }
           if (state) {
             state.players[1].name = names[1];
-            paused = false;
+            paused = manualPaused;
             dirty = true;
             refreshOverlay();
           }
@@ -538,7 +541,7 @@
     }
     if (away !== i) { return; }
     away = -1;
-    paused = false;
+    paused = manualPaused;
     seen = [now, now];
     refreshOverlay();
     sendState(true);
@@ -591,10 +594,25 @@
     lastSend = now;
     dirty = false;
     const snap = E.snapshot(state);
-    const msg = { t: 'state', s: snap, game: 'bitbybit', epoch: gameEpoch };
-    const msg2 = { t: 'state', s: snap, w: away, k: guestAck, game: 'bitbybit', epoch: gameEpoch };
+    const msg = { t: 'state', s: snap, p: manualPaused, game: 'bitbybit', epoch: gameEpoch };
+    const msg2 = { t: 'state', s: snap, p: manualPaused, w: away, k: guestAck, game: 'bitbybit', epoch: gameEpoch };
     msg.w = away;
     for (const c of all) { c.send(c === conn ? msg2 : msg); }
+  }
+
+  function setManualPause(value) {
+    if (typeof value !== 'boolean' || role !== 'host' || suspended || activeGame !== 'bitbybit' || !state || state.over || away >= 0) { return false; }
+    // A resume cannot override a missing partner. Reconnect/bot takeover owns that transition.
+    if (!botOn && (!conn || !conn.open)) { return false; }
+    manualPaused = value;
+    paused = value;
+    pending = [];
+    holdStopAll();
+    for (const stop of touchStops) { stop(); }
+    seen = [performance.now(), performance.now()];
+    refreshOverlay();
+    sendState(true);
+    return true;
   }
 
   function hostStart(withBot) {
@@ -607,6 +625,7 @@
     resultSent = false;
     view = state;
     paused = false;
+    manualPaused = false;
     away = -1;
     awaySeat = false;
     seen = [performance.now(), performance.now()];
@@ -664,7 +683,7 @@
     seen[0] = performance.now();
     names[1] = BOT_NAME;
     state.players[1].name = BOT_NAME;
-    paused = false;
+    paused = manualPaused;
     refreshOverlay();
     sendLobby();
     sendState(true);
@@ -713,6 +732,7 @@
     if (peer) { peer.destroy(); }
     peer = null;
     linkLost = false;
+    manualPaused = false;
     guestConnect();
   }
 
@@ -799,9 +819,11 @@
         refreshOverlay();
         syncRoomMedia();
       } else if (m.t === 'state' && activeGame === 'bitbybit' && (m.epoch === gameEpoch || (m.epoch === undefined && gameEpoch === 0))) {
-        if (!validBoardState(m.s)) { return; }
+        if (!validBoardState(m.s) || (m.p !== undefined && typeof m.p !== 'boolean')) { return; }
         view = m.s;
+        manualPaused = m.p === true;
         away = typeof m.w === 'number' ? m.w : -1;
+        if (manualPaused) { pending = []; holdStopAll(); for (const stop of touchStops) { stop(); } }
         if (me === 1) {
           pending = pending.filter(function (q) { return q.n > (m.k || 0); });
           for (const q of pending) { predict(view, q.a); }
@@ -1448,6 +1470,14 @@
   // *-*-*-*-*-*-*-*-*-*-*-* overlay (game over, partner gone) *-*-*-*-*-*-*-*-*-*-*-*
   function refreshOverlay() {
     const ov = $('overlay');
+    const pauseButton = $('game-pause'), resumeButton = $('manual-resume');
+    if (pauseButton) {
+      pauseButton.textContent = t(manualPaused ? 'resume' : 'pause');
+      pauseButton.setAttribute('aria-pressed', String(manualPaused));
+      pauseButton.disabled = role !== 'host' || !view || view.over || away >= 0 || (!botOn && (!conn || !conn.open));
+      pauseButton.title = role !== 'host' ? t('waitHost') : 'P';
+    }
+    if (resumeButton) { resumeButton.hidden = true; }
     if (!view) {
       ov.hidden = true;
       return;
@@ -1473,7 +1503,7 @@
       $('ov-detail').textContent = t(away === me ? 'awayYouDetail' : 'awayOtherDetail');
       $('again').hidden = true;
       $('bot-take').hidden = !(role === 'host' && away === 1);
-    } else if (role === 'host' && paused) {
+    } else if (role === 'host' && paused && (!manualPaused || (!botOn && (!conn || !conn.open)))) {
       ov.hidden = false;
       $('ov-title').textContent = t('partnerLeft');
       $('ov-score').hidden = true;
@@ -1487,6 +1517,13 @@
       $('ov-detail').textContent = t('hostLeftDetail');
       $('again').hidden = true;
       $('find-again').hidden = !matched;
+    } else if (manualPaused) {
+      ov.hidden = false;
+      $('ov-title').textContent = t('manualPause');
+      $('ov-score').hidden = true;
+      $('ov-detail').textContent = t(role === 'host' ? 'manualPauseDetail' : 'manualPauseGuest');
+      $('again').hidden = true;
+      if (resumeButton) { resumeButton.hidden = role !== 'host'; resumeButton.textContent = t('resume'); }
     } else {
       ov.hidden = true;
     }
@@ -2016,7 +2053,7 @@
 
   // *-*-*-*-*-*-*-*-*-*-*-* input *-*-*-*-*-*-*-*-*-*-*-*
   function act(a) {
-    if (suspended || activeGame !== 'bitbybit' || !view || view.over || $('game').hidden || me < 0) { return; }
+    if (suspended || activeGame !== 'bitbybit' || manualPaused || !view || view.over || $('game').hidden || me < 0) { return; }
     if (a === 'L' || a === 'R') { SFX.move(); }
     if (a === 'rot') { SFX.turn(); }
     if (role === 'host') {
@@ -2091,6 +2128,10 @@
     wake();
     if ($('game').hidden) { return; }
     if (ev.target === $('chat-in')) { return; }
+    if ((ev.key === 'p' || ev.key === 'P') && !ev.repeat && !ev.target.closest?.('input,textarea,select,[contenteditable="true"]')) {
+      if (setManualPause(!manualPaused)) { ev.preventDefault(); }
+      return;
+    }
     if (ev.key === 'Enter' && !$('chat').hidden && !ev.repeat) {
       ev.preventDefault();
       holdStopAll();
@@ -2163,6 +2204,8 @@
   $('start').addEventListener('click', function () { hostStart(false); });
   $('start-bot').addEventListener('click', function () { hostStart(true); });
   $('again').addEventListener('click', function () { hostStart(botOn); });
+  $('game-pause')?.addEventListener('click', function () { setManualPause(!manualPaused); });
+  $('manual-resume')?.addEventListener('click', function () { setManualPause(false); });
   $('bot-take').addEventListener('click', botSit);
   $('find').addEventListener('click', findStart);
   // a matched guest whose host is gone goes back to the waiting line with a fresh page.
@@ -2346,6 +2389,7 @@
       if (role === 'host') { sendState(true); }
       return true;
     },
+    setPaused: setManualPause,
     requestSwitch: function (game) {
       if (!gameIds.has(game) || (role && role !== 'host')) { return false; }
       if (game === activeGame) { return true; }
@@ -2393,6 +2437,7 @@
       botOn = false;
       linkLost = false;
       paused = false;
+      manualPaused = false;
       pending = [];
       show('home');
       syncRoomMedia();

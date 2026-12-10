@@ -1,5 +1,8 @@
 # dewcade art direction
 
+> Current direction, quality continuation: the previous procedural640×360 room remains historical source. Active product art is the original generated attic kit in `art/quality/`, independently composited by `arcade/world.js`, with a viewport-sized world, four different physical cabinets, live screens, sleeping-cat decoration and responsive furniture placement. Three genuinely different perspective studies, sources, prompts, reproducible exports and critique criteria are recorded there. This is not a hand-drawn tile-map claim. Product aesthetic completion requires actual screen review, not passing tests.
+
+
 Three original studies are rendered in `art/studies/contact-sheet.png`. They share an authored palette and cabinet construction but compare genuinely different spaces, lighting and layout. They are visual studies, not three implemented UI themes.
 
 | Study | Warmth and identity | Interaction and mobile | Production and growth |

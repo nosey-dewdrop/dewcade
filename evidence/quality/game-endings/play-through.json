@@ -1,0 +1,20 @@
+{
+  "physicalDevice": false,
+  "method": "Normal simulation observed through canvas pixels and saved results; pointer/keyboard controls play to a collision, then rematch.",
+  "checks": [
+    {
+      "game": "boop",
+      "endedScore": 16,
+      "normalGameOver": true,
+      "rematch": true
+    },
+    {
+      "game": "wiggle",
+      "endedScore": 1,
+      "normalGameOver": true,
+      "rematch": true,
+      "scoreSource": "Actual wiggle-game-over.png: 1 bite. Corrected report selector that read oldest saved result; harness now reads newest."
+    }
+  ],
+  "errors": []
+}
