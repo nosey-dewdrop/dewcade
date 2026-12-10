@@ -3,10 +3,10 @@
    start screen and beside the board, never on top of anything. */
 body.dew{display:block}
 #legacy-root{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-size:var(--t3)}
-#legacy-root #sky{position:absolute;left:0;top:0;z-index:0;pointer-events:none}
+#legacy-root #sky{display:none} /* no scenery behind the board: the board gets the screen */
 #legacy-root .bar{display:none}
 #legacy-root main{flex:1;min-height:0;display:flex}
-#legacy-root .screen{padding:18px clamp(14px,2.4vw,36px)}
+#legacy-root .screen{padding:8px clamp(10px,1.6vw,24px)}
 #legacy-root input{border-radius:0}
 @media (max-width:760px),(pointer:coarse){
   #legacy-root .screen{padding:10px 10px 8px}

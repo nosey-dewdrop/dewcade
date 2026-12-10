@@ -30,7 +30,7 @@ function words(){document.documentElement.lang=lang;
  roomMenuWords();pickerLabel();drawMarquee();drawWordmark();world?.setLang?.(lang);
 }
 function sfxLabel(){for(const b of document.querySelectorAll('.js-sfx')){const on=sfxEnabled();b.replaceChildren(icon(on?'sound':'mute'));if(b.classList.contains('menu-only'))b.append(on?text('sound on','ses açık'):text('sound off','ses kapalı'));b.setAttribute('aria-pressed',String(on));b.ariaLabel=on?text('Sound on','Ses açık'):text('Sound off','Ses kapalı');}}
-function pickerLabel(){const g=findGame(active);const b=$('game-switch');b.replaceChildren(Object.assign(document.createElement('i'),{className:'dot'}),Object.assign(document.createElement('span'),{className:'lbl wide-only',textContent:text('games','oyunlar')}),Object.assign(document.createElement('span'),{className:'lbl narrow-only',textContent:g?g.name:text('games','oyunlar')}),icon('swap'));b.ariaLabel=text('Game: ','Oyun: ')+(g?g.name:'');for(const m of $('game-menu').children)m.setAttribute('aria-checked',String(m.dataset.pick===active));}
+function pickerLabel(){const g=findGame(active);const b=$('game-switch');b.replaceChildren(Object.assign(document.createElement('i'),{className:'dot'}),Object.assign(document.createElement('span'),{className:'lbl game-name',textContent:g?g.name:text('games','oyunlar')}),icon('swap'));b.ariaLabel=text('Game: ','Oyun: ')+(g?g.name:'');for(const m of $('game-menu').children)m.setAttribute('aria-checked',String(m.dataset.pick===active));}
 
 // ---------- pixel signs -------------------------------------------------------
 function drawSign(cv,str,{fg='go4',plank=['wd1','wd2','wd3','wd4'],glow=null,pad=4,h=null}={}){
@@ -40,11 +40,7 @@ function drawSign(cv,str,{fg='go4',plank=['wd1','wd2','wd3','wd4'],glow=null,pad
  if(glow)px.text(x,str,w/2,4,glow,{font:'sign',align:'center'});
  px.text(x,str,w/2,3,fg,{font:'sign',align:'center',shadow:glow?null:'ink0'});return cv;}
 function drawWordmark(){const cv=$('wordmark-sign');drawSign(cv,'dewcade');const u=matchMedia('(max-width:640px)').matches?2:4;cv.style.width=cv.width*u+'px';cv.style.height=cv.height*u+'px';}
-function drawMarquee(){const cv=$('marquee-sign'),g=findGame(active);if(!cv||!g)return;const t=g.theme;const W=Math.max(120,px.measure(g.name,{font:'sign',scale:2})+40),H=26;cv.width=W;cv.height=H;const x=px.crisp(cv.getContext('2d'));
- px.rect(x,0,0,W,H,'ink0');px.rect(x,1,1,W-2,H-2,t[0]);px.rect(x,2,2,W-4,H-4,t[1]);
- for(let i=4;i<W-4;i+=4){px.rect(x,i,3,2,1,(i/4)%2?t[3]:t[4]);px.rect(x,i,H-4,2,1,(i/4)%2?t[4]:t[3]);}
- px.text(x,g.name,W/2+1,6,'ink0',{font:'sign',scale:2,align:'center'});px.text(x,g.name,W/2,5,'cr0',{font:'sign',scale:2,align:'center'});
- const u=matchMedia('(max-width:640px)').matches?2:3;cv.style.width=W*u+'px';cv.style.height=H*u+'px';}
+function drawMarquee(){}
 
 // ---------- results -----------------------------------------------------------
 function result(r){count('result');const rec={...r,players:Array.isArray(r.players)?r.players:(session?.info().connected?session.info().names:['you']),gameVersion:1,timestamp:new Date().toISOString(),verification:'unverified',difficulty:r.difficulty||'normal'};try{const old=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');localStorage.setItem('dewcade-results-v1',JSON.stringify([rec,...(Array.isArray(old)?old:[])].slice(0,100)));}catch{} if(rec.score>0&&!navigator.webdriver&&!new URLSearchParams(location.search).has('test'))fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)}).catch(()=>{}); }

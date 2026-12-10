@@ -83,14 +83,11 @@ body.in-room #room-actions{display:block}
 .room-menu .menu-only{display:none}
 body:not(.in-room) .room-menu .room-only{display:none}
 .room-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;display:grid;gap:8px;width:260px;padding:calc(var(--u)*6)}
-.stage-body{display:flex;gap:16px;padding:14px 16px 16px;min-height:0}
-.cabinet{flex:1;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px 14px 14px;background:var(--g1);clip-path:var(--step2);
-  box-shadow:inset 0 0 0 var(--u) var(--ink0),inset calc(var(--u)*3) 0 0 var(--u) var(--g2),inset calc(var(--u)*-3) 0 0 var(--u) var(--g0),inset 0 calc(var(--u)*-3) 0 var(--u) var(--g0)}
-.marquee{grid-row:1;display:flex;justify-content:center;line-height:0}
-.marquee canvas{image-rendering:pixelated;filter:drop-shadow(0 0 0 var(--g4))}
-.screen-wrap{grid-row:2;position:relative;min-height:0;background:var(--ink0);padding:calc(var(--u)*3);clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) #000,inset 0 0 0 calc(var(--u)*3) var(--ink1),inset 0 calc(var(--u)*4) 0 calc(var(--u)*3) var(--ink2)}
+.stage-body{display:flex;gap:10px;padding:6px 8px 8px;min-height:0}
+.cabinet{flex:1;min-width:0;display:grid;grid-template-rows:minmax(0,1fr);padding:calc(var(--u)*2);background:var(--g1);clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) var(--ink0)}
+.screen-wrap{grid-row:1;position:relative;min-height:0;background:var(--ink0);padding:var(--u);clip-path:var(--step)}
 #active-game{position:relative;width:100%;height:100%;overflow:hidden;color:var(--cr0)}
-#legacy-root{position:absolute;inset:calc(var(--u)*3);overflow:auto;overscroll-behavior:contain}
+#legacy-root{position:absolute;inset:var(--u);overflow:auto;overscroll-behavior:contain}
 /* CRT power-on as a shutter layer over the screen. The game itself is never
    transformed: games measure their box, and a scaled ancestor would make
    them size their canvas to a sliver. */
@@ -197,8 +194,7 @@ body.on-records #dew-stage{position:fixed}
   body:not(.on-stage) #dew-stage{inset:auto 8px 8px 8px;align-items:stretch}
   body:not(.on-stage) #session-media{width:auto;max-height:30vh}
 }
-@media (max-height:640px){.marquee{display:none}}
 .narrow-only{display:none}
-@media (max-width:760px){.marquee{display:none}.narrow-only{display:inline!important}.wide-only{display:none!important}}
+@media (max-width:760px){.narrow-only{display:inline!important}.wide-only{display:none!important}#game-switch .game-name{display:inline}}
 @media (prefers-reduced-motion:reduce){.screen-wrap.power-on::after,#dew-stage.fade-in{animation:none}}
 .js-sfx[aria-pressed]:not(:active){transform:none}
