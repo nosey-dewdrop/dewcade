@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "source": "tools/art-build.py",
+  "coordinateSpace": {
+    "width": 640,
+    "height": 360
+  },
+  "scale": "integer nearest-neighbor preferred; no smoothing",
+  "palette": {
+    "ink": "#302c37",
+    "shadow": "#483840",
+    "wood0": "#65443d",
+    "wood1": "#895747",
+    "wood2": "#b77752",
+    "wood3": "#d59a66",
+    "wood4": "#e9bc82",
+    "cream": "#f4deb3",
+    "paper": "#fff0cc",
+    "wall": "#c49477",
+    "walllight": "#dfb28a",
+    "rose": "#b66567",
+    "pink": "#e6998d",
+    "leaf": "#62815b",
+    "leaflight": "#a2ad6f",
+    "leafdark": "#425b50",
+    "teal": "#56888a",
+    "sky": "#9fb1ae",
+    "blue": "#637b96",
+    "screen": "#233c43",
+    "mint": "#9bc7a0",
+    "yellow": "#eab969"
+  },
+  "room": {
+    "svg": "assets/dewcade/room.svg",
+    "png": "assets/dewcade/room.png"
+  },
+  "hotspots": [
+    {
+      "id": "bitbybit",
+      "x": 126,
+      "y": 116,
+      "width": 78,
+      "height": 134
+    },
+    {
+      "id": "ucuca",
+      "x": 228,
+      "y": 116,
+      "width": 78,
+      "height": 134
+    },
+    {
+      "id": "boop",
+      "x": 330,
+      "y": 116,
+      "width": 78,
+      "height": 134
+    },
+    {
+      "id": "wiggle",
+      "x": 432,
+      "y": 116,
+      "width": 78,
+      "height": 134
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/dewcade/room.png",
+      "bytes": 9667,
+      "gzipBytes": 9420,
+      "sha256": "671528d9f4eaf77cf0b1ff84e919da0172b4398e076bee798e00d1678a2764db"
+    },
+    {
+      "path": "assets/dewcade/room.svg",
+      "bytes": 97297,
+      "gzipBytes": 7818,
+      "sha256": "5cdb3b116ab728600d8e71b64b9a59eaefb8569f3608004671145d4f1364d2a5"
+    }
+  ]
+}

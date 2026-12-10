@@ -1,0 +1,95 @@
+// Browser smoke, not physical-device or cross-network coverage.
+// node test/dewcade.mjs http://127.0.0.1:8765 [evidence/v0]
+// Uses one Chromium process and sequential desktop/mobile contexts.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright-core')); }
+catch { ({ chromium } = require(resolve(here, '../../vocalprint/node_modules/playwright-core'))); }
+const base = new URL(process.argv[2] || 'http://127.0.0.1:8765');
+const output = resolve(process.argv[3] || resolve(here, '../evidence/v0'));
+await mkdir(output, { recursive: true });
+const report = { started: new Date().toISOString(), base: base.href, browser: 'Chromium', physicalDevice: false, checks: [], screenshots: [], pageErrors: [], consoleErrors: [], failedRequests: [], timings: [] };
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+report.browserVersion = browser.version();
+function url(path) { const u = new URL(path, base); u.searchParams.set('test', '1'); if (process.env.RELAY) u.searchParams.set('relay', process.env.RELAY); return u.href; }
+function check(name) { report.checks.push(name); console.log('PASS', name); }
+async function shot(page, name) { const path = resolve(output, name + '.png'); await page.screenshot({ path, fullPage: true }); report.screenshots.push(path); }
+async function fits(page, label) { const sizes = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth })); assert(sizes.scroll <= sizes.width + 1, `${label}: horizontal page overflow ${JSON.stringify(sizes)}`); check(`${label}: no horizontal overflow`); }
+async function navigate(page, path, ready, name) { const start = Date.now(); const response = await page.goto(url(path)); assert(response?.ok(), `${name}: route returned ${response?.status()}`); await page.locator(ready).waitFor({ state: 'visible' }); report.timings.push({ name, readyMs: Date.now() - start, note: 'local browser navigation to visible control; not a throttled real-device performance claim' }); }
+async function colorBounds(canvas, color) {
+ return canvas.evaluate((el, rgb) => { const { width:w,height:h }=el, d=el.getContext('2d').getImageData(0,0,w,h).data; let n=0,minX=w,maxX=-1,minY=h,maxY=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i]===rgb[0]&&d[i+1]===rgb[1]&&d[i+2]===rgb[2]){n++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}}
+  return { n,minX,maxX,minY,maxY };
+ },color);
+}
+async function legacyFrame(page) {
+ for (let tries=0; tries<40; tries++) { for(const frame of page.frames()) if(await frame.locator('#solo').count()) return frame; await page.waitForTimeout(100); }
+ throw Error('bitbybit: legacy solo control missing from page/frames');
+}
+try {
+ for (const profile of [{name:'desktop',viewport:{width:1440,height:1000},hasTouch:false,isMobile:false},{name:'mobile',viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2}]) {
+  const context=await browser.newContext(profile);const page=await context.newPage();page.setDefaultTimeout(15000);
+  page.on('pageerror',e=>report.pageErrors.push({profile:profile.name,message:e.message,url:page.url()}));
+  page.on('console',m=>{if(m.type()==='error')report.consoleErrors.push({profile:profile.name,message:m.text(),location:m.location()});});
+  page.on('requestfailed',r=>report.failedRequests.push({profile:profile.name,url:r.url(),error:r.failure()?.errorText}));
+  await navigate(page,'/','#dew-world',`${profile.name} salon`);
+  const links=page.locator('#machine-links a');assert.equal(await links.count(),4,'four real machine links');
+  for(const id of ['bitbybit','ucuca','boop','wiggle'])assert(await links.filter({has:page.locator(`[href*="${id}"]`)}).count() || await page.locator(`#machine-links a[href*="${id}"]`).count(),`machine link ${id}`);
+  assert(await page.locator('#quick-play').isVisible(),'quick play is visible');
+  await fits(page,`${profile.name} salon`);await shot(page,`${profile.name}-salon`);check(`${profile.name}: four machine links and Quick Play`);
+  await page.locator('#quick-play').click();const quickFrame=await legacyFrame(page);await quickFrame.locator('#game:not([hidden])').waitFor();check(`${profile.name}: Quick Play enters bitbybit with bot`);
+  await navigate(page,'/','#dew-world',`${profile.name} return salon`);
+  await page.locator('#machine-links a[href*="boop"]').click();await page.locator('#boop-start').waitFor();check(`${profile.name}: machine starts boop`);
+  await navigate(page,'/play/boop/','#boop-start',`${profile.name} direct boop`);
+  await page.locator('#boop-start').click();const boop=page.locator('#active-game canvas');
+  const before=await colorBounds(boop,[231,148,156]);assert(before.n>0,'boop left paddle is drawn');
+  if(profile.hasTouch){const box=await boop.boundingBox();await page.touchscreen.tap(box.x+box.width*.15,box.y+box.height*.8);}
+  else {await page.keyboard.down('ArrowDown');await page.waitForTimeout(220);await page.keyboard.up('ArrowDown');}
+  await page.waitForTimeout(35);const after=await colorBounds(boop,[231,148,156]);assert(after.minY>before.minY+10,'boop input moves paddle down');
+  await page.locator('#boop-pause').click();await fits(page,`${profile.name} boop`);await shot(page,`${profile.name}-boop`);check(`${profile.name}: boop ${profile.hasTouch?'touch':'keyboard'} changes paddle`);
+  await navigate(page,'/play/wiggle/','#wiggle-start',`${profile.name} direct wiggle`);
+  await page.locator('#wiggle-start').click();const wiggle=page.locator('#active-game canvas');
+  const wBefore=await colorBounds(wiggle,[231,148,156]);assert(wBefore.n>0,'wiggle player is drawn');
+  if(profile.hasTouch)await page.locator('[data-d="0,-1"]').tap();else await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(400);const wAfter=await colorBounds(wiggle,[231,148,156]);assert(wAfter.minY<wBefore.minY,'wiggle input turns player upward');
+  await page.locator('#wiggle-pause').click();await fits(page,`${profile.name} wiggle`);await shot(page,`${profile.name}-wiggle`);check(`${profile.name}: wiggle ${profile.hasTouch?'touch':'keyboard'} changes trail direction`);
+  await navigate(page,'/play/ucuca/','.ucuca-input',`${profile.name} direct ucuca`);
+  assert(await page.locator('.ucuca-input').evaluate(el=>document.activeElement===el),'ucuca input focused on entry');
+  await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
+  const count=await page.locator('.ucuca-chain li').count();await page.locator('.ucuca-input').fill('zzzzzzzz');await page.locator('.ucuca-add').click();
+  assert.equal(await page.locator('.ucuca-chain li').count(),count,'invalid word not appended');assert((await page.locator('.ucuca-status').textContent()).trim(),'invalid word has explanation');
+  const valid=await page.evaluate(async()=>{const l=document.querySelector('.ucuca-languages [aria-pressed="true"]').textContent;const {KELIMELER}=await import(`/games/ucuca/core/${l}.mjs`);const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
+  assert(valid,'dictionary contains a playable continuation');await page.locator('.ucuca-input').fill(valid);await page.locator('.ucuca-add').click();await page.waitForFunction(n=>document.querySelectorAll('.ucuca-chain li').length===n+1,count);
+  check(`${profile.name}: ucuca accepts dictionary word and rejects invalid word`);
+  const previousLanguage=await page.locator('.ucuca-languages [aria-pressed="true"]').textContent();await page.locator('.ucuca-languages button[aria-pressed="false"]').click();await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
+  assert.notEqual(await page.locator('.ucuca-languages [aria-pressed="true"]').textContent(),previousLanguage);check(`${profile.name}: ucuca language changes`);
+  await fits(page,`${profile.name} ucuca`);await shot(page,`${profile.name}-ucuca`);
+  if(await page.locator('#game-switch').count()){
+   for(const game of ['boop','wiggle','ucuca','boop']) { await page.locator('#game-switch').selectOption(game); await page.locator(game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();assert.equal(await page.locator('#active-game canvas').count(),game==='ucuca'?0:1,'only active canvas remains'); }
+   check(`${profile.name}: repeated game switches replace previous game surface`);
+  }
+  await navigate(page,'/play/bitbybit/','#solo',`${profile.name} direct bitbybit`);const frame=await legacyFrame(page);
+  await frame.locator('#solo').click();await frame.locator('#game:not([hidden])').waitFor();await frame.waitForFunction(()=>window.__idkname?.view()?.players[0]?.piece);
+  if(profile.hasTouch){
+   await page.evaluate(()=>scrollTo(0,0));
+   const bounds=await frame.evaluate(()=>({bottom:document.querySelector('#pad').getBoundingClientRect().bottom,top:document.querySelector('#pad').getBoundingClientRect().top,height:innerHeight}));
+   if(bounds.bottom>bounds.height+1)await shot(page,'mobile-bitbybit-layout-failure');
+   assert(bounds.top>=0&&bounds.bottom<=bounds.height+1,`mobile bitbybit controls require scrolling: ${JSON.stringify(bounds)}`);
+   check('mobile bitbybit touch controls fit initial viewport');
+  }
+  const oldLocks=await frame.evaluate(()=>window.__idkname.view().players[0].locks);
+  if(profile.hasTouch)await frame.locator('#pad [data-act="drop"]').tap();else {await frame.locator('#game').click({position:{x:3,y:3}});await page.keyboard.press('Space');}
+  await frame.waitForFunction(n=>window.__idkname.view().players[0].locks>n,oldLocks);check(`${profile.name}: bitbybit solo drop locks a real piece`);
+  await fits(page,`${profile.name} bitbybit`);await shot(page,`${profile.name}-bitbybit`);
+  await context.close();
+ }
+ assert.deepEqual(report.pageErrors,[],'no uncaught JavaScript errors');check('no uncaught JavaScript errors');
+ report.status='passed';
+} catch(error) {report.status='failed';report.failure=error.stack;console.error(error);process.exitCode=1;}
+finally {await browser.close();report.finished=new Date().toISOString();await writeFile(resolve(output,'smoke-results.json'),JSON.stringify(report,null,2)+'\n');}

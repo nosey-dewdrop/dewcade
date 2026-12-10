@@ -12,6 +12,64 @@ const HOST_GRACE_MS = 60000;
 const LIVE_MS = 30000;
 const LIVE_MAX = 200;
 const HOLD_MS = 15000;
+// Application limits, not platform limits. Host allowance includes fan-out to spectators.
+const MESSAGE_BYTES = 64 * 1024;
+const LOBBY_BODY_BYTES = 4096;
+const encoder = new TextEncoder();
+const HOST_TYPES = new Set(['lobby', 'state', 'react', 'chat', 'rtc', 'full', 'ping', 'game-switch', 'game-data']);
+const GUEST_TYPES = new Set(['hello', 'react', 'rtc', 'in', 'chat', 'here', 'ping', 'game-data']);
+
+function validPayload(text, host) {
+  let m;
+  try { m = JSON.parse(text); } catch (e) { return false; }
+  return !!m && typeof m === 'object' && !Array.isArray(m) &&
+    typeof m.t === 'string' && (host ? HOST_TYPES : GUEST_TYPES).has(m.t);
+}
+
+// Attachment state survives Durable Object hibernation; no timer or persistent IP log.
+function withinRate(ws, a, bytes) {
+  const now = Date.now();
+  const host = a.role === 'host';
+  const messages = host ? 1200 : 100;
+  const bandwidth = host ? 4 * 1024 * 1024 : 128 * 1024;
+  const elapsed = Math.max(0, Math.min(2, (now - (a.rateAt || now)) / 1000));
+  const tokens = Math.min(messages * 2, (a.rateTokens ?? messages * 2) + elapsed * messages) - 1;
+  const remaining = Math.min(bandwidth * 2, (a.rateBytes ?? bandwidth * 2) + elapsed * bandwidth) - bytes;
+  if (tokens < 0 || remaining < 0) { return false; }
+  a.rateAt = now;
+  a.rateTokens = tokens;
+  a.rateBytes = remaining;
+  ws.serializeAttachment(a);
+  return true;
+}
+
+async function lobbyBody(request) {
+  const declared = Number(request.headers.get('Content-Length'));
+  if (declared > LOBBY_BODY_BYTES) { return { status: 413 }; }
+  if (!request.body) { return { status: 400 }; }
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) { break; }
+      bytes += part.value.byteLength;
+      if (bytes > LOBBY_BODY_BYTES) { await reader.cancel(); return { status: 413 }; }
+      text += decoder.decode(part.value, { stream: true });
+    }
+    text += decoder.decode();
+    const body = JSON.parse(text);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) { return { status: 400 }; }
+    return { body };
+  } catch (e) {
+    return { status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 
 // *-*-*-*-*-*-*-*-*-*-*-* games running right now *-*-*-*-*-*-*-*-*-*-*-*
 // every host posts its score every few seconds; an entry that stops arriving drops out after LIVE_MS.
@@ -41,8 +99,9 @@ export class Lobby extends DurableObject {
     }
     let code;
     if (request.method === 'POST') {
-      let b = null;
-      try { b = JSON.parse(await request.text()); } catch (e) { b = null; }
+      const parsed = await lobbyBody(request);
+      if (parsed.status) { return Response.json({ live: [] }, { status: parsed.status }); }
+      const b = parsed.body;
       const id = b && typeof b.id === 'string' && /^[a-z0-9]{8,32}$/.test(b.id) ? b.id : '';
       if (!id) { return Response.json({ live: [] }, { status: 400 }); }
       if (b.match) {
@@ -103,6 +162,7 @@ export class Room extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     const role = url.searchParams.get('role');
+    if (role !== 'host' && role !== 'guest') { return new Response('invalid role', { status: 400 }); }
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
@@ -158,22 +218,29 @@ export class Room extends DurableObject {
   }
 
   webSocketMessage(ws, msg) {
-    if (typeof msg !== 'string') { return; }
+    if (typeof msg !== 'string') { ws.close(1003, 'text only'); return; }
+    if (msg.length > MESSAGE_BYTES) { ws.close(1009, 'message too large'); return; }
+    const bytes = encoder.encode(msg).byteLength;
+    if (bytes > MESSAGE_BYTES) { ws.close(1009, 'message too large'); return; }
     const a = ws.deserializeAttachment();
-    if (!a) { return; }
+    if (!a || (a.role !== 'host' && a.role !== 'guest')) { return; }
+    if (!withinRate(ws, a, bytes)) { ws.close(1008, 'rate limit'); return; }
     if (a.role === 'host') {
       if (msg[0] === '!') {
+        if (!/^![a-f0-9]{8}$/.test(msg)) { return; }
         for (const g of this.ctx.getWebSockets('g:' + msg.slice(1))) { g.close(4005, 'closed by host'); }
         return;
       }
       const cut = msg.indexOf('\n');
-      if (cut < 1) { return; }
+      if (cut !== 8 || !/^[a-f0-9]{8}$/.test(msg.slice(0, cut))) { return; }
       const payload = msg.slice(cut + 1);
+      if (!validPayload(payload, true)) { return; }
       for (const g of this.ctx.getWebSockets('g:' + msg.slice(0, cut))) {
         try { g.send(payload); } catch (e) { /* gone */ }
       }
       return;
     }
+    if (!validPayload(msg, false)) { return; }
     const host = this.host();
     if (host) {
       try { host.send(a.id + '\n' + msg); } catch (e) { /* gone */ }

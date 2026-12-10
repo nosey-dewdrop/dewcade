@@ -1,0 +1,50 @@
+{
+  "arcade/app.js": {
+    "raw": 14512,
+    "gzip": 5456
+  },
+  "arcade/registry.js": {
+    "raw": 659,
+    "gzip": 376
+  },
+  "games/boop/index.js": {
+    "raw": 6729,
+    "gzip": 3008
+  },
+  "games/wiggle/index.js": {
+    "raw": 7165,
+    "gzip": 3066
+  },
+  "games/ucuca/index.mjs": {
+    "raw": 12748,
+    "gzip": 4255
+  },
+  "games/ucuca/core/en.mjs": {
+    "raw": 1961516,
+    "gzip": 474384
+  },
+  "games/ucuca/core/tr.mjs": {
+    "raw": 270959,
+    "gzip": 89508
+  },
+  "app.js": {
+    "raw": 89405,
+    "gzip": 25285
+  },
+  "engine.js": {
+    "raw": 11096,
+    "gzip": 3506
+  },
+  "net.js": {
+    "raw": 5036,
+    "gzip": 1654
+  },
+  "bot.js": {
+    "raw": 3928,
+    "gzip": 1640
+  },
+  "vendor/qrcode.min.js": {
+    "raw": 20387,
+    "gzip": 7347
+  }
+}

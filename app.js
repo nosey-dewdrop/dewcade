@@ -8,6 +8,36 @@
   const $ = function (id) { return document.getElementById(id); };
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const BOT_NAME = 'bot';
+  let suspended = false;
+  let frameId = null;
+  let simulationTick = null;
+  const touchStops = [];
+  const gameIds = new Set(['bitbybit', 'ucuca', 'boop', 'wiggle']);
+  let activeGame = 'bitbybit';
+  let gameEpoch = 0;
+  const switchListeners = new Set();
+  const dataListeners = new Set();
+  const changeListeners = new Set();
+  let roomSignature = '';
+  function roomInfo() { return { role: role, code: code, me: me, names: names.slice(), game: activeGame, epoch: gameEpoch, connected: !!(conn && conn.open) }; }
+  function notifyRoomChange() {
+    const info = roomInfo();
+    const signature = JSON.stringify(info);
+    if (signature === roomSignature) { return; }
+    roomSignature = signature;
+    for (const fn of changeListeners) { fn(info); }
+  }
+  function envelope(m) { return m && typeof m === 'object' && !Array.isArray(m) && typeof m.t === 'string'; }
+  function notifySwitch() {
+    for (const fn of switchListeners) { fn({ game: activeGame, epoch: gameEpoch }); }
+  }
+  function switchMessage() { return { t: 'game-switch', game: activeGame, epoch: gameEpoch }; }
+  function acceptGameData(m, player) {
+    if (m.game !== activeGame || m.epoch !== gameEpoch || !m.payload || typeof m.payload !== 'object' || Array.isArray(m.payload)) { return; }
+    try { if (JSON.stringify(m.payload).length > 16384) { return; } } catch (e) { return; }
+    for (const fn of dataListeners) { fn({ payload: m.payload, player: player, game: activeGame, epoch: gameEpoch }); }
+  }
+
   const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // *-*-*-*-*-*-*-*-*-*-*-* words *-*-*-*-*-*-*-*-*-*-*-*
@@ -240,6 +270,12 @@
   let conn = null;        // host: the guest link. guest: the host link.
   let watchers = [];      // host: people who joined a full room and only watch
   let watchCount = 0;
+  let roomLocked = false;
+  let reconnectAllowed = true;
+  let runDifficulty = 'normal';
+  let resultSent = false;
+  let roomOpening = null;
+  let roomRequest = null;
   const REACTS = ['heart', 'star', 'bang', 'face'];
   const REACT_COLOR = ['--p1', '--accent', '--ink', '--p2'];
   let names = ['', ''];
@@ -304,11 +340,17 @@
   }
 
   function roomUrl() {
-    return location.origin + location.pathname + '?room=' + code;
+    const url = new URL('/play/bitbybit/', location.origin);
+    url.searchParams.set('room', code);
+    const query = new URLSearchParams(location.search);
+    for (const key of ['relay', 'test']) { if (query.has(key)) { url.searchParams.set(key, query.get(key)); } }
+    return url.href;
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* host *-*-*-*-*-*-*-*-*-*-*-*
-  function hostOpen(tries, quick) {
+  function hostOpen(tries, quick, detached) {
+    roomLocked = false;
+    reconnectAllowed = true;
     role = 'host';
     me = 0;
     code = randomCode();
@@ -317,7 +359,10 @@
     $('home-status').textContent = t('opening');
     peer = Net.host(code);
     peer.on('open', function () {
+      if (detached && detached.cancelled) { return; }
       $('home-status').textContent = '';
+      syncRoomMedia();
+      if (detached) { detached.resolve(window.DewSession.info()); return; }
       if (quick) {
         seekMode = true;
         hostStart(true);
@@ -328,18 +373,22 @@
     });
     peer.on('connection', hostAccept);
     peer.on('error', function (err) {
+      if (detached && detached.cancelled) { return; }
       if (err.type === 'unavailable-id' && tries < 5) {
         peer.destroy();
-        hostOpen(tries + 1, quick);
+        hostOpen(tries + 1, quick, detached);
         return;
       }
+      if (detached) { peer.destroy(); peer = null; role = null; code = ''; detached.reject(new Error('room-unavailable')); return; }
       if ($('home').hidden === false) { $('home-status').textContent = t('netDown'); }
     });
   }
 
   function hostAccept(c) {
+    if (roomLocked) { c.close(); return; }
     c.on('open', function () { c._last = performance.now(); });
     c.on('data', function (m) {
+      if (!envelope(m)) { return; }
       c._last = performance.now();
       if (c === conn) { lastHeard = c._last; }
       if (m.t === 'hello') {
@@ -373,6 +422,7 @@
           return;
         }
         sendLobby();
+        if (gameEpoch || activeGame !== 'bitbybit') { c.send(switchMessage()); }
         sendState(true);
         renderLobby();
         return;
@@ -381,7 +431,11 @@
         relayReact(m.e);
         return;
       }
-      if (c !== conn) { return; }
+      if (c !== conn) {
+        if (watchers.includes(c) && m.t === 'game-data' && m.payload && m.payload.type === 'ucuca-ready') { acceptGameData(m, -1); }
+        return;
+      }
+      if (m.t === 'game-data') { acceptGameData(m, 1); return; }
       if (m.t === 'rtc') {
         voiceSignal(m);
         return;
@@ -391,7 +445,8 @@
         hostSay(1, m.m);
         return;
       }
-      if (m.t === 'in') {
+      if (m.t === 'in' && activeGame === 'bitbybit' && !suspended && (m.epoch === gameEpoch || (m.epoch === undefined && gameEpoch === 0))) {
+        if (!Number.isSafeInteger(m.n) || m.n < 0 || !['L', 'R', 'D', 'rot', 'drop', 'swap'].includes(m.a)) { return; }
         // the guest draws its own move at once; the number tells it which of its moves this board already holds.
         guestAck = m.n || 0;
         if (state && !paused && !botOn && E.input(state, 1, m.a)) { dirty = true; }
@@ -445,6 +500,7 @@
   function hostDrop(c) {
     if (c !== conn) { return; }
     conn = null;
+    voiceStop();
     away = -1;
     names[1] = '';
     if (state && !state.over) { paused = true; }
@@ -456,9 +512,11 @@
     renderLobby();
     refreshOverlay();
     try { c.close(); } catch (e) { /* already gone */ }
+    syncRoomMedia();
   }
 
   function sendLobby() {
+    syncRoomMedia();
     watchCount = watchers.length;
     if (conn && conn.open) { conn.send({ t: 'lobby', names: names, playing: !!state, as: 'play', w: watchCount }); }
     for (const w of watchers) {
@@ -469,13 +527,13 @@
   function sendState(force) {
     const now = performance.now();
     const all = links();
-    if (all.length === 0 || !state) { return; }
+    if (activeGame !== 'bitbybit' || all.length === 0 || !state) { return; }
     if (!force && now - lastSend < 33) { return; }
     lastSend = now;
     dirty = false;
     const snap = E.snapshot(state);
-    const msg = { t: 'state', s: snap };
-    const msg2 = { t: 'state', s: snap, w: away, k: guestAck };
+    const msg = { t: 'state', s: snap, game: 'bitbybit', epoch: gameEpoch };
+    const msg2 = { t: 'state', s: snap, w: away, k: guestAck, game: 'bitbybit', epoch: gameEpoch };
     msg.w = away;
     for (const c of all) { c.send(c === conn ? msg2 : msg); }
   }
@@ -486,6 +544,8 @@
       names[1] = BOT_NAME;
     }
     state = E.newGame(names, gameDiff);
+    runDifficulty = ['easy', 'normal', 'hard'][gameDiff];
+    resultSent = false;
     view = state;
     paused = false;
     away = -1;
@@ -498,11 +558,11 @@
     sendState(true);
     if (simTimer) { clearInterval(simTimer); }
     let last = performance.now();
-    simTimer = setInterval(function () {
+    simulationTick = function () {
       const now = performance.now();
       const dt = Math.min(100, now - last);
       last = now;
-      if (paused) { return; }
+      if (paused || suspended || activeGame !== 'bitbybit') { return; }
       if (state.started && !state.over) {
         for (let i = 0; i < 2; i++) {
           if (i === 1 && (botOn || !conn || !conn.open)) { continue; }
@@ -533,7 +593,8 @@
       if (E.step(state, dt)) { dirty = true; }
       if (dirty) { sendState(false); }
       if (state.over && $('overlay').hidden) { refreshOverlay(); }
-    }, 16);
+    };
+    if (!suspended) { simTimer = setInterval(simulationTick, 16); }
   }
 
   // host: the computer takes the second seat of the running game.
@@ -577,6 +638,7 @@
 
   // *-*-*-*-*-*-*-*-*-*-*-* guest *-*-*-*-*-*-*-*-*-*-*-*
   function guestJoin(roomCode) {
+    reconnectAllowed = true;
     role = 'guest';
     me = 1;
     code = roomCode.toUpperCase();
@@ -589,6 +651,7 @@
   }
 
   function guestConnect() {
+    if (!reconnectAllowed) { return; }
     const c = Net.join(code);
     c.on('error', function (err) {
       // once we have been in the room, keep knocking until the host is back.
@@ -606,6 +669,7 @@
       $('home-status').textContent = t(err.type === 'peer-unavailable' ? 'noRoom' : err.type === 'full' ? 'full' : 'netDown');
     });
     c.on('open', function () {
+      if (!reconnectAllowed) { c.close(); return; }
       conn = c;
       pending = [];
       linkLost = false;
@@ -613,7 +677,18 @@
       c.send({ t: 'hello', name: myName() });
     });
     c.on('data', function (m) {
+      if (!reconnectAllowed || c !== conn || !envelope(m)) { return; }
       lastHeard = performance.now();
+      if (m.t === 'game-switch') {
+        if (!gameIds.has(m.game) || !Number.isSafeInteger(m.epoch) || m.epoch < gameEpoch) { return; }
+        if (m.epoch === gameEpoch && m.game === activeGame) { return; }
+        activeGame = m.game;
+        gameEpoch = m.epoch;
+        window.DewSession.suspend();
+        notifySwitch();
+        return;
+      }
+      if (m.t === 'game-data') { acceptGameData(m, 0); return; }
       if (m.t === 'full' && matchTry) {
         matchTry = false;
         matched = false;
@@ -650,7 +725,8 @@
           enterLobby();
         }
         refreshOverlay();
-      } else if (m.t === 'state') {
+        syncRoomMedia();
+      } else if (m.t === 'state' && activeGame === 'bitbybit' && (m.epoch === gameEpoch || (m.epoch === undefined && gameEpoch === 0))) {
         view = m.s;
         away = typeof m.w === 'number' ? m.w : -1;
         if (me === 1) {
@@ -668,9 +744,11 @@
     if (c !== conn) { return; }
     conn = null;
     linkLost = true;
+    voiceStop();
     refreshOverlay();
     if ($('lobby').hidden === false) { $('lobby-status').textContent = t('hostLeft'); }
     try { c.close(); } catch (e) { /* already gone */ }
+    syncRoomMedia();
     setTimeout(guestConnect, 1500);
   }
 
@@ -678,6 +756,7 @@
   // a closed tab or a dead phone connection does not always announce itself, so both sides listen for silence.
   setInterval(function () {
     const now = performance.now();
+    if (suspended) { syncRoomMedia(); }
     if (role === 'host') {
       for (const w of watchers.slice()) {
         if (w.open) { w.send({ t: 'ping' }); }
@@ -832,6 +911,26 @@
   let makingOffer = false;
   let ignoreOffer = false;
   let voiceNote = '';
+  let mediaGeneration = 0;
+  let mediaWork = Promise.resolve();
+
+  // A stranger's opt-in controls transmission, not just the receiving element.
+  function syncMediaTransmission() {
+    const generation = mediaGeneration;
+    if (micTrack) { micTrack.enabled = micOn && (!stranger() || themMic); }
+    if (camTrack) { camTrack.enabled = camOn && (!stranger() || themCam); }
+    mediaWork = mediaWork.then(async function () {
+      if (generation !== mediaGeneration) { return; }
+      const audio = micOn && micTrack && (!stranger() || themMic) ? micTrack : null;
+      if (micSender) { await micSender.replaceTrack(audio); }
+      else if (audio) { micSender = voicePc().addTrack(audio, new MediaStream([audio])); }
+      if (generation !== mediaGeneration) { return; }
+      const video = camOn && camTrack && (!stranger() || themCam) ? camTrack : null;
+      if (camSender) { await camSender.replaceTrack(video); }
+      else if (video) { camSender = voicePc().addTrack(video, new MediaStream([video])); }
+    }).catch(function () { /* A disconnected peer cannot keep a device track active. */ });
+    return mediaWork;
+  }
 
   function voiceSend(o) {
     if (conn && conn.open) {
@@ -879,8 +978,9 @@
   }
   async function voiceSignal(m) {
     if (m.on !== undefined || m.cam !== undefined) {
-      if (m.on !== undefined) { themMic = !!m.on; }
-      if (m.cam !== undefined) { themCam = !!m.cam; }
+      if (typeof m.on === 'boolean') { themMic = m.on; }
+      if (typeof m.cam === 'boolean') { themCam = m.cam; }
+      await syncMediaTransmission();
       renderVoice();
       return;
     }
@@ -918,22 +1018,20 @@
       return;
     }
     micBusy = true;
+    const generation = mediaGeneration;
+    const participant = conn;
     voiceNote = '';
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const track = stream.getAudioTracks()[0];
-      if ($('chat').hidden) {
+      track.enabled = false;
+      if ($('chat').hidden || generation !== mediaGeneration || conn !== participant || !conn || !conn.open) {
         track.stop();
       } else {
-        const p = voicePc();
-        if (micSender) {
-          await micSender.replaceTrack(track);
-        } else {
-          micSender = p.addTrack(track, stream);
-        }
         micTrack = track;
         micOn = true;
         voiceSend({ on: true });
+        await syncMediaTransmission();
       }
     } catch (e) {
       voiceNote = 'micNo';
@@ -953,22 +1051,20 @@
       return;
     }
     camBusy = true;
+    const generation = mediaGeneration;
+    const participant = conn;
     voiceNote = '';
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 240 }, height: { ideal: 240 }, frameRate: { ideal: 15 }, facingMode: 'user' } });
       const track = stream.getVideoTracks()[0];
-      if ($('chat').hidden) {
+      track.enabled = false;
+      if ($('chat').hidden || generation !== mediaGeneration || conn !== participant || !conn || !conn.open) {
         track.stop();
       } else {
-        const p = voicePc();
-        if (camSender) {
-          await camSender.replaceTrack(track);
-        } else {
-          camSender = p.addTrack(track, stream);
-        }
         camTrack = track;
         camOn = true;
         voiceSend({ cam: true });
+        await syncMediaTransmission();
       }
     } catch (e) {
       voiceNote = 'camNo';
@@ -977,6 +1073,8 @@
     renderVoice();
   }
   function voiceStop() {
+    mediaGeneration++;
+    mediaWork = Promise.resolve();
     if (micTrack) { micTrack.stop(); }
     if (camTrack) { camTrack.stop(); }
     micTrack = null;
@@ -1021,7 +1119,7 @@
       $('game').classList.toggle('faces', faces);
       fitBoard();
     }
-    const other = view && me >= 0 ? view.players[1 - me].name : '';
+    const other = me >= 0 ? names[1 - me] : '';
     const shut = stranger() && !micOn;
     $('voice').muted = shut;
     $('mic-note').textContent = voiceNote ? t(voiceNote)
@@ -1132,6 +1230,10 @@
   }
   function recordScore(s) {
     if (s.score <= 0) { return; }
+    if (role === 'host' && !resultSent) {
+      resultSent = true;
+      window.dispatchEvent(new CustomEvent('dewcade:result', { detail: { game: 'bitbybit', mode: botOn ? 'solo' : 'coop', difficulty: runDifficulty, score: s.score, players: s.players.map(function (p) { return p.name; }), result: { rows: s.lines, together: s.together || 0 } } }));
+    }
     lastRun = { score: s.score, rows: s.lines, together: s.together || 0, who: s.players[0].name + ' + ' + s.players[1].name, at: Date.now() };
     const all = loadLocal();
     all.push(lastRun);
@@ -1160,7 +1262,7 @@
     livePulse();
   }
   function livePulse() {
-    const running = role === 'host' && view && !view.over && (view.score > 0 || seeking());
+    const running = !suspended && activeGame === 'bitbybit' && role === 'host' && view && !view.over && (view.score > 0 || seeking());
     let opt = { cache: 'no-store' };
     liveTick++;
     if (running && liveTick % 2) { return; }
@@ -1590,9 +1692,23 @@
     for (const q of piece.cells) { block(ctx, ox + q[0] * u, oy + q[1] * u, u, owner, 0); }
   }
 
+  function syncRoomMedia() {
+    const talk = me >= 0 && !!conn && conn.open && !(role === 'host' && botOn);
+    if ($('chat').hidden === talk) {
+      $('chat').hidden = !talk;
+      $('legend-chat').hidden = !talk;
+      $('legend-mic').hidden = !talk;
+      if (!talk) { voiceStop(); }
+      $('game').classList.toggle('talk', talk);
+      fitBoard();
+    }
+    notifyRoomChange();
+  }
+
   let lastFrame = performance.now();
   function frame() {
-    requestAnimationFrame(frame);
+    if (suspended) { frameId = null; return; }
+    frameId = requestAnimationFrame(frame);
     const now = performance.now();
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
@@ -1609,15 +1725,7 @@
       renderHelp();
       fitBoard();
     }
-    const talk = me >= 0 && !!conn && conn.open && !(role === 'host' && botOn);
-    if ($('chat').hidden === talk) {
-      $('chat').hidden = !talk;
-      $('legend-chat').hidden = !talk;
-      $('legend-mic').hidden = !talk;
-      if (!talk) { voiceStop(); }
-      $('game').classList.toggle('talk', talk);
-      fitBoard();
-    }
+    syncRoomMedia();
     placeSay(now);
     // the open seat note; for a few seconds after a stranger sits down it says who came.
     const came = seekMode && !botOn && now - joinedAt < 6000;
@@ -1675,6 +1783,9 @@
 
   // *-*-*-*-*-*-*-*-*-*-*-* logo: the name, built from the game's own blocks *-*-*-*-*-*-*-*-*-*-*-*
   const GLYPHS = {
+    b: ['#...', '#...', '###.', '#..#', '#..#', '#..#', '###.'],
+    t: ['.#..', '.#..', '####', '.#..', '.#..', '.#..', '..##'],
+    y: ['....', '....', '#..#', '#..#', '.###', '...#', '###.'],
     i: ['#', '.', '#', '#', '#', '#', '#'],
     d: ['...#', '...#', '.###', '#..#', '#..#', '#..#', '.###'],
     k: ['#...', '#...', '#..#', '#.#.', '##..', '#.#.', '#..#'],
@@ -1683,8 +1794,8 @@
     m: ['.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#'],
     e: ['....', '....', '.##.', '#..#', '####', '#...', '.###']
   };
-  const WORD = 'idkname';
-  const LOGO_W = 32;
+  const WORD = 'bitbybit';
+  const LOGO_W = Array.from(WORD).reduce(function (n, c) { return n + GLYPHS[c][0].length + 1; }, -1);
 
   // k: 0..1, how far the dot of the i has fallen into place.
   // letters are solid shapes with light only on their outer top-left edges; the dot of the i is a real game block.
@@ -1701,7 +1812,7 @@
       const g = GLYPHS[WORD[n]];
       for (let y = 0; y < 7; y++) {
         for (let x = 0; x < g[y].length; x++) {
-          if (g[y][x] === '#' && !(n === 0 && y === 0)) { grid[y][ox + x] = 1; }
+          if (g[y][x] === '#' && !(n === 1 && y === 0)) { grid[y][ox + x] = 1; }
         }
       }
       ox += g[0].length + 1;
@@ -1737,9 +1848,9 @@
       if (u >= 10) {
         // a slightly bigger block with a face, sitting on the stem.
         const b = u * 2;
-        block(ctx, -padX, dy + 2 * u - b - Math.round(u / 4), b, 1, 1, 1, true);
+        block(ctx, 5 * u - padX, dy + 2 * u - b - Math.round(u / 4), b, 1, 1, 1, true);
       } else {
-        block(ctx, 0, dy, u, 1, 0);
+        block(ctx, 5 * u, dy, u, 1, 0);
       }
     }
   }
@@ -1758,6 +1869,7 @@
     }
     const t0 = performance.now() + 350;
     const tick = function () {
+      if (suspended) { return; }
       const k = Math.min(1, Math.max(0, (performance.now() - t0) / 420));
       const eased = k * k;
       drawLogos(k <= 0 ? 0 : Math.max(0.02, eased));
@@ -1792,7 +1904,7 @@
   let demoTimer = null;
 
   function startDemo() {
-    if (demoTimer) { return; }
+    if (suspended || demoTimer) { return; }
     const cv = $('demo');
     const small = window.innerWidth <= 760;
     const c = Math.max(12, Math.floor(Math.min((window.innerHeight - 170) / E.H, (window.innerWidth * (small ? 0.7 : 0.36)) / E.W, 32)));
@@ -1820,14 +1932,14 @@
 
   // *-*-*-*-*-*-*-*-*-*-*-* input *-*-*-*-*-*-*-*-*-*-*-*
   function act(a) {
-    if (!view || view.over || $('game').hidden || me < 0) { return; }
+    if (suspended || activeGame !== 'bitbybit' || !view || view.over || $('game').hidden || me < 0) { return; }
     if (a === 'L' || a === 'R') { SFX.move(); }
     if (a === 'rot') { SFX.turn(); }
     if (role === 'host') {
       if (!paused && E.input(state, 0, a)) { dirty = true; }
     } else if (conn && conn.open) {
       moveN++;
-      conn.send({ t: 'in', a: a, n: moveN });
+      conn.send({ t: 'in', a: a, n: moveN, epoch: gameEpoch });
       if (a === 'L' || a === 'R' || a === 'rot' || a === 'D') {
         pending.push({ n: moveN, a: a });
         if (pending.length > 40) { pending.shift(); }
@@ -1891,6 +2003,7 @@
     ' ': 'drop', c: 'swap', C: 'swap'
   };
   window.addEventListener('keydown', function (ev) {
+    if (suspended) { return; }
     wake();
     if ($('game').hidden) { return; }
     if (ev.target === $('chat-in')) { return; }
@@ -1914,6 +2027,7 @@
     holdStart(a);
   });
   window.addEventListener('keyup', function (ev) {
+    if (suspended) { return; }
     const a = KEYS[ev.key];
     if (a) { holdStop(a); }
   });
@@ -1928,7 +2042,9 @@
       clearInterval(rep);
       b.classList.remove('down');
     }
+    touchStops.push(stop);
     b.addEventListener('pointerdown', function (ev) {
+      if (suspended) { return; }
       ev.preventDefault();
       stop();
       b.classList.add('down');
@@ -1957,6 +2073,7 @@
     guestJoin(v);
   });
   $('code').addEventListener('keydown', function (ev) {
+    if (suspended) { return; }
     if (ev.key === 'Enter') { $('join-code').click(); }
   });
   $('start').addEventListener('click', function () { hostStart(false); });
@@ -2031,6 +2148,7 @@
     store('idkname-diff', String(gameDiff));
     $('diff').textContent = t(DIFF_WORD[gameDiff]);
     if (role === 'host' && state) {
+      if (!state.over && state.diff !== gameDiff) { runDifficulty = 'mixed'; }
       E.setDiff(state, gameDiff);
       dirty = true;
     }
@@ -2083,6 +2201,7 @@
     b.addEventListener('click', function () { setPalette(b.dataset.setPalette); });
   });
   window.addEventListener('resize', function () {
+    if (suspended) { return; }
     seedSky();
     drawLogos(1);
     if (!$('game').hidden) { fitBoard(); }
@@ -2115,7 +2234,106 @@
   setInterval(livePulse, 5000);
   show('home');
   dropLogoDot();
-  requestAnimationFrame(frame);
+  frameId = requestAnimationFrame(frame);
+  // Room lifetime is independent of the active game's lifetime. No navigation/reload required.
+  window.DewSession = Object.freeze({
+    info: roomInfo,
+    onChange: function (fn) { changeListeners.add(fn); return function () { changeListeners.delete(fn); }; },
+    suspend: function () {
+      suspended = true;
+      if (frameId !== null) { cancelAnimationFrame(frameId); frameId = null; }
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      stopDemo();
+      holdStopAll();
+      for (const stop of touchStops) { stop(); }
+      pending = [];
+      syncRoomMedia();
+    },
+    resume: function () {
+      if (activeGame !== 'bitbybit') { return false; }
+      suspended = false;
+      seen = [performance.now(), performance.now()];
+      if (simulationTick && !simTimer) { simTimer = setInterval(simulationTick, 16); }
+      if (frameId === null) { lastFrame = performance.now(); frameId = requestAnimationFrame(frame); }
+      if (!$('home').hidden) { startDemo(); }
+      drawLogos(1);
+      fitBoard();
+      if (role === 'host') { sendState(true); }
+      return true;
+    },
+    requestSwitch: function (game) {
+      if (!gameIds.has(game) || (role && role !== 'host')) { return false; }
+      if (game === activeGame) { return true; }
+      window.DewSession.suspend();
+      activeGame = game;
+      gameEpoch++;
+      for (const c of links()) { c.send(switchMessage()); }
+      notifySwitch();
+      return true;
+    },
+    createRoom: function () {
+      if (roomOpening) { return roomOpening; }
+      if (role === 'host') { return Promise.resolve(window.DewSession.info()); }
+      if (role) { return Promise.reject(new Error('already-in-room')); }
+      roomOpening = new Promise(function (resolve, reject) { roomRequest = { resolve: resolve, reject: reject }; hostOpen(0, false, roomRequest); });
+      roomOpening = roomOpening.finally(function () { roomOpening = null; roomRequest = null; });
+      return roomOpening;
+    },
+    leave: function () {
+      if (roomRequest) { roomRequest.cancelled = true; roomRequest.reject(new Error('room-cancelled')); }
+      window.DewSession.suspend();
+      reconnectAllowed = false;
+      roomLocked = true;
+      seekMode = false;
+      matched = false;
+      matchTry = false;
+      const oldConn = conn;
+      const oldWatchers = watchers.slice();
+      conn = null;
+      watchers = [];
+      if (peer) { peer.destroy(); peer = null; }
+      if (oldConn) { oldConn.close(); }
+      for (const watcher of oldWatchers) { watcher.close(); }
+      voiceStop();
+      role = null;
+      code = '';
+      me = 0;
+      names = ['', ''];
+      state = null;
+      view = null;
+      simulationTick = null;
+      botOn = false;
+      linkLost = false;
+      paused = false;
+      pending = [];
+      show('home');
+      syncRoomMedia();
+      liveNow();
+    },
+    blockPeer: function () {
+      if (!conn) { return false; }
+      seekMode = false;
+      matched = false;
+      reconnectAllowed = false;
+      if (role === 'host') { roomLocked = true; }
+      const blocked = conn;
+      if (role === 'host') { hostDrop(blocked); }
+      else { conn = null; blocked.close(); voiceStop(); linkLost = true; }
+      syncRoomMedia();
+      liveNow();
+      return true;
+    },
+    onSwitch: function (fn) { switchListeners.add(fn); return function () { switchListeners.delete(fn); }; },
+    send: function (payload) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) { return false; }
+      try { if (JSON.stringify(payload).length > 16384) { return false; } } catch (e) { return false; }
+      const msg = { t: 'game-data', game: activeGame, epoch: gameEpoch, payload: payload };
+      if (role === 'host') { for (const c of links()) { c.send(msg); } return true; }
+      if ((role === 'guest' || (role === 'watch' && payload.type === 'ucuca-ready')) && conn && conn.open) { conn.send(msg); return true; }
+      return false;
+    },
+    onData: function (fn) { dataListeners.add(fn); return function () { dataListeners.delete(fn); }; }
+  });
   // read-only peek for the browser test.
   try {
     if (sessionStorage.getItem('idkname-find')) {

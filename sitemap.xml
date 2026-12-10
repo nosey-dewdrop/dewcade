@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url><loc>https://idkname.vercel.app/</loc></url>
+  <url><loc>https://idkname.vercel.app/play/bitbybit/</loc></url>
+  <url><loc>https://idkname.vercel.app/play/ucuca/</loc></url>
+  <url><loc>https://idkname.vercel.app/play/boop/</loc></url>
+  <url><loc>https://idkname.vercel.app/play/wiggle/</loc></url>
   <url><loc>https://idkname.vercel.app/guide/</loc><xhtml:link rel="alternate" hreflang="en" href="https://idkname.vercel.app/guide/"/><xhtml:link rel="alternate" hreflang="tr" href="https://idkname.vercel.app/tr/guide/"/></url>
   <url><loc>https://idkname.vercel.app/guide/pieces/bar3/</loc><xhtml:link rel="alternate" hreflang="en" href="https://idkname.vercel.app/guide/pieces/bar3/"/><xhtml:link rel="alternate" hreflang="tr" href="https://idkname.vercel.app/tr/guide/pieces/bar3/"/></url>
   <url><loc>https://idkname.vercel.app/guide/pieces/bar4/</loc><xhtml:link rel="alternate" hreflang="en" href="https://idkname.vercel.app/guide/pieces/bar4/"/><xhtml:link rel="alternate" hreflang="tr" href="https://idkname.vercel.app/tr/guide/pieces/bar4/"/></url>

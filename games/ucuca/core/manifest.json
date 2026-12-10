@@ -1,0 +1,36 @@
+{
+  "repository": "nosey-dewdrop/kelimezinciri",
+  "commit": "95a10342a83a02d8166b1c1ee604fe959459408b",
+  "files": [
+    {
+      "source": "src/oyun/kural.ts",
+      "output": "kural.mjs",
+      "sourceSha256": "01a9eacbb7a093c8490f8859e52c6351c0e58c11845d2d79b75189831e669b99",
+      "outputSha256": "f5b415b772530ba7b1d62422594e03ca3bd2d0d7a17254b2eb352dee9d8c25c5"
+    },
+    {
+      "source": "src/oyun/ipucu.ts",
+      "output": "ipucu.mjs",
+      "sourceSha256": "5b2f97fd2989a2015e39e5bdb33c735d02b273b71e6537e80aa55ef2a767c32b",
+      "outputSha256": "c8425af61da0ed588fa32b36d0be704b1d5d46a601064b89c2da137dba11486a"
+    },
+    {
+      "source": "src/sozluk/tr.ts",
+      "output": "tr.mjs",
+      "sourceSha256": "7f2c65ceeebc4441fa34ede45338f35c61789a4b1d166c56e9887fb94c02c1b2",
+      "outputSha256": "7f2c65ceeebc4441fa34ede45338f35c61789a4b1d166c56e9887fb94c02c1b2"
+    },
+    {
+      "source": "src/sozluk/en.ts",
+      "output": "en.mjs",
+      "sourceSha256": "4640a270a470c2362d9a54367753368da53ddbca3e3211197de5d63cc30daab0",
+      "outputSha256": "4640a270a470c2362d9a54367753368da53ddbca3e3211197de5d63cc30daab0"
+    },
+    {
+      "source": "scripts/kaynak/scowl/Copyright",
+      "output": "SCOWL-Copyright.txt",
+      "sourceSha256": "283326a422e29c510e2ba6805518c418ce3c35ed1fadc3eec83d2da4f6c5a055",
+      "outputSha256": "283326a422e29c510e2ba6805518c418ce3c35ed1fadc3eec83d2da4f6c5a055"
+    }
+  ]
+}

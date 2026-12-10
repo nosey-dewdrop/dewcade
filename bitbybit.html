@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-palette="candy">
+<head>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>bitbybit | a falling block game for two players on one board</title>
+<link rel="canonical" href="https://idkname.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="bitbybit">
+<meta property="og:title" content="bitbybit, a falling block game for two on one board">
+<meta property="og:description" content="Open a room, your friend scans the QR, you stack together. Chat, voice and camera inside the game. Or play with the computer.">
+<meta property="og:url" content="https://idkname.vercel.app/">
+<meta property="og:image" content="https://idkname.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "bitbybit", "url": "https://idkname.vercel.app/", "description": "A falling block game for two on one board. Open a room, your friend scans the QR, you stack together. Or play with the computer.", "genre": "Puzzle", "playMode": "CoOp", "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 2}, "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Any", "inLanguage": ["en", "tr"], "image": "https://idkname.vercel.app/og.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<meta name="description" content="A falling block game for two on one board. Open a room, your friend scans the QR, you stack together. Or play with the computer.">
+<link rel="preload" href="vendor/jersey-15-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="logo" id="logo-link" href="./" aria-label="bitbybit home"><canvas id="logo-small"></canvas></a>
+  <div class="bar-tools">
+    <button class="tool" id="sound" aria-label="sound"></button>
+    <div class="swatches" role="group" aria-label="palette">
+      <button class="swatch" data-set-palette="candy" aria-label="candy palette"></button>
+      <button class="swatch" data-set-palette="meadow" aria-label="meadow palette"></button>
+      <button class="swatch" data-set-palette="arcade" aria-label="arcade palette"></button>
+    </div>
+    <button class="tool" id="lang" aria-label="language">TR</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- *-*-*-*-*-*-*-*-*-*-*-* home *-*-*-*-*-*-*-*-*-*-*-* -->
+  <section class="screen" id="home">
+    <div class="home-menu">
+      <canvas id="logo-big" role="img" aria-label="bitbybit"></canvas>
+
+      <label class="field">
+        <span data-i18n="yourName">your name</span>
+        <input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="dew">
+      </label>
+
+      <div class="menu" id="create-box">
+        <button class="btn" id="create" data-i18n="create">play with a friend</button>
+        <button class="btn ghost" id="find"><span data-i18n="find">play with someone</span><span class="count" id="seek-count"></span></button>
+        <button class="btn ghost" id="solo" data-i18n="solo">play with the computer</button>
+        <div class="joinrow">
+          <label class="field code-field">
+            <span data-i18n="haveCode">got a room code?</span>
+            <input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD">
+          </label>
+          <button class="btn ghost" id="join-code" data-i18n="join">join</button>
+        </div>
+      </div>
+
+      <div class="menu" id="join-box" hidden>
+        <p class="roomline"><span data-i18n="room">room</span> <b id="join-room"></b></p>
+        <button class="btn" id="join" data-i18n="joinRoom">join the room</button>
+      </div>
+
+      <p class="status" id="home-status" role="status"></p>
+
+      <div id="home-best" hidden>
+        <p class="label tally"><span data-i18n="top">top scores</span><span id="home-games"></span></p>
+        <ol class="scores" id="home-scores"></ol>
+      </div>
+      <a class="quiet" id="guide-link" href="/guide/" data-i18n="howTo">how to play</a>
+    </div>
+    <div class="home-demo" aria-hidden="true">
+      <div class="frame"><canvas id="demo"></canvas></div>
+    </div>
+  </section>
+
+  <!-- *-*-*-*-*-*-*-*-*-*-*-* lobby *-*-*-*-*-*-*-*-*-*-*-* -->
+  <section class="screen" id="lobby" hidden>
+    <div class="lobby-qr" id="lobby-qr">
+      <canvas id="qr" width="10" height="10"></canvas>
+    </div>
+    <div class="lobby-info">
+      <p class="label" data-i18n="roomCode">room code</p>
+      <p class="code" id="room-code"></p>
+      <p class="hint" id="lobby-hint" data-i18n="scan">scan with a phone camera, or type the code on this site.</p>
+
+      <ul class="slots">
+        <li class="slot p1"><span class="chip"></span><span id="slot-0">...</span></li>
+        <li class="slot p2"><span class="chip"></span><span id="slot-1" class="waiting" data-i18n="waiting">waiting for player two</span></li>
+      </ul>
+
+      <div class="menu row">
+        <button class="btn" id="start" disabled data-i18n="start">start</button>
+        <button class="btn ghost" id="start-bot" data-i18n="startBot">start with the computer</button>
+        <button class="btn ghost" id="copy" data-i18n="copy">copy link</button>
+      </div>
+      <p class="status" id="lobby-status" role="status"></p>
+      <p class="label" id="lobby-watching" hidden></p>
+    </div>
+  </section>
+
+  <!-- *-*-*-*-*-*-*-*-*-*-*-* game *-*-*-*-*-*-*-*-*-*-*-* -->
+  <section class="screen" id="game" hidden>
+    <div class="hud">
+      <div><span data-i18n="score">score</span><b id="hud-score">0</b></div>
+      <div><span data-i18n="level">level</span><b id="hud-level">1</b></div>
+      <div><span data-i18n="lines">rows</span><b id="hud-lines">0</b></div>
+    </div>
+
+    <div class="side left">
+      <aside class="card p1" id="card-0">
+        <p class="who"><span class="chip"></span><b class="pname"></b><em class="you" data-i18n="you" hidden>you</em></p>
+        <canvas class="next" width="10" height="10"></canvas>
+        <video class="face" id="face-0" muted autoplay playsinline hidden></video>
+        <p class="plines"><b class="pl">0</b> <span data-i18n="lines">rows</span></p>
+      </aside>
+      <div class="top" id="side-top" hidden>
+        <p class="label" data-i18n="top">top scores</p>
+        <ol class="scores" id="side-scores"></ol>
+      </div>
+    </div>
+
+    <div class="boardwrap" id="boardwrap">
+      <div class="frame" id="board-frame">
+        <canvas id="board"></canvas>
+        <p class="say p1" id="say-0" hidden></p>
+        <p class="say p2" id="say-1" hidden></p>
+        <div class="overlay" id="overlay" hidden>
+          <p class="label" id="ov-title"></p>
+          <p class="code" id="ov-score"></p>
+          <p class="hint" id="ov-detail"></p>
+          <ol class="scores" id="ov-scores"></ol>
+          <button class="btn" id="again" data-i18n="again">play again</button>
+          <button class="btn" id="bot-take" data-i18n="botTake" hidden>keep going with the computer</button>
+          <button class="btn" id="find-again" data-i18n="findAgain" hidden>find someone else</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side right">
+      <aside class="card p2" id="card-1">
+        <p class="who"><span class="chip"></span><b class="pname"></b><em class="you" data-i18n="you" hidden>you</em></p>
+        <canvas class="next" width="10" height="10"></canvas>
+        <video class="face" id="face-1" muted autoplay playsinline hidden></video>
+        <p class="plines"><b class="pl">0</b> <span data-i18n="lines">rows</span></p>
+      </aside>
+      <p class="hint seeknote" id="seek-note" role="status" hidden></p>
+      <div class="botset" id="bot-set" hidden>
+        <button class="tool speed help" id="set-help" aria-expanded="false" aria-controls="help-box">?</button>
+        <button class="tool speed" id="diff">difficulty: normal</button>
+        <button class="tool speed" id="bot-skill">level: normal</button>
+        <button class="tool speed" id="bot-speed">speed: normal</button>
+        <ul class="helpbox" id="help-box" hidden></ul>
+      </div>
+      <p class="label" id="watching" hidden></p>
+      <ul class="legend" id="legend">
+        <li><span class="keys2"><kbd data-icon="left"></kbd><kbd data-icon="right"></kbd></span><span data-i18n="kMove">move</span></li>
+        <li><span class="keys2"><kbd data-icon="up"></kbd></span><span data-i18n="kTurn">turn</span></li>
+        <li><span class="keys2"><kbd data-icon="down"></kbd></span><span data-i18n="kDown">faster</span></li>
+        <li><span class="keys2"><kbd class="space" data-i18n="kSpace">space</kbd></span><span data-i18n="kDrop">drop</span></li>
+        <li><span class="keys2"><kbd>c</kbd></span><span data-i18n="kSwap">swap next</span></li>
+        <li id="legend-chat" hidden><span class="keys2"><kbd class="space">enter</kbd></span><span data-i18n="kChat">chat</span></li>
+        <li id="legend-mic" hidden><span class="keys2"><kbd>m</kbd><kbd>v</kbd></span><span data-i18n="kMic">voice</span></li>
+      </ul>
+      <div class="chat" id="chat" hidden>
+        <ol class="chatlog" id="chat-log" aria-live="polite"></ol>
+        <p class="micnote" id="mic-note" role="status"></p>
+        <div class="chatrow">
+          <input id="chat-in" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="say something" aria-label="chat">
+          <button class="tool mic" id="mic" aria-pressed="false" data-i18n="mic">mic</button>
+          <button class="tool mic" id="cam" aria-pressed="false" data-i18n="cam">cam</button>
+        </div>
+        <audio id="voice" autoplay playsinline></audio>
+      </div>
+    </div>
+
+    <div class="reacts" id="reacts" hidden>
+      <button data-react="0" aria-label="heart" data-icon="heart"></button>
+      <button data-react="1" aria-label="star" data-icon="star"></button>
+      <button data-react="2" aria-label="wow" data-icon="bang"></button>
+      <button data-react="3" aria-label="smile" data-icon="face"></button>
+    </div>
+
+    <div class="pad" id="pad">
+      <button data-act="L" aria-label="left" data-icon="left"></button>
+      <button data-act="R" aria-label="right" data-icon="right"></button>
+      <button data-act="rot" aria-label="turn" data-icon="turn"></button>
+      <button data-act="D" aria-label="down" data-icon="down"></button>
+      <button data-act="swap" aria-label="swap next" data-icon="swap"></button>
+      <button data-act="drop" class="wide" data-i18n="drop">drop</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="vendor/qrcode.min.js"></script>
+<script src="net.js"></script>
+<script src="engine.js"></script>
+<script src="bot.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
