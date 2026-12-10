@@ -98,7 +98,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   async function loadDictionary() {
     const id=++loadId; retry.hidden=true; status.textContent=copy[language].loading;
     try {
-      const module=await (language==='tr'?import('./core/tr.mjs'):import('./core/en.mjs'));
+      const loader=await (language==='tr'?import('./core/tr.mjs'):import('./core/en.mjs'));
+      const module=await loader.load();
       if(dead || id!==loadId)return;
       dictionary=new Set(module.KELIMELER.split('\n')); candidates=module.IPUCU.split('\n'); status.textContent=''; refresh();
     } catch { if(dead || id!==loadId)return; status.textContent=copy[language].failed; retry.hidden=false; }

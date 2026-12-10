@@ -18,13 +18,33 @@
       "source": "src/sozluk/tr.ts",
       "output": "tr.mjs",
       "sourceSha256": "7f2c65ceeebc4441fa34ede45338f35c61789a4b1d166c56e9887fb94c02c1b2",
-      "outputSha256": "7f2c65ceeebc4441fa34ede45338f35c61789a4b1d166c56e9887fb94c02c1b2"
+      "data": {
+        "output": "tr.txt",
+        "sha256": "e71a028effd5bf87dc996001c44bfab332002a911024a8136d591a55ae5126fe",
+        "bytes": 141833,
+        "gzipBytes": 62414,
+        "originalJsBytes": 270959,
+        "originalJsGzipBytes": 89508,
+        "wordsSha256": "b2e4df6191f7dbebc6fd3b4e47924ddbcbc9c215a9098f775ee07e10c0f83159",
+        "hintsSha256": "0864559666ea3fc3845e14290395f1f689652a9df19bb4574f0c656a538b7d81"
+      },
+      "outputSha256": "efb05a7683d5ab7e0e169d0877c2886b966ecd5fa9cbce10bab43c782c3f5365"
     },
     {
       "source": "src/sozluk/en.ts",
       "output": "en.mjs",
       "sourceSha256": "4640a270a470c2362d9a54367753368da53ddbca3e3211197de5d63cc30daab0",
-      "outputSha256": "4640a270a470c2362d9a54367753368da53ddbca3e3211197de5d63cc30daab0"
+      "data": {
+        "output": "en.txt",
+        "sha256": "9e7f4228ab6b02cca825bc77c5bb08fccd95ab58a59915b4b2cc6744ecc49f6e",
+        "bytes": 739459,
+        "gzipBytes": 251856,
+        "originalJsBytes": 1961516,
+        "originalJsGzipBytes": 474384,
+        "wordsSha256": "212ad761133bbe21fa93aefb59e03a5d012bc2f858816fd178b57fcd047832e1",
+        "hintsSha256": "60ed768ba6a3e2cbe370fb0aa17d4e71412263f4b56fef25e7824259199d3186"
+      },
+      "outputSha256": "e5c4b38535470abd4a600f2c7dee91470ee07b08dc1a475b1c30d0efe42db478"
     },
     {
       "source": "scripts/kaynak/scowl/Copyright",
