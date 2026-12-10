@@ -71,7 +71,11 @@ async function ensureLegacy(){
 function syncLegacySound(){const b=$('sound');if(!b)return;let muted=false;try{muted=localStorage.getItem('idkname-mute')==='1';}catch{}if(muted===sfxEnabled())b.click();}
 function roomLabel(info=session?.info()){const el=$('session-label');el.replaceChildren();if(info?.code){el.append(Object.assign(document.createElement('small'),{textContent:text('room','oda')}),Object.assign(document.createElement('b'),{textContent:info.code}));}el.hidden=!info?.code;}
 function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);}
-function roomMenuWords(){label('room-more','menu',null);$('room-more').ariaLabel=text('More','Diğer');$('leave-room').textContent=text('Leave room','Odadan ayrıl');$('block-room').textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');$('report-room').textContent=text('Report','Bildir');}
+function roomMenuWords(){label('hud-more','menu',null);$('hud-more').ariaLabel=text('More','Diğer');for(const b of document.querySelectorAll('.hud-records'))b.replaceChildren(icon('trophy'),text('records','rekorlar'));for(const b of document.querySelectorAll('.hud-music'))b.replaceChildren(icon('music'),text('music','müzik'));label('room-more','menu',null);$('room-more').ariaLabel=text('More','Diğer');$('leave-room').textContent=text('Leave room','Odadan ayrıl');$('block-room').textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');$('report-room').textContent=text('Report','Bildir');}
+const closeHudMenu=()=>{$('hud-menu').hidden=true;$('hud-more').setAttribute('aria-expanded','false');};
+$('hud-more').onclick=()=>{const m=$('hud-menu');m.hidden=!m.hidden;$('hud-more').setAttribute('aria-expanded',String(!m.hidden));sfx.click();};
+document.querySelector('.hud-records').onclick=()=>{closeHudMenu();sfx.click();records();};
+document.querySelector('.hud-music').onclick=()=>{closeHudMenu();toggleMusic();};
 $('room-more').onclick=()=>{const m=$('room-menu');m.hidden=!m.hidden;$('room-more').setAttribute('aria-expanded',String(!m.hidden));sfx.click();};
 const closeRoomMenu=()=>{$('room-menu').hidden=true;$('room-more').setAttribute('aria-expanded','false');};
 $('leave-room').onclick=()=>{closeRoomMenu();session?.leave();goWorld();};
@@ -112,7 +116,7 @@ async function ensureWorld(){
 async function goWorld(historyEntry=true){const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=true;$('dew-records').hidden=true;media(true);document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');
  const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);}
 // Clicking a machine in the room: the world walks there and plays its own transition.
-async function enterFromWorld(id){if(world?.enter)await world.enter(id);else activate(id);}
+async function enterFromWorld(id){if(world?.enter&&!reduced())await world.enter(id);activate(id);}
 
 // ---------- records -----------------------------------------------------------
 function records(){++generation;stop();active=null;world?.pause?.();setView('records');$('dew-world').hidden=true;$('dew-stage').hidden=true;media(true);$('dew-records').hidden=false;$('dew-records').style.setProperty('--stage-pattern',pattern('ucuca',['#2a1f2a','#3b2328','#3b2328']));$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
@@ -172,7 +176,7 @@ async function invite(){
 function closeMenu(){const m=$('game-menu');if(m&&!m.hidden){m.hidden=true;$('game-switch').setAttribute('aria-expanded','false');}}
 $('game-switch').onclick=()=>{const m=$('game-menu');m.hidden=!m.hidden;$('game-switch').setAttribute('aria-expanded',String(!m.hidden));sfx.click();if(!m.hidden)m.querySelector('[aria-checked="true"]')?.focus();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('game-menu').hidden){closeMenu();$('game-switch').focus();}if(!$('music-panel').hidden)toggleMusic();}});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.game-pick'))closeMenu();if(!e.target.closest('#music-panel,#music-button')&&!$('music-panel').hidden)toggleMusic();if(!$('room-menu').hidden&&!e.target.closest('#room-actions'))closeRoomMenu();});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.game-pick'))closeMenu();if(!e.target.closest('#music-panel,#music-button')&&!$('music-panel').hidden)toggleMusic();if(!$('room-menu').hidden&&!e.target.closest('#room-actions'))closeRoomMenu();if(!$('hud-menu').hidden&&!e.target.closest('#hud-more-wrap'))closeHudMenu();});
 for(const b of document.querySelectorAll('.js-sfx'))b.onclick=()=>{setSfx(!sfxEnabled());if(sfxEnabled())sfx.click();};
 onSfxChange(()=>{sfxLabel();syncLegacySound();});
 function toggleLang(){lang=lang==='en'?'tr':'en';try{localStorage.setItem('dewcade-lang',lang);}catch{}sfx.click();words();if(active==='bitbybit')$('lang')?.click();else if(active==='ucuca'&&adapter?.setLanguage)adapter.setLanguage(lang);else if(active)activate(active,{historyEntry:false,transition:false});if(view==='records')records();}

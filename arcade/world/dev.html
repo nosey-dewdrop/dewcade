@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>dewcade world dev</title>
+<style>html,body{margin:0;background:#17131f;color:#fff6e2;font:14px/1.3 system-ui}#world{position:fixed;inset:0}#log{position:fixed;left:8px;bottom:8px;z-index:9;pointer-events:none;font:12px monospace;opacity:.8}#game{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#17131f}#game[hidden]{display:none}#sheet{image-rendering:pixelated}</style></head>
+<body><div id="world"></div><div id="game" hidden><div><p id="game-name"></p><button id="back">back to the arcade</button></div></div><div id="log"></div>
+<script type="module">
+import { mountWorld } from './index.js';
+import * as A from './art.js';
+const q = new URLSearchParams(location.search);
+const log = s => { document.getElementById('log').textContent = s; };
+if (q.has('sheet')) {
+  document.getElementById('world').remove();
+  const items = [A.bitbybit().frames[0], A.ucuca().frames[0], A.boop().frames[0], A.wiggle().frames[1], A.jukebox().frames[0], A.scoreboard(), A.phone(), A.door(), A.windowFrame().c, A.chair(), A.stool(), A.sofa(), A.sideTable(), A.floorLamp(), A.catBed(), A.beanbag(), A.umbrellaStand(), A.monstera(0), A.snakePlant(0), A.shelf(), A.bookcase(), A.vending(0), A.posterBoop(), A.posterMoon(), A.clock(), A.neon().on, A.easel(), A.counter(), A.openSign(true)];
+  const pf = A.playerFrames(), cf = A.catFrames();
+  const chars = [...pf.down, ...pf.up, ...pf.left, ...pf.right, pf.blinkDown, ...Object.values(cf), A.heart()];
+  const S = +(q.get('s') || 5), cv = document.createElement('canvas'); cv.id = 'sheet';
+  const W = 1400; let x = 4, y = 4, rowH = 0; const pos = [];
+  for (const c of [...items, null, ...chars]) {
+    if (!c) { x = 4; y += rowH + 6; rowH = 0; continue; }
+    if (x + c.width * S > W) { x = 4; y += rowH + 6; rowH = 0; }
+    pos.push([c, x, y]); x += c.width * S + 8; rowH = Math.max(rowH, c.height * S);
+  }
+  cv.width = W; cv.height = y + rowH + 8; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  g.fillStyle = q.get('bg') || '#3a3047'; g.fillRect(0, 0, cv.width, cv.height);
+  for (const [c, px, py] of pos) { g.drawImage(c, px, py, c.width * S, c.height * S); }
+  document.body.append(cv);
+} else {
+  const game = document.getElementById('game');
+  const w = mountWorld(document.getElementById('world'), {
+    lang: q.get('lang') || 'en', time: q.get('tod') || undefined,
+    onEnter(id) { log('enter ' + id); document.getElementById('game-name').textContent = id; game.hidden = false; game.dataset.id = id; },
+    onAction(a) { log('action ' + a); }
+  });
+  document.getElementById('back').onclick = async () => { game.hidden = true; await w.returnFrom(game.dataset.id); log('back'); };
+  window.__world = w;
+}
+</script></body></html>

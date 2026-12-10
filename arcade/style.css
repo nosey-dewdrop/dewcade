@@ -21,6 +21,11 @@ body:not(.on-world) #world-host{visibility:hidden}
 .wordmark{display:block;line-height:0;text-decoration:none;filter:drop-shadow(0 3px 0 rgba(23,19,31,.6))}
 .wordmark canvas{image-rendering:pixelated;display:block}
 .hud-actions{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+#hud-more-wrap{position:relative;display:none}
+#hud-menu{right:0;left:auto}
+#hud-menu .menu-only{display:inline-flex}
+.hud-actions .px-btn{white-space:nowrap}
+@media (min-width:761px){body.on-world .wordmark{visibility:hidden}}
 .hud-actions .px-btn.small{font-size:22px;min-height:44px;padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*4)}
 body.on-records #quick-play,body.on-records #records-button{display:none}
 #dew-world{position:fixed;inset:0;z-index:5;pointer-events:none}
@@ -113,6 +118,8 @@ body:not(.in-room) .room-menu .room-only{display:none}
 /* ---------- phones ---------- */
 @media (max-width:760px){
   #dew-hud{padding:8px 10px}
+  #records-button,#music-button,#sfx-button,#dew-language{display:none!important}
+  #hud-more-wrap{display:block}
   .hud-actions{gap:6px}
   .hud-actions .lbl,.stage-bar .lbl{display:none}
   #quick-play .lbl{display:inline}
