@@ -115,3 +115,19 @@ Status, tracked separately:
 - **Engineering completion:** the correction is implemented and all automated suites pass. It is not yet merged into `dewcade/v0`.
 - **Product review readiness:** ready for the owner to play on the preview. The aesthetic verdict is hers. The independent critic is a proxy, not acceptance.
 - **Public release readiness:** not ready. Still open: no physical iOS/Android or separate-network test, STUN-only media (TURN not provisioned), no real soundtrack files, the English dictionary at 252 KB gzip, and client-trusted scores.
+
+## Arcade grows, and dewcade goes live (2026-12-10, late)
+
+Damla's additions, in her words: photobooth ("photobooth nerde", then "şimdi başla"); invite a friend into the arcade itself ("arkadaşımı arcade çağırmak da olsun"); chess at the tea table ("masada satranç var satranç da oynayalım"); hamsilyon reworked into the arcade inside a fishbowl ("krillion ... onu da arcade ekle ... bir yere fanus koy", "estetiğini uydurmamız lazım arcadeimize"). Plus visual corrections: games fill the screen (the marquee, the thick frame and bitbybit's scenery are removed), bitbybit in rich living palettes (plum night is the default, her pick), record cards as per-game shrines, and no em dashes in visible text.
+
+Built and verified:
+- **Photobooth** (`games/booth`): countdown with pose prompts, a four-frame strip in game-themed pixel frames, an optional palette pixel filter, save as PNG. In a room both faces share each frame. No image leaves the device. Unit tests 8/8.
+- **Chess** (`games/chess`): full rules (perft matches at the start position, Kiwipete and three more positions), a bot in a worker (hard ≤ 300 ms per move), room play with host validation. Unit tests 23/23.
+- **hamsilyon** (`games/hamsi`, `api/hamsi`): the same rules and question bank in a fishbowl, with its own signed-token API (`HAMSILYON_SECRET` set in the dewcade Vercel project). The question bank is not publicly downloadable.
+- **Shared arcade**: the room can stand in the arcade (`game: 'arcade'`). Each player sees the other's visitor and chat bubbles; the host taking the room back to the arcade brings everyone. Two-browser check passed (both visitors visible, the bubble shown).
+
+Live: https://dewcade.noseydewdrop.com (Vercel project `dewcade`, production deployed from a clean worktree of committed `dewcade/world`). GitHub repo renamed to `nosey-dewdrop/dewcade`. The relay `dewcade-relay-preview` admits the dewcade origins. The old https://idkname.vercel.app (old bitbybit, project `idkname`) is untouched.
+
+Verification at a9ca38f: unit 111/111, engine, routes (7), SEO (72 sitemap URLs), pinned ucuca core; browser smoke 30/30, room switch 13/13, report flow 9/9, invite 6/6. On the live domain: every route 200, chess/booth/hamsi load their start cards with no page errors, and the hamsi API answers.
+
+Still open: physical phone and separate-network tests; TURN; real soundtrack files; the photobooth with real cameras in a real room; hard chess bot strength; resign in friend chess games.
