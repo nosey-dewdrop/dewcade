@@ -26,7 +26,26 @@ body:not(.on-world) #world-host{visibility:hidden}
 #hud-menu .menu-only{display:inline-flex}
 .hud-actions .px-btn{white-space:nowrap}
 @media (min-width:761px){body.on-world .wordmark{visibility:hidden}}
-.hud-actions .px-btn.small{font-size:22px;min-height:44px;padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*4)}
+.hud-actions .px-btn.small{font-size:22px;padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*4)}
+/* world keys are wooden signs hanging from the ceiling on two ropes */
+#dew-hud{padding-top:0}
+.hang{position:relative;display:inline-flex;padding-top:16px}
+.hang::before,.hang::after{content:'';position:absolute;top:0;width:var(--u);height:18px;background:var(--wd3);box-shadow:var(--u) 0 0 var(--wd1)}
+.hang::before{left:12px}.hang::after{right:14px}
+.hud-actions .px-btn{height:46px;min-height:46px;vertical-align:top;align-items:center;background:var(--wd4);color:var(--cr0);text-shadow:0 2px 0 var(--wd1);
+  box-shadow:inset 0 0 0 var(--u) var(--ink1),inset 0 calc(var(--u)*-3) 0 var(--u) var(--wd2),inset 0 calc(var(--u)*2) 0 var(--u) var(--wd5)}
+.hud-actions .px-btn:hover{background:var(--wd5)}
+.hud-actions .px-btn.primary{background:var(--go3);color:var(--ink1);text-shadow:none;box-shadow:inset 0 0 0 var(--u) var(--ink1),inset 0 calc(var(--u)*-3) 0 var(--u) var(--go2),inset 0 calc(var(--u)*2) 0 var(--u) var(--go4)}
+.hud-actions .px-btn:focus-visible{box-shadow:inset 0 0 0 var(--u) var(--ink1),inset 0 0 0 calc(var(--u)*2) var(--cr0)}
+.hang:has(> #hud-more-wrap){display:none}
+body.on-records .hang:has(> #quick-play),body.on-records .hang:has(> #records-button){display:none}
+.wordmark{margin-top:10px}
+/* entering a machine: the zoomed world stays under the stage while it fades in */
+body.xfade #world-host{visibility:visible}
+#dew-stage.fade-in{animation:stage-in .45s steps(6) both}
+@keyframes stage-in{from{opacity:0}to{opacity:1}}
+.invite-games{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.invite-games .game-item{background:var(--cr0)}
 body.on-records #quick-play,body.on-records #records-button{display:none}
 #dew-world{position:fixed;inset:0;z-index:5;pointer-events:none}
 .world-hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);margin:0;pointer-events:none;background:rgba(23,19,31,.78);color:var(--cr1);padding:4px 12px 6px;font-size:18px;clip-path:var(--step);white-space:nowrap;transition:opacity .4s}
@@ -92,30 +111,34 @@ body:not(.on-stage) .stage-body{padding:0;display:block}
 body:not(.on-stage) #session-media{width:300px;max-height:40vh}
 body.on-records #dew-stage{position:fixed}
 
-/* ---------- records: a high-score board on the wall ---------- */
-#dew-records{position:relative;z-index:10;min-height:100%;padding:88px 16px 40px;background-color:var(--ink1);background-image:var(--stage-pattern,none);background-size:calc(var(--u)*16) calc(var(--u)*16)}
-.records-board{max-width:1180px;margin:0 auto}
+/* ---------- records: a chalkboard wall that fills the screen ---------- */
+#dew-records{position:relative;z-index:10;min-height:100%;padding:84px 24px 32px;background-color:var(--wd1);background-image:var(--stage-pattern,none);background-size:calc(var(--u)*16) calc(var(--u)*16)}
+.records-board.px-panel{max-width:1560px;margin:0 auto;min-height:calc(100vh - 120px);background:#1f3a33;color:var(--cr1);padding:28px 32px 32px;
+  box-shadow:inset 0 0 0 var(--u) var(--ink0),inset 0 0 0 calc(var(--u)*5) var(--wd3),inset 0 calc(var(--u)*-2) 0 calc(var(--u)*5) var(--wd1),inset 0 0 0 calc(var(--u)*6) var(--wd5),inset 0 0 0 calc(var(--u)*7) var(--ink0)}
 .records-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.records-head h1{margin:0;font-weight:400;font-size:clamp(34px,4vw,52px);color:var(--wd0)}
-#records-note{margin:6px 0 18px;color:var(--wd2)}
-.trophy-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.trophy{background:var(--ink1);color:var(--cr0);padding:14px 16px 16px;clip-path:var(--step2);box-shadow:inset 0 calc(var(--u)*3) 0 var(--game-color),inset 0 0 0 var(--u) var(--ink0);display:flex;flex-direction:column;gap:6px}
-.trophy h2{margin:6px 0 4px;font-weight:400;font-size:32px;color:var(--game-color)}
+.records-head h1{margin:0;font-weight:400;font-size:clamp(36px,4vw,60px);color:var(--cr0);text-shadow:0 3px 0 rgba(0,0,0,.25)}
+#records-note{margin:6px 0 18px;color:var(--cr2);opacity:.8}
+#records-list{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.trophy-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.trophy{background:rgba(255,246,226,.06);color:var(--cr0);padding:14px 16px 16px;clip-path:var(--step2);box-shadow:inset 0 calc(var(--u)*2) 0 var(--game-color),inset 0 0 0 var(--u) rgba(255,246,226,.18);display:flex;flex-direction:column;gap:6px;min-height:170px}
+.trophy h2{margin:6px 0 4px;font-weight:400;font-size:34px;color:var(--game-color);display:flex;align-items:center;gap:10px}
+.trophy h2::before{content:'';width:calc(var(--u)*7);height:calc(var(--u)*7);background:var(--go3);-webkit-mask:var(--trophy-ico) center/100% 100% no-repeat;mask:var(--trophy-ico) center/100% 100% no-repeat}
 .trophy p{margin:0;display:flex;align-items:baseline;gap:8px}
-.trophy p b{font-weight:400;font-size:34px;color:var(--go4)}
-.trophy p small{font-size:16px;color:var(--cr2)}
-.trophy .empty{color:var(--cr2);font-size:18px}
+.trophy p b{font-weight:400;font-size:38px;color:var(--go4)}
+.trophy p small{font-size:17px;color:var(--cr2)}
+.trophy .empty{color:var(--cr2);font-size:19px;opacity:.75}
 .trophy .px-btn{margin-top:auto;align-self:flex-start}
-.shared-board{margin-top:22px}
-.shared-board h2{font-weight:400;font-size:32px;margin:0 0 10px;color:var(--wd0)}
+.shared-board{margin:0}
+.shared-board h2{font-weight:400;font-size:34px;margin:0 0 10px;color:var(--cr0)}
 .board-filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
-.shared-board>p{color:var(--wd2);margin:4px 0 10px}
+.shared-board>p{color:var(--cr2);margin:4px 0 10px;opacity:.85}
 .shared-board ol{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:r}
-.shared-board li{counter-increment:r;display:flex;gap:12px;align-items:baseline;background:var(--cr0);padding:6px 12px 8px;clip-path:var(--step)}
-.shared-board li::before{content:counter(r);color:var(--wd3);min-width:2ch}
+.shared-board li{counter-increment:r;display:flex;gap:12px;align-items:baseline;background:rgba(255,246,226,.07);padding:6px 12px 8px;clip-path:var(--step)}
+.shared-board li::before{content:counter(r);color:var(--go3);min-width:2ch}
 .shared-board li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.shared-board li b{font-weight:400;font-size:24px;color:var(--wd1)}
+.shared-board li b{font-weight:400;font-size:24px;color:var(--go4)}
 .px-seg.wrap{flex-wrap:wrap}
+@media (max-width:1000px){#records-list{grid-template-columns:1fr}}
 
 /* ---------- dialogs ---------- */
 .px-dialog{border:0;padding:0;background:transparent;max-width:min(440px,calc(100vw - 24px));width:100%;color:var(--wd0)}
@@ -133,6 +156,10 @@ body.on-records #dew-stage{position:fixed}
   #dew-hud{padding:8px 10px}
   #records-button,#music-button,#sfx-button,#dew-language{display:none!important}
   #hud-more-wrap{display:block}
+  .hang:has(> #records-button),.hang:has(> #music-button),.hang:has(> #sfx-button),.hang:has(> #dew-language){display:none}
+  .hang:has(> #hud-more-wrap){display:inline-flex}
+  .hud-actions .px-btn{height:42px;min-height:42px}
+  .invite-games{grid-template-columns:1fr}
   .hud-actions{gap:6px}
   .hud-actions .lbl,.stage-bar .lbl{display:none}
   #quick-play .lbl{display:inline}
@@ -145,12 +172,14 @@ body.on-records #dew-stage{position:fixed}
   .stage-body{flex-direction:column;padding:6px;gap:6px}
   .cabinet{padding:6px 6px 8px;gap:6px}
   #session-media{flex:0 0 auto;max-height:32vh}
-  .trophy-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #dew-records{padding-top:72px}
+  #dew-records{padding:72px 8px 24px}
+  .records-board.px-panel{padding:18px 16px 20px}
+  .trophy{min-height:0}
   body:not(.on-stage) #dew-stage{inset:auto 8px 8px 8px;align-items:stretch}
   body:not(.on-stage) #session-media{width:auto;max-height:30vh}
 }
 @media (max-height:640px){.marquee{display:none}}
 .narrow-only{display:none}
 @media (max-width:760px){.marquee{display:none}.narrow-only{display:inline!important}.wide-only{display:none!important}}
-@media (prefers-reduced-motion:reduce){.screen-wrap.power-on{animation:none}}
+@media (prefers-reduced-motion:reduce){.screen-wrap.power-on,#dew-stage.fade-in{animation:none}}
+.js-sfx[aria-pressed]:not(:active){transform:none}
