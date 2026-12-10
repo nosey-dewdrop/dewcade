@@ -19,9 +19,10 @@
 .wg-board>canvas{display:block;image-rendering:pixelated;touch-action:none;outline:none;box-shadow:0 0 0 3px var(--ink1),0 6px 0 3px var(--ink0)}
 .wg-board>canvas:focus-visible{box-shadow:0 0 0 3px var(--go3),0 6px 0 3px var(--ink0)}
 .wg-board .px-overlay{background:rgba(23,19,31,.42)}
-.wg-cast{display:flex;justify-content:center;gap:calc(var(--u)*6);margin:0 0 calc(var(--u)*3)}
-.wg-cast figure{margin:0;display:grid;justify-items:center;gap:2px}
-.wg-cast .wg-portrait{width:144px!important;height:96px!important;image-rendering:pixelated}
+.wg-cast{margin:0;display:grid;justify-items:center;gap:2px}
+.wg-cast .wg-portrait{width:144px!important;height:102px!important;image-rendering:pixelated}
+.wg-cast .wg-portrait.small{width:96px!important;height:68px!important}
+.wg-cast:nth-child(2) img{animation-delay:.6s}
 .wg-cast figcaption{font-size:18px;color:var(--cr2)}
 .wg-cast figcaption b{font-weight:400;color:var(--g4);font-size:22px}
 .wg-pad{display:none;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,56px);gap:6px;justify-content:center;padding-bottom:4px;touch-action:none}
@@ -43,7 +44,8 @@
   .wg-stage-name{font-size:16px}
   .wg-bar{display:none}
   .wg-hud .wg-lens{display:none}
-  .wg-cast .wg-portrait{width:96px!important;height:64px!important}
+  .wg-cast .wg-portrait{width:96px!important;height:68px!important}
+  .wg-cast .wg-portrait.small{width:72px!important;height:51px!important}
 }
 @keyframes wg-flash{0%,50%{background:var(--ro1)}25%,75%{background:var(--ink1)}}
 @media (prefers-reduced-motion:reduce){.wg-hearts.wg-flash{animation:none}.wg-bar i{transition:none}}

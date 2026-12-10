@@ -10,34 +10,35 @@ import * as A from './art.js';
 // *-*-*-*-*-*-*-*-*-*-*-* words *-*-*-*-*-*-*-*-*-*-*-*
 const WORDS = {
   en: {
-    score: 'score', hearts: 'hearts', garden: 'garden', pause: 'Pause', resume: 'Resume',
-    tagline: 'Two little worms, one cottage garden. Eat together, bloom together.',
-    note: 'Bite close together for a bonus. New bushes sprout as the garden blooms.',
-    you: 'you', friend: 'friend', bot: 'bot gardener', keys: 'arrows or WASD to wiggle, P to pause',
+    score: 'score', hearts: 'hearts', garden: 'garden', pause: 'pause', heading: 'into the garden',
+    tagline: 'two little worms, one cottage garden. eat together, bloom together.',
+    note: 'bite close together for a bonus. new bushes sprout as the garden blooms.',
+    you: 'you', friend: 'friend', bot: 'bot gardener', away: 'away', keys: 'arrows or wasd to wiggle, p to pause',
     keysTouch: 'swipe on the garden or use the pad', waiting: 'waiting for the host…',
     stages: ['seeds', 'sprouts', 'buds', 'blossoms', 'meadow'], grows: 'the garden grows!',
     together: 'together!', bonk: 'bonk!', boop: 'boop!', go: 'go!',
-    bloomed: 'Full bloom!', rested: 'The garden rests', full: 'Not a leaf left', points: 'points',
-    reached: 'garden reached', bites: 'bites', togetherN: 'together', heartsLeft: n => `${n} ${n === 1 ? 'heart' : 'hearts'} left`, ending: ['full bloom!', 'the garden rests', 'not a leaf left'], yourTurn: 'now!',
-    again: 'Plant again', hostPaused: 'The host paused the garden.', paused: 'Paused', waitAgain: 'The host can plant a new garden.',
-    pad: 'Direction pad', dirs: ['Up', 'Left', 'Down', 'Right'], canvas: 'wiggle garden: two worms share fruit and grow the garden together',
-    heartsLabel: n => `${n} of 3 hearts left`, lens: (a, b) => `Pip ${a} long, Fern ${b} long`
+    bloomed: 'full bloom!', rested: 'the garden rests', full: 'not a leaf left', points: 'points',
+    reached: 'garden reached', bites: 'bites', togetherN: 'together', heartsLeft: n => `${n} ${n === 1 ? 'heart' : 'hearts'} left`, ending: ['full bloom!', 'the garden rests', 'not a leaf left'],
+    again: 'plant again', hostPaused: 'the host paused the garden.', paused: 'paused', waitAgain: 'the host can plant a new garden.',
+    pad: 'direction pad', dirs: ['up', 'left', 'down', 'right'], canvas: 'wiggle garden: two worms share fruit and grow the garden together',
+    heartsLabel: n => `${n} of 3 hearts left`, lens: (a, b) => `pip ${a} long, fern ${b} long`
   },
   tr: {
-    score: 'puan', hearts: 'can', garden: 'bahçe', pause: 'Mola', resume: 'Devam',
-    tagline: 'İki küçük tırtıl, bir bahçe. Birlikte ye, birlikte çiçeklen.',
-    note: 'Arka arkaya yiyin, bonus kazanın. Bahçe çiçeklendikçe yeni çalılar çıkar.',
-    you: 'sen', friend: 'arkadaş', bot: 'bahçıvan bot', keys: 'oklar ya da WASD ile kıvrıl, P ile mola',
+    score: 'puan', hearts: 'can', garden: 'bahçe', pause: 'mola', heading: 'bahçeye',
+    tagline: 'iki küçük tırtıl, bir bahçe. birlikte ye, birlikte çiçeklen.',
+    note: 'arka arkaya yiyin, bonus kazanın. bahçe çiçeklendikçe yeni çalılar çıkar.',
+    you: 'sen', friend: 'arkadaş', bot: 'bahçıvan bot', away: 'uzakta', keys: 'oklar ya da wasd ile kıvrıl, p ile mola',
     keysTouch: 'bahçeyi kaydır ya da tuşları kullan', waiting: 'oda sahibi bekleniyor…',
     stages: ['tohum', 'filiz', 'gonca', 'çiçek', 'çayır'], grows: 'bahçe büyüyor!',
     together: 'birlikte!', bonk: 'tonk!', boop: 'bup!', go: 'başla!',
-    bloomed: 'Bahçe çiçek açtı!', rested: 'Bahçe dinleniyor', full: 'Yer kalmadı', points: 'puan',
-    reached: 'bahçe evresi', bites: 'lokma', togetherN: 'birlikte', heartsLeft: n => `${n} can kaldı`, ending: ['çiçek açtı!', 'bahçe dinleniyor', 'yer kalmadı'], yourTurn: 'şimdi!',
-    again: 'Yeniden ek', hostPaused: 'Oda sahibi molaya aldı.', paused: 'Mola', waitAgain: 'Oda sahibi yeni bir bahçe ekebilir.',
-    pad: 'Yön tuşları', dirs: ['Yukarı', 'Sol', 'Aşağı', 'Sağ'], canvas: 'wiggle bahçesi: iki tırtıl meyveleri paylaşıp bahçeyi birlikte büyütür',
-    heartsLabel: n => `3 candan ${n} kaldı`, lens: (a, b) => `Pip ${a}, Fern ${b} boyunda`
+    bloomed: 'bahçe çiçek açtı!', rested: 'bahçe dinleniyor', full: 'yer kalmadı', points: 'puan',
+    reached: 'bahçe evresi', bites: 'lokma', togetherN: 'birlikte', heartsLabel: n => `3 candan ${n} kaldı`, heartsLeft: n => `${n} can kaldı`, ending: ['çiçek açtı!', 'bahçe dinleniyor', 'yer kalmadı'],
+    again: 'yeniden ek', hostPaused: 'oda sahibi molaya aldı.', paused: 'mola', waitAgain: 'oda sahibi yeni bir bahçe ekebilir.',
+    pad: 'yön tuşları', dirs: ['yukarı', 'sol', 'aşağı', 'sağ'], canvas: 'wiggle bahçesi: iki tırtıl meyveleri paylaşıp bahçeyi birlikte büyütür',
+    lens: (a, b) => `pip ${a}, fern ${b} boyunda`
   }
 };
+const IDLE_MS = 4000;
 const KEYMAP = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
 const unit = d => Array.isArray(d) && d.length === 2 && d.every(Number.isInteger) && Math.abs(d[0]) + Math.abs(d[1]) === 1;
 
@@ -113,7 +114,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   // One timeline for logic and effects: the RAF timestamp (same clock as performance.now in browsers).
   let clock = typeof performance !== 'undefined' ? performance.now() : 0;
   let prev = null, acc = 0, cdClock = 0, last = clock, raf = 0, dead = false, sendAt = -1e9, snapAt = 0;
-  let queue = [[], []], lastEv = 0, reported = false, shown = null;
+  let queue = [[], []], lastEv = 0, reported = false, shown = null, lastInput = [0, 0];
   const reduced = reducedMotion();
   const fx = { parts: [], texts: [], shake: 0, banner: null, bloomAt: [0, 0, 0, 0, 0, 0], goAt: -1e9, endAt: 0, resultAt: 0, flash: 0 };
   const seen = new Map();
@@ -230,6 +231,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
         broadcast();
       }
       if (player === 1 && payload.kind === 'direction' && unit(payload.d) && info().connected) {
+        lastInput[1] = clock;
         push(1, [payload.d[0], payload.d[1]]);
       }
       return;
@@ -293,7 +295,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     } else if (s.paused) {
       if (shown !== 'hostpause') {
         shown = 'hostpause';
-        screen.message(L.paused, L.hostPaused, []);
+        screen.message(L.paused, L.hostPaused, [], cast('sleep', 2, false));
       }
     } else if (shown) {
       screen.hide();
@@ -326,6 +328,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       session?.send({ kind: 'direction', d });
       return;
     }
+    lastInput[0] = clock;
     push(0, d);
   }
   window.addEventListener('keydown', e => {
@@ -386,6 +389,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     acc = 0;
     cdClock = 0;
     queue = [[], []];
+    lastInput = [clock, clock];
     prev = null;
     reported = false;
     lastEv = 0;
@@ -405,7 +409,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     broadcast();
     if (p) {
       shown = 'pause';
-      screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: coarse() ? L.keysTouch : L.keys });
+      screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: coarse() ? L.keysTouch : L.keys, art: cast('sleep', 2, false) });
     } else {
       screen.hide();
       shown = null;
@@ -419,25 +423,20 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       b.id = 'wiggle-start';
     }
   }
-  function cast() {
-    const me = seat(), names = info().names || [];
-    const who = i => (i === me ? L.you : solo() ? L.bot : names[i] || L.friend);
-    return h('div', { class: 'wg-cast' }, ...[0, 1].map(i => {
-      const portrait = A.icon({ width: 48, height: 32 }, 3, x => {
-        A.drawWorm(x, { ox: 0, oy: 0 }, { d: [1, 0] }, i, [[35, 19], [26, 19], [18, 20], [11, 20]], 600 + i * 300, { mood: 'happy', moving: false });
-      });
-      portrait.className = 'wg-portrait';
-      return h('figure', {}, portrait, h('figcaption', {}, h('b', {}, A.WORM[i].name), ' ', who(i)));
-    }));
+  // Pip and Fern react on every card: happy on the title, asleep on pause,
+  // cheering on a bloom, seeing stars when the garden rests.
+  function cast(mood = 'happy', scale = 3, names = true) {
+    const me = seat(), list = info().names || [];
+    const who = i => (i === me ? L.you : solo() ? L.bot : String(list[i] || L.friend).toLocaleLowerCase(lang));
+    return [0, 1].map(i => {
+      const portrait = A.icon({ width: 48, height: 34 }, scale, x => A.paintPortrait(x, i, mood));
+      portrait.className = 'wg-portrait' + (scale < 3 ? ' small' : '');
+      return h('figure', { class: 'wg-cast' }, portrait, names ? h('figcaption', {}, h('b', {}, A.WORM[i].name), ' ', who(i)) : null);
+    });
   }
   function showTitle() {
     shown = 'title';
-    screen.title({ title: 'wiggle', tagline: L.tagline, note: L.note, keys: coarse() ? L.keysTouch : L.keys, onStart: start });
-    const panel = screen.el.querySelector('.px-panel');
-    const tag = panel?.querySelector('p');
-    if (tag) {
-      tag.after?.(cast());
-    }
+    screen.title({ title: L.heading, tagline: L.tagline, note: L.note, keys: coarse() ? L.keysTouch : L.keys, onStart: start, art: cast('happy', 3) });
     markStart();
     // Guests and watchers see the same start key, resting until the host plants the garden.
     const key = screen.el.querySelector('#wiggle-start');
@@ -465,7 +464,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     screen.result({
       title, score: s.score, label: L.points, best: record.prev, isBest: record.isBest,
       lines: [`${L.reached} ${s.stage + 1}/5 ${L.stages[s.stage]}`, `${s.bites} ${L.bites}, ${s.together} ${L.togetherN}, ${L.heartsLeft(s.hearts)}`].concat(guest() ? [L.waitAgain] : []),
-      onAgain: guest() ? null : start, onQuit: quit, againLabel: L.again
+      onAgain: guest() ? null : start, onQuit: quit, againLabel: L.again,
+      art: cast(s.result === 'bloomed' ? 'cheer' : s.result === 'rested' ? 'dizzy' : 'idle', 2, false)
     });
     markStart();
   }
@@ -481,7 +481,18 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   // *-*-*-*-*-*-*-*-*-*-*-* host loop *-*-*-*-*-*-*-*-*-*-*-*
   function tick() {
     prev = s.snakes.map(a => a.body.map(p => [p[0], p[1]]));
-    const want = [queue[0].shift() || null, solo() ? G.botWant(s, 1) : queue[1].shift() || null];
+    // Solo: Fern is the bot gardener. Together: a player idle for a few seconds
+    // gets a gentle autopilot so one absent partner cannot spend the shared hearts.
+    const want = [0, 1].map(i => {
+      if (i === 1 && solo()) {
+        s.snakes[1].au = false;
+        return G.botWant(s, 1);
+      }
+      const asked = queue[i].shift() || null;
+      const idle = !solo() && clock - lastInput[i] > IDLE_MS;
+      s.snakes[i].au = idle;
+      return idle ? G.safeWant(s, i) : asked;
+    });
     G.step(s, Math.random, want);
     broadcast();
     consume();
@@ -547,7 +558,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const x = e.x !== undefined ? A.cellX(v, e.x) : A.cellX(v, s.w / 2), y = e.y !== undefined ? A.cellY(v, e.y) : A.cellY(v, s.h / 2);
     if (e.k === 'eat') {
       burst(x, y, A.FOOD_COLORS[e.f], 10, { speed: 1.1 });
-      float('+' + e.p + (e.c >= 3 ? ' X' + e.c : ''), x, y - 12, e.f === 'gold' || e.c >= 3 ? 'go4' : 'cr0');
+      float('+' + e.p + (e.c >= 3 ? ' x' + e.c : ''), x, y - 12, e.f === 'gold' || e.c >= 3 ? 'go4' : 'cr0');
       if (e.f === 'gold') {
         sfx.great(3);
       } else {
@@ -692,12 +703,14 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
         ctx.drawImage(A.art().mini, pts[0][0] + 6, pts[0][1] - 15);
       }
       if (m === 'sleep' && Math.floor(t / 600 + i) % 2) {
-        A.label(ctx, 'Z', pts[0][0] + 7, pts[0][1] - 16, 'cr0');
+        A.label(ctx, 'z', pts[0][0] + 7, pts[0][1] - 20, 'cr0');
       }
       if (s.on && !s.over && (s.cd > 0 || s.tick < 18)) {
         const names = info().names || [];
         const tag = i === seat() ? L.you : solo() ? 'fern' : names[i] || L.friend;
-        A.label(ctx, String(tag).slice(0, 10).toUpperCase(), pts[0][0], pts[0][1] - 22, i === seat() ? 'go4' : 'cr0');
+        A.label(ctx, String(tag).slice(0, 10).toLocaleLowerCase(lang), pts[0][0], pts[0][1] - 27, i === seat() ? 'go4' : 'cr0');
+      } else if (s.on && !s.over && a.au && !solo()) {
+        A.label(ctx, L.away, pts[0][0], pts[0][1] - 27, 'mt4');
       }
     }
     drawParticles(t);
@@ -833,7 +846,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     lastEv = s.evn;
     relayout(true);
     shown = 'pause';
-    screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: L.keys });
+    screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: L.keys, art: cast('sleep', 2, false) });
   } else if (guest()) {
     s = G.newGame(24, 16, () => 0.5);
     relayout(true);

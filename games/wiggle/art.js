@@ -835,11 +835,28 @@ export function sign(ctx, cx, cy, lines, { scale = 1, pad = 5 } = {}) {
 export function measureSign(str, scale = 1) {
   return measure(str, { font: 'sign', scale });
 }
+// A small ink plate with lowercase lettering and a pointer, for name tags and points.
 export function label(ctx, str, x, y, c = 'cr0') {
-  const w = measure(str, { font: 'tiny' });
-  rect(ctx, x - Math.ceil(w / 2) - 2, y - 1, w + 4, 7, 'ink1');
-  text(ctx, str, x, y, c, { font: 'tiny', align: 'center' });
-  px(ctx, x - 1, y + 6, 'ink1', 3, 1);
-  px(ctx, x, y + 7, 'ink1');
+  const w = measure(str, { font: 'sign' });
+  rect(ctx, x - Math.ceil(w / 2) - 2, y - 1, w + 4, 10, 'ink1');
+  text(ctx, str, x, y - 1, c, { font: 'sign', align: 'center' });
+  px(ctx, x - 1, y + 9, 'ink1', 3, 1);
+  px(ctx, x, y + 10, 'ink1');
+}
+// Overlay portraits: one worm reacting (happy, cheer, sleep, dizzy) on a 48x34 card.
+export function paintPortrait(ctx, i, mood, now = 600) {
+  const body = [[35, 21], [26, 21], [18, 22], [11, 22]];
+  drawWorm(ctx, { ox: 0, oy: 0 }, { d: [1, 0] }, i, body, now + i * 300, { mood, moving: false });
+  if (mood === 'dizzy') {
+    const A = art();
+    ctx.drawImage(A.star, 26, 3);
+    ctx.drawImage(A.star, 40, 6);
+  } else if (mood === 'sleep') {
+    text(ctx, 'z', 43, 3, 'cr0', { font: 'sign' });
+    text(ctx, 'z', 39, -1, 'cr1', { font: 'sign' });
+  } else if (mood === 'cheer') {
+    sparkle(ctx, 8, 6, 2, 'go4');
+    sparkle(ctx, 44, 4, 1, 'cr0');
+  }
 }
 export { px, oval, ditherOval, PAL, DIZZY };

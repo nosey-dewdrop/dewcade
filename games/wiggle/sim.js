@@ -75,8 +75,8 @@ export function newGame(w, h, rand = Math.random) {
   const s = {
     v: 1, w, h, seed: Math.floor(rand() * 2147483647), tick: 0, ms: SPEED[0], cd: 0, on: false,
     snakes: [
-      { body: [[3, a], [2, a], [1, a]], d: [1, 0], g: 0, dz: 0, ate: -99 },
-      { body: [[w - 4, b], [w - 3, b], [w - 2, b]], d: [-1, 0], g: 0, dz: 0, ate: -99 }
+      { body: [[3, a], [2, a], [1, a]], d: [1, 0], g: 0, dz: 0, ate: -99, au: false },
+      { body: [[w - 4, b], [w - 3, b], [w - 2, b]], d: [-1, 0], g: 0, dz: 0, ate: -99, au: false }
     ],
     food: [], bushes: [], score: 0, bites: 0, stage: 0, hearts: HEARTS, together: 0,
     combo: 0, comboAt: -99, pairAt: -99, over: false, paused: false, result: '', ev: [], evn: 0
@@ -480,6 +480,43 @@ export function botWant(s, i, rand = Math.random) {
   return DIRS[choice];
 }
 
+// Gentle autopilot for a partner who stepped away: no food chasing, it only
+// keeps the worm out of walls, bushes and small pockets until they steer again.
+export function safeWant(s, i) {
+  const a = s.snakes[i];
+  if (!s.on || s.over || s.cd > 0 || !a.body.length || a.dz > 0) {
+    return null;
+  }
+  const m = occupancy(s), [hx, hy] = a.body[0];
+  if (a.g === 0 && a.body.length > 1) {
+    const [tx, ty] = a.body[a.body.length - 1];
+    m[ty * s.w + tx] = 0;
+  }
+  for (const b of s.bushes) {
+    if (SPROUT - (s.tick - b.t) <= 3) {
+      m[b.y * s.w + b.x] = 2;
+    }
+  }
+  const o = s.snakes[1 - i];
+  if (o.body.length && o.dz === 0) {
+    const [ox, oy] = o.body[0];
+    for (const [dx, dy] of DIRS) {
+      if (inside(s, ox + dx, oy + dy) && m[(oy + dy) * s.w + ox + dx] === 0) {
+        m[(oy + dy) * s.w + ox + dx] = 5;
+      }
+    }
+  }
+  const need = a.body.length + 2;
+  const options = DIRS.filter(d => canTurn(a, d) && freeCell(s, m, hx + d[0], hy + d[1]))
+    .map(d => [d, area(s, m, hx + d[0], hy + d[1], need + 8)]);
+  const ahead = options.find(([d]) => d[0] === a.d[0] && d[1] === a.d[1]);
+  if (ahead && ahead[1] >= need) {
+    return null;
+  }
+  options.sort((p, q) => q[1] - p[1]);
+  return options.length ? options[0][0] : null;
+}
+
 // *-*-*-*-*-*-*-*-*-*-*-* snapshot validation *-*-*-*-*-*-*-*-*-*-*-*
 // Guests trust nothing: every field is type- and range-checked and copied.
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
@@ -500,10 +537,10 @@ export function clean(v) {
   const snakes = [];
   for (const a of v.snakes) {
     if (!a || typeof a !== 'object' || !Array.isArray(a.body) || a.body.length < 1 || a.body.length > w * h || !a.body.every(pt)
-      || !unit(a.d) || !int(a.g, 0, w * h) || !int(a.dz, 0, DIZZY) || !int(a.ate, -99, big)) {
+      || !unit(a.d) || !int(a.g, 0, w * h) || !int(a.dz, 0, DIZZY) || !int(a.ate, -99, big) || typeof a.au !== 'boolean') {
       return null;
     }
-    snakes.push({ body: a.body.map(p => [p[0], p[1]]), d: [a.d[0], a.d[1]], g: a.g, dz: a.dz, ate: a.ate });
+    snakes.push({ body: a.body.map(p => [p[0], p[1]]), d: [a.d[0], a.d[1]], g: a.g, dz: a.dz, ate: a.ate, au: a.au });
   }
   if (!Array.isArray(v.food) || v.food.length > 4 || !Array.isArray(v.bushes) || v.bushes.length > 24 || !Array.isArray(v.ev) || v.ev.length > 10) {
     return null;
