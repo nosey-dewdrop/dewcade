@@ -2,7 +2,7 @@
 // friend in the room. Host-authoritative online: the guest sends a move, the
 // host checks it with the rules engine and broadcasts the whole game (start
 // FEN plus uci moves), which every receiver replays and verifies.
-import { PAL, crisp, reducedMotion, rect, text } from '../common/pixel.js';
+import { PAL, crisp, reducedMotion, rect, text, measure } from '../common/pixel.js';
 import { sfx } from '../common/sfx.js';
 import { overlay, theme, h } from '../common/screens.js';
 import * as R from './rules.js';
@@ -78,7 +78,7 @@ const CSS = `
 .ch-side .ch-who{flex:1 1 auto}
 .ch-side .ch-adv{order:2;margin-left:auto}
 .ch-side .ch-caps{order:3;flex:1 0 100%;justify-content:flex-start;padding-left:46px}
-.ch-caps:empty{display:none}
+.ch-caps:empty,.ch-caps[hidden],.ch-adv[hidden]{display:none}
 .ch-moves{flex:1 1 auto;min-height:0;overflow:auto;background:rgba(23,19,31,.72);clip-path:var(--step);padding:10px 12px;font-size:22px;color:var(--cr1);display:grid;grid-template-columns:auto 1fr 1fr;column-gap:10px;row-gap:3px;align-content:start;scrollbar-width:thin}
 .ch-moves i{font-style:normal;color:var(--cr2);opacity:.7}
 .ch-moves span.last{color:var(--g4)}
@@ -141,6 +141,8 @@ const savePrefs = p => { try { localStorage.setItem(PREF_KEY, JSON.stringify(p))
 const PROMOS = ['q', 'r', 'b', 'n'];
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const F = A.FRAME;
+const TRAY_W = 64, TRAY_GAP = 4, TRAY_H = 17, ROW_H = 18;   // art pixels
+const kindOf = t => (t === R.PAWN ? 0 : t === R.KNIGHT || t === R.BISHOP ? 1 : 2);
 const pieceKey = p => [(p & 8) ? 'b' : 'w', R.LETTERS[p & 7]];
 
 // *-*-*-*-*-*-*-*-*-*-*-* network state *-*-*-*-*-*-*-*-*-*-*-*
@@ -294,20 +296,30 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     } else css = best.k / dpr;
     const { k, S } = best, NB = 8 * S + 2 * F, boardCss = NB * css;
     const cw = Math.ceil(W / css), ch = Math.ceil(H / css);
-    let bx, by, movesH = 0;
+    // Captured pieces lie on the rug beside the board: a column left of the
+    // board on wide screens, a strip above and below it on tall ones. They
+    // only use free rug; when there is none they fall back to the cards.
+    let bx, by, movesH = 0, tray = null, trayW = 0, stripC = 0;
     if (land) {
-      const gw = boardCss + GAP + sideW;
-      bx = Math.max(PAD, (W - gw) / 2); by = (H - boardCss) / 2;
+      const gw = boardCss + GAP + sideW, free = W - gw - PAD * 2;
+      trayW = Math.min(TRAY_W, Math.floor(free / css) - TRAY_GAP);
+      if (trayW >= 40) {
+        tray = 'side';
+        const tc = (trayW + TRAY_GAP) * css;
+        bx = Math.max(PAD, (W - gw - tc) / 2) + tc;
+      } else { trayW = 0; bx = Math.max(PAD, (W - gw) / 2); }
+      by = (H - boardCss) / 2;
     } else {
       // a tall phone has room under the board: the move list lives there
-      const base = topH + GAP + boardCss + GAP + botH + (helpH ? GAP + helpH : 0);
+      let base = topH + GAP + boardCss + GAP + botH + (helpH ? GAP + helpH : 0);
+      if (H - PAD * 2 - base >= 2 * TRAY_H * css) { tray = 'strip'; stripC = TRAY_H * css; base += 2 * stripC; }
       movesH = Math.min(170, H - PAD * 2 - base - GAP);
       if (movesH < 84) movesH = 0;
       const gh = base + (movesH ? GAP + movesH : 0);
-      bx = (W - boardCss) / 2; by = Math.max(PAD, (H - gh) / 2) + topH + GAP;
+      bx = (W - boardCss) / 2; by = Math.max(PAD, (H - gh) / 2) + topH + GAP + stripC;
     }
     const ox = Math.round(bx / css), oy = Math.round(by / css);
-    lay = { k, S, cw, ch, ox, oy, css, land, NB };
+    lay = { k, S, cw, ch, ox, oy, css, land, NB, tray, trayW };
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     cv.style.width = cw * css + 'px'; cv.style.height = ch * css + 'px';
     crisp(ctx);
@@ -319,16 +331,17 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       if (side.firstChild !== cards.top.el || side.childNodes.length !== 5) side.replaceChildren(cards.top.el, moveList, assistBar, cards.bottom.el, keysRow);
     } else {
       if (hintBtn.parentNode !== assistBar) assistBar.prepend(hintBtn);
+      const under = byc + boardCss + stripC;
       if (helpH) {
-        Object.assign(helpPane.style, { left: bxc + 'px', top: byc + boardCss + GAP + botH + GAP + 'px', width: boardCss + 'px', height: helpH + 'px' });
+        Object.assign(helpPane.style, { left: bxc + 'px', top: under + GAP + botH + GAP + 'px', width: boardCss + 'px', height: helpH + 'px' });
         if (helpPane.firstChild !== assistBar) helpPane.replaceChildren(assistBar);
       }
-      Object.assign(top.style, { left: bxc + 'px', top: byc - GAP - topH + 'px', width: boardCss + 'px', height: topH + 'px' });
-      Object.assign(bottom.style, { left: bxc + 'px', top: byc + boardCss + GAP + 'px', width: boardCss + 'px', height: botH + 'px' });
+      Object.assign(top.style, { left: bxc + 'px', top: byc - stripC - GAP - topH + 'px', width: boardCss + 'px', height: topH + 'px' });
+      Object.assign(bottom.style, { left: bxc + 'px', top: under + GAP + 'px', width: boardCss + 'px', height: botH + 'px' });
       if (top.firstChild !== cards.top.el) top.replaceChildren(cards.top.el);
       if (bottom.firstChild !== cards.bottom.el) bottom.replaceChildren(cards.bottom.el, keysRow);
       if (movesH) {
-        Object.assign(below.style, { left: bxc + 'px', top: byc + boardCss + GAP + botH + GAP + (helpH ? helpH + GAP : 0) + 'px', width: boardCss + 'px', height: movesH + 'px' });
+        Object.assign(below.style, { left: bxc + 'px', top: under + GAP + botH + GAP + (helpH ? helpH + GAP : 0) + 'px', width: boardCss + 'px', height: movesH + 'px' });
         if (below.firstChild !== moveList) below.replaceChildren(moveList);
       } else if (moveList.parentNode === below) below.replaceChildren();
     }
@@ -501,7 +514,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       slides.push({ p: R.ROOK | (p & 8), from: R.sq(kingSide ? 7 : 0, r), to: R.sq(kingSide ? 5 : 3, r) });
     }
     const dur = still ? 0 : dropped ? 70 : 210;
-    anim = { slides, t0: clock, dur, cap: mv.captured ? { p: mv.captured, sq: mv.capSq } : null, mv, landed: false };
+    anim = { slides, t0: clock, dur, cap: mv.captured ? { p: mv.captured, sq: mv.capSq } : null, mv, landed: false, ply: game.moves.length - 1 };
     if (still) settle();
   }
   // the slide has landed: sounds, the capture pop, promotion sparkle
@@ -510,7 +523,11 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     anim.landed = true;
     const { mv } = anim;
     const [tx, ty] = sqXY(mv.to), S = lay.S;
-    if (anim.cap) pop(anim.cap.p, anim.cap.sq);
+    if (anim.cap) {
+      pop(anim.cap.p, anim.cap.sq);
+      // the taken piece lifts off and is set down in its taker's tray
+      if (lay.tray && !still) { const [cx, cy] = sqXY(anim.cap.sq); flights.push({ ply: anim.ply, p: anim.cap.p, x: cx, y: cy, t0: clock + 90, dur: 340 }); }
+    }
     else sfx.place((mv.piece & 8) ? -3 : 0);
     if (mv.flags & R.F_CASTLE) setTimeout(() => !dead && sfx.place(5), 90);
     if (mv.promo) { burst(tx + S / 2, ty + S / 2, ['go4', 'go3', 'cr0', 'wh'], 16, 1.2); sfx.good(4); }
@@ -582,7 +599,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (oneMore) {
       applyMove(g.moves[g.moves.length - 1], { by: 'them' });
     } else if (!same) {
-      game = g; anim = null; sel = -1; legalFrom = []; picker = null; drag = null;
+      game = g; anim = null; sel = -1; legalFrom = []; picker = null; drag = null; flights = [];
       lastMove = g.moves.length ? (() => { const u = g.moves[g.moves.length - 1]; return { from: R.sqParse(u.slice(0, 2)), to: R.sqParse(u.slice(2, 4)) }; })() : null;
       boardKey = '';
       mateAt = R.status(g).reason === 'checkmate' ? clock - 400 : 0;
@@ -603,7 +620,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     human = c; paused = false; reported = false; overAt = 0; mateAt = 0;
     assist = mode === 'bot' && LEVELS.includes(level) ? { ...prefs.assists[level] } : { threats: false, hint: false, arrow: false };
     hinted = new Set(); dropHint();
-    sel = -1; legalFrom = []; picker = null; drag = null; anim = null; parts = []; lastMove = null; checkAt = -1e9;
+    sel = -1; legalFrom = []; picker = null; drag = null; anim = null; parts = []; lastMove = null; checkAt = -1e9; flights = [];
     cursor = R.sq(4, c === 'w' ? 1 : 6);
     boardKey = ''; hudKey = '';
     layout();
@@ -630,6 +647,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     st.moves = game.moves.slice(); st.n++;
     dropHint();
     for (const i of [...hinted]) if (i >= game.moves.length) hinted.delete(i);
+    flights = flights.filter(f => f.ply < game.caps.length);
     anim = null; sel = -1; legalFrom = []; picker = null; drag = null;
     const u = game.moves[game.moves.length - 1];
     lastMove = u ? { from: R.sqParse(u.slice(0, 2)), to: R.sqParse(u.slice(2, 4)) } : null;
@@ -852,7 +870,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   function syncHud() {
     const status = st.phase === 'title' ? null : statusNow();
     const bottomColor = flip() ? 'b' : 'w', topColor = bottomColor === 'w' ? 'b' : 'w';
-    const key = [st.phase, st.mode, st.level, game.moves.length, turn(), botBusy, paused, bottomColor, online(), role(), human, lay.land, moveList.isConnected, assist.threats, assist.hint, assist.arrow, hintBusy, hinted.size].join('|');
+    const key = [st.phase, st.mode, st.level, game.moves.length, turn(), botBusy, paused, bottomColor, online(), role(), human, lay.land, lay.tray, moveList.isConnected, assist.threats, assist.hint, assist.arrow, hintBusy, hinted.size].join('|');
     if (key === hudKey) return;
     hudKey = key;
     const mat = c => captured(c === 'w' ? 'b' : 'w').reduce((n, p) => n + VALUE[R.LETTERS[p & 7]], 0);
@@ -871,6 +889,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       const taken = captured(c === 'w' ? 'b' : 'w');
       const dpr = window.devicePixelRatio || 1, cs = lay.land ? 2 : (dpr >= 2 ? Math.round(1.4 * dpr) / dpr : 1);
       cd.caps.style.setProperty('--cap', 12 * cs + 'px');
+      cd.caps.hidden = !!lay.tray; cd.adv.hidden = !!lay.tray;
       // one icon per kind with a count keeps the card to a single line
       const groups = [];
       for (const p of taken) { const g = groups.find(x => x.p === p); if (g) g.n++; else groups.push({ p, n: 1 }); }
@@ -957,6 +976,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     // the board's own shadow on the rug, then the board
     ctx.globalAlpha = 0.35; rect(ctx, ox + 2, oy + 3, lay.NB, lay.NB, 'ro0'); ctx.globalAlpha = 1;
     ctx.drawImage(boardCv, ox, oy);
+    drawTrays();
     const status = st.phase === 'title' ? null : statusNow();
     // last move tint
     if (lastMove) for (const s of [lastMove.from, lastMove.to]) tintSq('last', s);
@@ -1043,7 +1063,97 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       A.arrow(ctx, fx + h0 + ux * 3, fy + h0 + uy * 3, tx + h0 - ux * S * 0.32, ty + h0 - uy * S * 0.32, 'go4', 'ink0');
     }
     if (picker) drawPicker();
+    drawFlights();
     drawParts();
+  }
+  // *-*-*-*-*-*-*-*-*-*-*-* capture trays *-*-*-*-*-*-*-*-*-*-*-*
+  let flights = [];
+  const VAL = p => VALUE[R.LETTERS[p & 7]];
+  // pieces taken by colour `by`, pawns first, then knights and bishops, then rooks and queens
+  function trayList(by) {
+    const out = [];
+    game.caps.forEach((p, ply) => { if (p && ((p & 8) ? 'b' : 'w') !== by) out.push({ p, ply }); });
+    return out.sort((a, b) => kindOf(a.p & 7) - kindOf(b.p & 7) || (a.p & 7) - (b.p & 7) || a.ply - b.ply);
+  }
+  // Where each taken piece rests: sprite top-left per ply, plus the anchor for the badge.
+  function trayLayout(list, near) {
+    const slots = new Map();
+    if (!lay.tray) return { slots, badge: null };
+    const { ox, oy, NB } = lay;
+    if (lay.tray === 'strip') {
+      // one row along the board edge, a small gap between kinds; squeeze when long
+      const base = near ? oy + NB + TRAY_H - 2 : oy - 2, room = NB - 2 * F - 18;
+      let steps = null;
+      for (const st2 of [[13, 13, 13], [9, 11, 12], [6, 9, 10], [5, 7, 8], [4, 6, 6], [3, 4, 4], [2, 3, 3]]) {
+        let x = 0, prev = -1;
+        list.forEach((c, i) => { const k = kindOf(c.p & 7); if (i) x += k !== prev ? 15 : st2[k]; prev = k; });
+        if (!list.length || x + 12 <= room) { steps = st2; break; }
+      }
+      steps = steps || [2, 3, 3];
+      let x = ox + F, prev = -1;
+      list.forEach((c, i) => { const k = kindOf(c.p & 7); if (i) x += k !== prev ? 15 : steps[k]; prev = k; slots.set(c.ply, [x, base]); });
+      return { slots, badge: [ox + NB - F, base - 11, 'right'] };
+    }
+    // beside the board: a row per kind, right-aligned against the board edge
+    const rows = [0, 1, 2].map(k => list.filter(c => kindOf(c.p & 7) === k)).filter(r => r.length);
+    const right = ox - TRAY_GAP;
+    rows.forEach((row, i) => {
+      // side by side while they fit, gently overlapped when the row grows long
+      const step = row.length > 1 ? Math.min(13, Math.floor((lay.trayW - 12) / (row.length - 1))) : 0;
+      const base = near ? oy + NB - 4 - (rows.length - 1 - i) * ROW_H : oy + 4 + 15 + i * ROW_H;
+      const left = right - (12 + step * (row.length - 1));
+      row.forEach((c, j) => slots.set(c.ply, [left + j * step, base]));
+    });
+    const n = rows.length;
+    const badgeY = near ? oy + NB - 4 - (n - 1) * ROW_H - 15 - 12 : oy + 4 + 15 + (n - 1) * ROW_H + 4;
+    return { slots, badge: [right, n ? badgeY : (near ? oy + NB - 14 : oy + 4), 'right'] };
+  }
+  const flying = ply => flights.some(f => f.ply === ply);
+  function drawTrays() {
+    if (!lay.tray || st.phase === 'title') return;
+    const near = flip() ? 'b' : 'w', far = near === 'w' ? 'b' : 'w';
+    const mat = by => trayList(by).reduce((n, c) => n + VAL(c.p), 0), diff = mat(near) - mat(far);
+    for (const [by, isNear] of [[near, true], [far, false]]) {
+      const list = trayList(by), { slots, badge } = trayLayout(list, isNear);
+      for (const c of list) {
+        if (flying(c.ply)) continue;
+        const [x, base] = slots.get(c.ply), [pc, t] = pieceKey(c.p), spr = A.piece(pc, t);
+        ctx.globalAlpha = 0.35; A.shadow(ctx, x + 6, base - 1, 5, 'ro0'); ctx.globalAlpha = 1;
+        ctx.drawImage(spr, x, base - spr.height);
+      }
+      const lead = isNear ? diff : -diff;
+      if (lead > 0 && badge) drawBadge('+' + lead, badge[0], badge[1]);
+    }
+  }
+  function drawBadge(str, right, y) {
+    const w = measure(str, { font: 'tiny' }) + 6, x = right - w;
+    rect(ctx, x, y, w, 10, 'ink0'); rect(ctx, x + 1, y + 1, w - 2, 8, 'ink1'); rect(ctx, x + 1, y + 8, w - 2, 1, 'ink0');
+    text(ctx, str, x + 3, y + 2, 'go4', { font: 'tiny' });
+  }
+  function drawFlights() {
+    if (!flights.length) return;
+    const near = flip() ? 'b' : 'w';
+    const keep = [];
+    for (const f of flights) {
+      const by = ((f.p & 8) ? 'b' : 'w') === 'w' ? 'b' : 'w';
+      const { slots } = trayLayout(trayList(by), by === near);
+      const slot = slots.get(f.ply);
+      if (!slot) continue;
+      const [pc, t] = pieceKey(f.p), spr = A.piece(pc, t), k = (clock - f.t0) / f.dur;
+      const sx = f.x + ((lay.S - spr.width) >> 1), sy = f.y + lay.S - 1 - spr.height, tx = slot[0], ty = slot[1] - spr.height;
+      if (k < 0) { keep.push(f); continue; }
+      if (k >= 1) {
+        // set down: a small pop of its own colours and a soft click
+        const colors = pc === 'w' ? ['cr0', 'cr2', 'go4'] : ['pu3', 'pu2', 'go4'];
+        burst(tx + 6, ty + spr.height - 3, colors, 7, 0.6);
+        sfx.pop(pc === 'w' ? 5 : 2);
+        continue;
+      }
+      keep.push(f);
+      const e = 1 - Math.pow(1 - k, 2), q = Math.floor(e * 8) / 8, lift = Math.round(Math.sin(Math.PI * q) * 10);
+      ctx.drawImage(spr, Math.round(sx + (tx - sx) * q), Math.round(sy + (ty - sy) * q - lift));
+    }
+    flights = keep;
   }
   function drawToppled(p, x, y) {
     const [c, t] = pieceKey(p), spr = A.piece(c, t);
