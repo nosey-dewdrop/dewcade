@@ -35,10 +35,12 @@ try{
   if(route.id==='ucuca'){const word=await page.evaluate(async()=>{const language=document.querySelector('.ucuca-languages [aria-pressed=true]').textContent;const data=await(await import('/games/ucuca/core/'+language+'.mjs')).load();const start=document.querySelector('.ucuca-required').textContent;return data.KELIMELER.split('\n').find(w=>w.startsWith(start)&&w!==document.querySelector('.ucuca-chain li').textContent);});await page.locator('.ucuca-input').fill(word);await page.locator('.ucuca-add').click();await page.waitForFunction(()=>document.querySelectorAll('.ucuca-chain li').length===2);}
   else if(route.id==='bitbybit'){await page.waitForFunction(()=>window.__idkname.view()?.players[0].piece);const locks=await page.evaluate(()=>window.__idkname.view().players[0].locks);await page.keyboard.press('Space');await page.waitForFunction(n=>window.__idkname.view().players[0].locks>n,locks);}
   else if(route.id==='boop'||route.id==='wiggle'){
-   const minY=()=>{const cv=document.querySelector('#active-game canvas'),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let y=cv.height;for(let i=0;i<d.length;i+=4)if(d[i]===231&&d[i+1]===148&&d[i+2]===156)y=Math.min(y,Math.floor(i/4/cv.width));return y;};
-   await page.waitForTimeout(40);const before=await page.evaluate(minY);
-   if(route.id==='boop'){await page.keyboard.down('ArrowDown');await page.waitForTimeout(150);await page.keyboard.up('ArrowDown');}else{await page.keyboard.press('ArrowUp');await page.waitForTimeout(250);}
-   const after=await page.evaluate(minY);if(route.id==='boop'?after<=before:after>=before)throw Error(route.id+': input movement not observed');
+   const sel=route.id==='boop'?'#active-game canvas.boop-cv':'#active-game canvas[role="img"]';
+   await page.waitForTimeout(route.id==='boop'?600:2300);
+   const minY=sel=>{const cv=document.querySelector(sel),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0,sy=0;for(let i=0;i<d.length;i+=4){const x=(i/4)%cv.width;if(sel.includes('boop')&&x>cv.width*.22)continue;if(d[i]===223&&d[i+1]===133&&d[i+2]===144){n++;sy+=Math.floor(i/4/cv.width);}}return n?sy/n:0;};
+   await page.waitForTimeout(40);const before=await page.evaluate(minY,sel);
+   if(route.id==='boop'){await page.keyboard.down('ArrowDown');await page.waitForTimeout(300);await page.keyboard.up('ArrowDown');}else{await page.keyboard.press('ArrowUp');await page.waitForTimeout(400);}
+   const after=await page.evaluate(minY,sel);if(route.id==='boop'?after<=before:after>=before)throw Error(route.id+': input movement not observed');
   }
   const firstActionMs=Date.now()-start;const transfer=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>({name:r.name,transferSize:r.transferSize,encodedBodySize:r.encodedBodySize,decodedBodySize:r.decodedBodySize})));
   const frames=await page.evaluate(()=>window.__perfProbe.sample(5000));const lifecycle=await page.evaluate(()=>window.__perfProbe.snapshot());const sizes=await resources(requests);
@@ -46,7 +48,7 @@ try{
  }
  const context=await browser.newContext({viewport:{width:1280,height:900}});await context.addInitScript(probe);const page=await context.newPage();page.setDefaultTimeout(20000);await page.goto(url('/play/bitbybit/'));await ready(page,'bitbybit');await page.waitForTimeout(1000);
  for(let cycle=0;cycle<3;cycle++)for(const game of ['boop','ucuca','wiggle','bitbybit']){
-  await page.locator('#game-switch').click();await page.locator(`#game-menu [data-pick="${game}"]`).click();if(game==='bitbybit')await page.locator('#game:not([hidden])').waitFor();else await ready(page,game);await page.waitForTimeout(900);
+  await page.locator('#game-switch').click();await page.locator(`#game-menu [data-pick="${game}"]`).click();if(game==='bitbybit')await page.locator('#game:not([hidden])').waitFor();else if(game==='ucuca'||cycle===0)await ready(page,game);else await page.locator(game==='boop'?'#active-game canvas.boop-cv':'#active-game canvas[role="img"]').waitFor();await page.waitForTimeout(900);// returning games resume their saved round, paused, instead of the title
   const snapshot=await page.evaluate(()=>window.__perfProbe.snapshot());const engineOwners=[...new Set([...snapshot.pendingRAF.filter(owner=>owner!=='shared'),...snapshot.timers.filter(timer=>timer.owner==='bitbybit'&&[16,40].includes(timer.delay)).map(timer=>timer.owner)])];
   report.lifecycle.push({cycle,game,...snapshot,activeEngineOwners:engineOwners,atMostOneEngineOwner:engineOwners.length<=1,expectedOwner:game==='ucuca'?engineOwners.length===0:engineOwners.length===1&&engineOwners.every(owner=>owner===game)});
  }
