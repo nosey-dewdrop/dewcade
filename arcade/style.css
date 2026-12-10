@@ -81,6 +81,17 @@ body:not(.in-room) .room-menu .room-only{display:none}
 #active-game .game-heading{display:none}
 #active-game canvas{image-rendering:pixelated}
 
+/* In a room but away from the machine: a small room bar and the conversation
+   stay in the corner of the world so the room never disappears. */
+body:not(.on-stage) #dew-stage{inset:auto 12px 12px auto;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;background:none;z-index:15;pointer-events:none;max-width:calc(100vw - 24px)}
+body:not(.on-stage) #dew-stage>*{pointer-events:auto}
+body:not(.on-stage) #dew-stage #back-world,body:not(.on-stage) #dew-stage .game-pick,body:not(.on-stage) #dew-stage .stage-spacer,body:not(.on-stage) #dew-stage #stage-sfx,body:not(.on-stage) #dew-stage #stage-language,body:not(.on-stage) #dew-stage .cabinet{display:none}
+body:not(.on-stage) .stage-bar{padding:8px 10px 10px;box-shadow:inset 0 0 0 var(--u) var(--ink0),inset 0 calc(var(--u)*-2) 0 var(--u) var(--wd0)}
+body:not(.on-stage) .stage-bar .room-menu{top:auto;bottom:calc(100% + 8px)}
+body:not(.on-stage) .stage-body{padding:0;display:block}
+body:not(.on-stage) #session-media{width:300px;max-height:40vh}
+body.on-records #dew-stage{position:fixed}
+
 /* ---------- records: a high-score board on the wall ---------- */
 #dew-records{position:relative;z-index:10;min-height:100%;padding:88px 16px 40px;background-color:var(--ink1);background-image:var(--stage-pattern,none);background-size:calc(var(--u)*16) calc(var(--u)*16)}
 .records-board{max-width:1180px;margin:0 auto}
@@ -136,6 +147,8 @@ body:not(.in-room) .room-menu .room-only{display:none}
   #session-media{flex:0 0 auto;max-height:32vh}
   .trophy-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
   #dew-records{padding-top:72px}
+  body:not(.on-stage) #dew-stage{inset:auto 8px 8px 8px;align-items:stretch}
+  body:not(.on-stage) #session-media{width:auto;max-height:30vh}
 }
 @media (max-height:640px){.marquee{display:none}}
 .narrow-only{display:none}

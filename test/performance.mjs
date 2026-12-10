@@ -22,7 +22,7 @@ function probe(){
 }
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});report.browserVersion=browser.version();
 function url(path){const u=new URL(path,base);u.searchParams.set('test','1');if(process.env.RELAY)u.searchParams.set('relay',process.env.RELAY);return u.href;}
-async function ready(page,id){if(id==='world'){await page.locator('#machine-links a').first().waitFor();return;}if(id==='bitbybit'){await page.locator('#solo').waitFor();await page.locator('#solo').click();await page.locator('#game:not([hidden])').waitFor();return;}if(id==='ucuca'){await page.locator('.ucuca-input').waitFor();await page.waitForFunction(()=>!document.querySelector('.ucuca-add')?.disabled);return;}await page.locator('#'+id+'-start').waitFor();await page.locator('#'+id+'-start').click();}
+async function ready(page,id){if(id==='world'){await page.locator('#world-host a[href^="/play/"]').first().waitFor({state:'attached'});return;}if(id==='bitbybit'){await page.locator('#solo').waitFor();await page.locator('#solo').click();await page.locator('#game:not([hidden])').waitFor();return;}if(id==='ucuca'){await page.locator('.ucuca-input').waitFor();await page.waitForFunction(()=>!document.querySelector('.ucuca-add')?.disabled);return;}await page.locator('#'+id+'-start').waitFor();await page.locator('#'+id+'-start').click();}
 async function resources(requests){const rows=[];for(const raw of new Set(requests)){const u=new URL(raw);if(u.origin!==base.origin)continue;const path=decodeURIComponent(u.pathname);if(!/\.(?:m?js|txt|json)$/.test(path)||path.startsWith('/api/'))continue;try{const data=await readFile(resolve(root,'.'+path));rows.push({path,kind:path.endsWith('.js')||path.endsWith('.mjs')?'javascript':'data',rawBytes:data.length,gzipBytes:gzipSync(data,{level:9}).length});}catch{}}
  return {files:rows,javascriptGzipBytes:rows.filter(r=>r.kind==='javascript').reduce((s,r)=>s+r.gzipBytes,0),dataGzipBytes:rows.filter(r=>r.kind==='data').reduce((s,r)=>s+r.gzipBytes,0)};
 }
@@ -46,7 +46,7 @@ try{
  }
  const context=await browser.newContext({viewport:{width:1280,height:900}});await context.addInitScript(probe);const page=await context.newPage();page.setDefaultTimeout(20000);await page.goto(url('/play/bitbybit/'));await ready(page,'bitbybit');await page.waitForTimeout(1000);
  for(let cycle=0;cycle<3;cycle++)for(const game of ['boop','ucuca','wiggle','bitbybit']){
-  await page.locator('#game-switch').selectOption(game);if(game==='bitbybit')await page.locator('#game:not([hidden])').waitFor();else await ready(page,game);await page.waitForTimeout(900);
+  await page.locator('#game-switch').click();await page.locator(`#game-menu [data-pick="${game}"]`).click();if(game==='bitbybit')await page.locator('#game:not([hidden])').waitFor();else await ready(page,game);await page.waitForTimeout(900);
   const snapshot=await page.evaluate(()=>window.__perfProbe.snapshot());const engineOwners=[...new Set([...snapshot.pendingRAF.filter(owner=>owner!=='shared'),...snapshot.timers.filter(timer=>timer.owner==='bitbybit'&&[16,40].includes(timer.delay)).map(timer=>timer.owner)])];
   report.lifecycle.push({cycle,game,...snapshot,activeEngineOwners:engineOwners,atMostOneEngineOwner:engineOwners.length<=1,expectedOwner:game==='ucuca'?engineOwners.length===0:engineOwners.length===1&&engineOwners.every(owner=>owner===game)});
  }

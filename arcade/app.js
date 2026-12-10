@@ -70,7 +70,7 @@ async function ensureLegacy(){
 // bitbybit keeps its own sound switch; mirror the arcade-wide choice into it.
 function syncLegacySound(){const b=$('sound');if(!b)return;let muted=false;try{muted=localStorage.getItem('idkname-mute')==='1';}catch{}if(muted===sfxEnabled())b.click();}
 function roomLabel(info=session?.info()){const el=$('session-label');el.replaceChildren();if(info?.code){el.append(Object.assign(document.createElement('small'),{textContent:text('room','oda')}),Object.assign(document.createElement('b'),{textContent:info.code}));}el.hidden=!info?.code;}
-function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);}
+function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);if(view!=='stage')$('dew-stage').hidden=!info?.code;}
 function roomMenuWords(){label('hud-more','menu',null);$('hud-more').ariaLabel=text('More','Diğer');for(const b of document.querySelectorAll('.hud-records'))b.replaceChildren(icon('trophy'),text('records','rekorlar'));for(const b of document.querySelectorAll('.hud-music'))b.replaceChildren(icon('music'),text('music','müzik'));label('room-more','menu',null);$('room-more').ariaLabel=text('More','Diğer');$('leave-room').textContent=text('Leave room','Odadan ayrıl');$('block-room').textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');$('report-room').textContent=text('Report','Bildir');}
 const closeHudMenu=()=>{$('hud-menu').hidden=true;$('hud-more').setAttribute('aria-expanded','false');};
 $('hud-more').onclick=()=>{const m=$('hud-menu');m.hidden=!m.hidden;$('hud-more').setAttribute('aria-expanded',String(!m.hidden));sfx.click();};
@@ -113,13 +113,13 @@ async function ensureWorld(){
  if(worldPromise)return worldPromise;
  worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
 }
-async function goWorld(historyEntry=true){const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=true;$('dew-records').hidden=true;media(true);document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');
+async function goWorld(historyEntry=true){const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');
  const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);}
 // Clicking a machine in the room: the world walks there and plays its own transition.
 async function enterFromWorld(id){if(world?.enter&&!reduced())await world.enter(id);activate(id);}
 
 // ---------- records -----------------------------------------------------------
-function records(){++generation;stop();active=null;world?.pause?.();setView('records');$('dew-world').hidden=true;$('dew-stage').hidden=true;media(true);$('dew-records').hidden=false;$('dew-records').style.setProperty('--stage-pattern',pattern('ucuca',['#2a1f2a','#3b2328','#3b2328']));$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
+function records(){++generation;stop();active=null;world?.pause?.();setView('records');$('dew-world').hidden=true;$('dew-stage').hidden=!session?.info().code;media(true);$('dew-records').hidden=false;$('dew-records').style.setProperty('--stage-pattern',pattern('ucuca',['#2a1f2a','#3b2328','#3b2328']));$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
  const best=new Map();rows.filter(r=>r&&findGame(r.game)&&Number.isFinite(r.score)).forEach(r=>{const key=[r.game,r.mode,r.difficulty].join(' / ');if(!best.has(key)||best.get(key).score<r.score)best.set(key,r);});
  const shelf=document.createElement('div');shelf.className='trophy-shelf';
  for(const g of games){const card=document.createElement('article');card.className='trophy';card.style.setProperty('--game-color',g.color);const h=document.createElement('h2');h.textContent=g.name;card.append(h);const mine=[...best.values()].filter(r=>r.game===g.id).sort((a,b)=>b.score-a.score);

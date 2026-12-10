@@ -33,8 +33,8 @@ try{
  await watcher.goto(link);await watcher.locator('#name').fill('late-watcher');await watcher.locator('#join').click();await watcher.locator('.ucuca-input').waitFor();await watcher.waitForFunction(expected=>document.querySelector('.ucuca-chain').textContent===expected,joined);
  assert.equal(await watcher.evaluate(()=>window.DewSession.info().role),'watch');assert(await watcher.locator('.ucuca-input').isDisabled());assert(await watcher.locator('.ucuca-add').isDisabled());assert(await watcher.locator('#game-switch').isDisabled());pass('late spectator receives complete current chain and cannot play/switch');
  await shot(host,'host-chain');await shot(guest,'guest-chain');await shot(watcher,'spectator-chain');
- await host.locator('#game-switch').selectOption('boop');for(const p of[host,guest,watcher])await p.locator('#boop-start').waitFor();
- await host.locator('#game-switch').selectOption('wiggle');for(const p of[host,guest,watcher])await p.locator('#wiggle-start').waitFor();
+ await host.locator('#game-switch').click();await host.locator('#game-menu [data-pick="boop"]').click();for(const p of[host,guest,watcher])await p.locator('#boop-start').waitFor();
+ await host.locator('#game-switch').click();await host.locator('#game-menu [data-pick="wiggle"]').click();for(const p of[host,guest,watcher])await p.locator('#wiggle-start').waitFor();
  const h=await host.evaluate(()=>history.length);await host.goBack();for(const p of[host,guest,watcher])await p.locator('#boop-start').waitFor();
  assert.equal(new URL(host.url()).pathname,'/play/boop/');assert.equal(await host.evaluate(()=>history.length),h,'back must not append history');
  await host.goBack();for(const p of[host,guest,watcher])await p.locator('.ucuca-input').waitFor();for(const p of[host,guest,watcher])await p.waitForFunction(expected=>document.querySelector('.ucuca-chain').textContent===expected,joined);

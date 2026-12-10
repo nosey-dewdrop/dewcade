@@ -31,7 +31,7 @@ async function consistent(game){
  assert(await guest.locator('#game-switch').isDisabled(),'guest cannot choose room game');
  pass(`${game}: same room, participants and connected microphone/camera peer connection`);
 }
-async function switchTo(game){await host.locator('#game-switch').selectOption(game);for(const page of [host,guest])await page.locator(game==='bitbybit'?'#game:not([hidden])':game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();await consistent(game);}
+async function switchTo(game){await host.locator('#game-switch').click();await host.locator(`#game-menu [data-pick="${game}"]`).click();for(const page of [host,guest])await page.locator(game==='bitbybit'?'#game:not([hidden])':game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();await consistent(game);}
 try{
  await host.goto(url());await host.locator('#name').fill('smoke-host');await host.locator('#create').click();await host.locator('#lobby:not([hidden])').waitFor();
  code=(await host.locator('#room-code').textContent()).trim();assert(/^[A-Z]{4}$/.test(code));report.code=code;

@@ -39,13 +39,13 @@ try {
   page.on('console',m=>{if(m.type()==='error')report.consoleErrors.push({profile:profile.name,message:m.text(),location:m.location()});});
   page.on('requestfailed',r=>report.failedRequests.push({profile:profile.name,url:r.url(),error:r.failure()?.errorText}));
   await navigate(page,'/','#dew-world',`${profile.name} salon`);
-  const links=page.locator('#machine-links a');assert.equal(await links.count(),4,'four real machine links');
-  for(const id of ['bitbybit','ucuca','boop','wiggle'])assert(await links.filter({has:page.locator(`[href*="${id}"]`)}).count() || await page.locator(`#machine-links a[href*="${id}"]`).count(),`machine link ${id}`);
+  await page.locator('#world-host a[href^="/play/"]').first().waitFor({state:'attached'});const links=page.locator('#world-host a[href^="/play/"]');assert.equal(await links.count(),4,'four real machine links in the world');
+  for(const id of ['bitbybit','ucuca','boop','wiggle'])assert(await page.locator(`#world-host a[href="/play/${id}/"]`).count(),`machine link ${id}`);
   assert(await page.locator('#quick-play').isVisible(),'quick play is visible');
   await fits(page,`${profile.name} salon`);await shot(page,`${profile.name}-salon`);check(`${profile.name}: four machine links and Quick Play`);
   await page.locator('#quick-play').click();const quickFrame=await legacyFrame(page);await quickFrame.locator('#game:not([hidden])').waitFor();check(`${profile.name}: Quick Play enters bitbybit with bot`);
   await navigate(page,'/','#dew-world',`${profile.name} return salon`);
-  await page.locator('#machine-links a[href*="boop"]').click();await page.locator('#boop-start').waitFor();check(`${profile.name}: machine starts boop`);
+  await page.locator('#world-host a[href="/play/boop/"]').click({force:true});await page.locator('#boop-start').waitFor();assert.equal(new URL(page.url()).pathname,'/play/boop/');check(`${profile.name}: walking to the boop machine starts boop`);
   await navigate(page,'/play/boop/','#boop-start',`${profile.name} direct boop`);
   await page.locator('#boop-start').click();const boop=page.locator('#active-game canvas');
   const before=await colorBounds(boop,[231,148,156]);assert(before.n>0,'boop left paddle is drawn');
@@ -54,10 +54,10 @@ try {
   await page.waitForTimeout(35);const after=await colorBounds(boop,[231,148,156]);assert(after.minY>before.minY+10,'boop input moves paddle down');
   await page.locator('#boop-pause').click();await fits(page,`${profile.name} boop`);await shot(page,`${profile.name}-boop`);check(`${profile.name}: boop ${profile.hasTouch?'touch':'keyboard'} changes paddle`);
   await navigate(page,'/play/wiggle/','#wiggle-start',`${profile.name} direct wiggle`);
-  await page.locator('#wiggle-start').click();const wiggle=page.locator('#active-game canvas');
-  const wBefore=await colorBounds(wiggle,[231,148,156]);assert(wBefore.n>0,'wiggle player is drawn');
+  await page.locator('#wiggle-start').click();await page.waitForTimeout(2300);const wiggle=page.locator('#active-game canvas');
+  const wBefore=await colorBounds(wiggle,[223,133,144]);assert(wBefore.n>0,'wiggle player is drawn');
   if(profile.hasTouch)await page.locator('[data-d="0,-1"]').tap();else await page.keyboard.press('ArrowUp');
-  await page.waitForTimeout(400);const wAfter=await colorBounds(wiggle,[231,148,156]);assert(wAfter.minY<wBefore.minY,'wiggle input turns player upward');
+  await page.waitForTimeout(400);const wAfter=await colorBounds(wiggle,[223,133,144]);assert(wAfter.minY<wBefore.minY,'wiggle input turns player upward');
   await page.locator('#wiggle-pause').click();await fits(page,`${profile.name} wiggle`);await shot(page,`${profile.name}-wiggle`);check(`${profile.name}: wiggle ${profile.hasTouch?'touch':'keyboard'} changes trail direction`);
   await navigate(page,'/play/ucuca/','.ucuca-input',`${profile.name} direct ucuca`);
   assert(await page.locator('.ucuca-input').evaluate(el=>document.activeElement===el),'ucuca input focused on entry');
@@ -71,7 +71,7 @@ try {
   assert.notEqual(await page.locator('.ucuca-languages [aria-pressed="true"]').textContent(),previousLanguage);check(`${profile.name}: ucuca language changes`);
   await fits(page,`${profile.name} ucuca`);await shot(page,`${profile.name}-ucuca`);
   if(await page.locator('#game-switch').count()){
-   for(const game of ['boop','wiggle','ucuca','boop']) { await page.locator('#game-switch').selectOption(game); await page.locator(game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();assert.equal(await page.locator('#active-game canvas').count(),game==='ucuca'?0:1,'only active canvas remains'); }
+   for(const game of ['boop','wiggle','ucuca','boop']) { await page.locator('#game-switch').click();await page.locator(`#game-menu [data-pick="${game}"]`).click(); await page.locator(game==='ucuca'?'.ucuca-input':`#${game}-start`).waitFor();assert.equal(await page.locator('#active-game canvas').count(),game==='ucuca'?0:1,'only active canvas remains'); }
    check(`${profile.name}: repeated game switches replace previous game surface`);
   }
   await navigate(page,'/play/bitbybit/','#solo',`${profile.name} direct bitbybit`);const frame=await legacyFrame(page);
