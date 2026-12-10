@@ -1719,6 +1719,8 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     // shared presence: other visitors in the room and speech bubbles
     setPeers,
     say,
+    // where the local visitor stands now, in the shared spot encoding (null before the map exists)
+    here() { return M ? encodePos() : null; },
     // for tests and the dev page
     _debug: () => ({ kind: M.kind, view, cam, player: { x: P.x, y: P.y, dir: P.dir }, tod })
   };

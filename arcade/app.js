@@ -123,8 +123,9 @@ let presenceOff=null,chatWatch=null;
 function presence(){
  presenceOff?.();presenceOff=null;world?.setPeers?.([]);
  if(!session||!sharedArcade())return;
- presenceOff=session.onData(({payload,player})=>{if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos}]);});
- if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const [who,what]=[...li.querySelectorAll('span')].map(x=>x.textContent);if(!what)continue;const mine=who&&i.names&&who.replace(/[: ]+$/,'')===String(i.names[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
+ presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos}]);});
+ {const h=world?.here?.();if(h)session.send({kind:'pos',pos:h});session.send({kind:'pos-ask'});}
+ if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const who=li.querySelector('b')?.textContent||'',what=li.querySelector('span')?.textContent||'';if(!what)continue;const mine=who===String(i.names?.[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
 }
 // Clicking a machine in the room: the world walks there and plays its own transition.
 async function enterFromWorld(id){if(world?.enter&&!reduced())await world.enter(id);activate(id);}
