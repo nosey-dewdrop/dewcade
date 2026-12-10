@@ -237,6 +237,48 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         M.walk[j * M.gw + i] = M.free(i * 4 + 2, j * 4 + 2) ? 1 : 0;
       }
     }
+    // approach spots: free floor next to each thing, clear of every other
+    // prop, and beside (never on) the cat
+    const rects = M.props.map(p => ({ id: p.id, x: p.x, y: p.y, w: p.w, h: p.h }));
+    const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    for (const o of I) {
+      const homes = o.kind === 'cat' ? [{ x: o.x - 10, y: o.base }, { x: o.x + o.w + 10, y: o.base }] : [o.use];
+      let pick = null, cost = Infinity;
+      for (const home of homes) {
+        for (let dy = -6; dy <= 18; dy += 2) {
+          for (let dx = -24; dx <= 24; dx += 2) {
+            const x = home.x + dx, y = home.y + dy;
+            if (!M.free(x, y)) {
+              continue;
+            }
+            const pr = { x: x - 8, y: y - 24, w: 16, h: 25 };
+            let c = Math.hypot(dx, dy) * 0.6;
+            for (const r of rects) {
+              if (!(o.ref && r.id === o.ref.id)) {
+                c += ov(pr, r) * 3;
+              }
+            }
+            if (o.kind === 'cat') {
+              c += ov(pr, { x: o.x, y: o.y, w: o.w, h: o.h }) * 8;
+            }
+            if (c < cost) {
+              cost = c; pick = { x, y };
+            }
+          }
+        }
+      }
+      if (pick) {
+        let face = o.use.face;
+        if (o.kind === 'cat') {
+          const fx0 = o.x + o.w / 2 - pick.x, fy0 = o.base - 6 - pick.y;
+          face = Math.abs(fx0) > Math.abs(fy0) ? (fx0 < 0 ? 'left' : 'right') : (fy0 < 0 ? 'up' : 'down');
+        }
+        o.use = { x: pick.x, y: pick.y, face };
+        if (o.kind === 'machine') {
+          o.ref.use = o.use;
+        }
+      }
+    }
     // dust motes inside the lit areas
     const r = rng(17);
     M.motes = [];
@@ -330,7 +372,46 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     // the band under the HUD shows ceiling; the wall's top trim sits just below it
     y = Math.min(M.capY - view.safe - 3, M.H - view.h);
-    cam.x = x; cam.y = y;
+    // the camera may travel from here down to the map's bottom edge
+    cam.x0 = view.w >= M.W ? x : 0; cam.x1 = view.w >= M.W ? x : M.W - view.w;
+    cam.y0 = y; cam.y1 = Math.max(y, M.H - view.h);
+    cam.fx = x; cam.fy = y; cam.x = x; cam.y = y;
+    follow(1, true);
+  }
+  // keep the visitor on screen: pan smoothly when they near an edge, clamped
+  // to the map, staying clear of the HUD band on top and the caption below
+  function follow(dt, snap) {
+    if (!M || fx || hold || cam.x0 === undefined) {
+      return;
+    }
+    const side = 28, top = view.safe + 30, bottom = Math.ceil(56 / view.k) + 4;
+    let tx = cam.fx, ty = cam.fy;
+    if (P.x - 10 < tx + side) {
+      tx = P.x - 10 - side;
+    }
+    if (P.x + 10 > tx + view.w - side) {
+      tx = P.x + 10 - view.w + side;
+    }
+    if (P.y - 26 < ty + top) {
+      ty = P.y - 26 - top;
+    }
+    if (P.y + 4 > ty + view.h - bottom) {
+      ty = P.y + 4 - view.h + bottom;
+    }
+    tx = Math.max(cam.x0, Math.min(cam.x1, tx)); ty = Math.max(cam.y0, Math.min(cam.y1, ty));
+    const k = snap || still ? 1 : Math.min(1, dt * 5);
+    cam.fx += (tx - cam.fx) * k; cam.fy += (ty - cam.fy) * k;
+    if (Math.abs(tx - cam.fx) < 0.3) {
+      cam.fx = tx;
+    }
+    if (Math.abs(ty - cam.fy) < 0.3) {
+      cam.fy = ty;
+    }
+    const nx = Math.round(cam.fx), ny = Math.round(cam.fy);
+    if (nx !== cam.x || ny !== cam.y) {
+      cam.x = nx; cam.y = ny;
+      positionLayer();
+    }
   }
   const toWorld = (clientX, clientY) => {
     const r = host.getBoundingClientRect();
@@ -613,7 +694,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     if (o.kind === 'cat') {
       pet();
-      walkTo(o.use.x, o.use.y, 'up');
+      walkTo(o.use.x, o.use.y, o.use.face);
       return;
     }
     sfx.click();
@@ -1005,6 +1086,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   function update(dt) {
     clock += dt;
     stepPlayer(dt);
+    follow(dt);
     if (still && (cat.state === 'sit') && clock > cat.until) {
       cat.state = 'sleepA';
     }
