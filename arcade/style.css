@@ -69,7 +69,7 @@ body.world-failed #game-list strong{font-size:30px;font-weight:400;color:var(--g
 .game-pick{position:relative}
 #game-switch{gap:calc(var(--u)*2);min-width:150px;justify-content:flex-start}
 #game-switch .dot{width:calc(var(--u)*4);height:calc(var(--u)*4);background:var(--g3);box-shadow:inset 0 calc(var(--u)*-1) 0 var(--g1)}
-#game-switch .caret{margin-left:auto;opacity:.7}
+#game-switch .px-ico:last-child{margin-left:auto;opacity:.75}
 #game-menu{position:absolute;left:0;top:calc(100% + 8px);z-index:40;display:grid;gap:8px;width:min(320px,calc(100vw - 24px));padding:calc(var(--u)*6)}
 .game-item{display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:calc(var(--u)*4);text-align:left;justify-content:stretch!important}
 .game-item i{grid-row:1/3;width:calc(var(--u)*6);height:calc(var(--u)*8);background:var(--game-color);box-shadow:inset 0 calc(var(--u)*-2) 0 rgba(23,19,31,.35),inset 0 calc(var(--u)*2) 0 rgba(255,255,255,.35)}
@@ -91,9 +91,26 @@ body:not(.in-room) .room-menu .room-only{display:none}
 .screen-wrap{grid-row:2;position:relative;min-height:0;background:var(--ink0);padding:calc(var(--u)*3);clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) #000,inset 0 0 0 calc(var(--u)*3) var(--ink1),inset 0 calc(var(--u)*4) 0 calc(var(--u)*3) var(--ink2)}
 #active-game{position:relative;width:100%;height:100%;overflow:hidden;color:var(--cr0)}
 #legacy-root{position:absolute;inset:calc(var(--u)*3);overflow:auto;overscroll-behavior:contain}
-.screen-wrap.power-on{animation:power-on .5s steps(8) both}
-@keyframes power-on{0%{transform:scale(.6,.004);filter:brightness(4)}35%{transform:scale(1,.004);filter:brightness(3)}60%{transform:scale(1,1.02);filter:brightness(1.6)}100%{transform:none;filter:none}}
-#session-media{flex:0 0 300px;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;background:var(--cr1);color:var(--wd0);padding:calc(var(--u)*6);clip-path:var(--step2);box-shadow:inset 0 0 0 var(--u) var(--ink1),inset 0 0 0 calc(var(--u)*3) var(--wd3),inset 0 0 0 calc(var(--u)*4) var(--wd5)}
+/* CRT power-on as a shutter layer over the screen. The game itself is never
+   transformed: games measure their box, and a scaled ancestor would make
+   them size their canvas to a sliver. */
+.screen-wrap::after{content:'';position:absolute;inset:0;z-index:30;pointer-events:none;opacity:0;background:var(--cr0)}
+.screen-wrap.power-on::after{animation:power-on .55s steps(9) forwards}
+@keyframes power-on{0%{opacity:1;background:var(--ink0);clip-path:inset(0)}20%{opacity:1;background:var(--cr0);clip-path:inset(49% 20% 49% 20%)}45%{opacity:1;background:var(--cr0);clip-path:inset(49% 0 49% 0)}100%{opacity:0;background:var(--cr0);clip-path:inset(0)}}
+/* the room's walkie-talkie: faces on top, speech bubbles, a little radio row */
+#session-media{flex:0 0 300px;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;background:var(--ink1);color:var(--cr0);padding:calc(var(--u)*6) calc(var(--u)*5);clip-path:var(--step2);
+  box-shadow:inset 0 0 0 var(--u) var(--ink0),inset 0 0 0 calc(var(--u)*3) var(--g1),inset 0 calc(var(--u)*-1) 0 calc(var(--u)*3) var(--g0),inset 0 0 0 calc(var(--u)*4) var(--g2)}
+#session-media::before{content:'';display:block;height:calc(var(--u)*3);margin:calc(var(--u)*-2) auto 0;width:40%;background:repeating-linear-gradient(90deg,var(--ink2) 0 calc(var(--u)*2),transparent calc(var(--u)*2) calc(var(--u)*3))}
+#session-media .chat{display:flex;flex-direction:column;gap:8px;background:none;border:0;padding:0;margin:0}
+#session-media .chatlog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:none;font-size:18px}
+#session-media .chatlog li{align-self:flex-start;max-width:92%;background:var(--cr0);color:var(--wd0);padding:4px 10px 6px;clip-path:var(--step);position:relative;line-height:1.15}
+#session-media .chatlog li:nth-child(even){align-self:flex-end;background:var(--g4);color:var(--ink1)}
+#session-media .micnote{font-size:16px;color:var(--cr2);margin:0}
+#session-media .chatrow{display:flex;gap:6px;align-items:stretch}
+#session-media #chat-in{flex:1;min-width:0;font-size:18px;padding:6px 8px;border:0;border-radius:0;background:var(--ink0);color:var(--cr0);clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) var(--ink2)}
+#session-media #chat-in::placeholder{color:var(--mt2, #737084)}
+#session-media .tool.mic{border:0;border-radius:0;clip-path:var(--step);background:var(--cr1);color:var(--wd0);font-size:18px;padding:4px 10px 6px;min-height:40px;box-shadow:inset 0 calc(var(--u)*-2) 0 var(--cr2)}
+#session-media .tool.mic[aria-pressed="true"]{background:var(--g3);color:var(--ink1);box-shadow:inset 0 calc(var(--u)*-2) 0 var(--g1)}
 #session-media video{width:100%;max-height:170px;object-fit:cover;background:var(--ink1);clip-path:var(--step)}
 #dew-status{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;margin:0;max-width:calc(100vw - 32px)}
 #dew-status:not(:empty){background:var(--ink1);color:var(--cr0);padding:6px 14px 8px;clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) var(--go3)}
@@ -183,5 +200,5 @@ body.on-records #dew-stage{position:fixed}
 @media (max-height:640px){.marquee{display:none}}
 .narrow-only{display:none}
 @media (max-width:760px){.marquee{display:none}.narrow-only{display:inline!important}.wide-only{display:none!important}}
-@media (prefers-reduced-motion:reduce){.screen-wrap.power-on,#dew-stage.fade-in{animation:none}}
+@media (prefers-reduced-motion:reduce){.screen-wrap.power-on::after,#dew-stage.fade-in{animation:none}}
 .js-sfx[aria-pressed]:not(:active){transform:none}

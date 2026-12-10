@@ -13,4 +13,6 @@ body.dew{display:block}
   #legacy-root #game{padding-bottom:4px}
 }
 /* the cabinet marquee already carries the name wherever it is shown */
-@media (min-width:761px) and (min-height:641px){#legacy-root #logo-big{display:none}}
+#legacy-root #logo-big{display:none}
+/* one invite system: the arcade ticket replaces bitbybit's own QR block */
+#legacy-root #lobby-qr,#legacy-root #room-code,#legacy-root #lobby-hint,#legacy-root #copy{display:none}

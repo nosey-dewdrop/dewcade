@@ -9,7 +9,7 @@ let lang;try{lang=localStorage.getItem('dewcade-lang')||localStorage.getItem('id
 let active=null,adapter=null,legacyPromise=null,session=null,generation=0,world=null,worldPromise=null,view=null;
 const mediaHomes=new Map();
 const snapshots=new Map();
-let switchOptions=null;
+let switchOptions=null,ticketShown=null;
 const text=(en,tr)=>lang==='tr'?tr:en;
 const status=s=>$('dew-status').textContent=s;
 const reduced=()=>px.reducedMotion();
@@ -17,7 +17,7 @@ const reduced=()=>px.reducedMotion();
 // ---------- labels ----------------------------------------------------------
 function label(id,ico,words){const el=$(id);if(!el)return;el.replaceChildren(...(ico?[icon(ico)]:[]),...(words?[Object.assign(document.createElement('span'),{className:'lbl',textContent:words})]:[]));}
 function words(){document.documentElement.lang=lang;
- label('quick-play','play',text('quick play','hemen oyna'));label('records-button','trophy',text('records','rekorlar'));label('music-button','music',text('music','müzik'));
+ label('quick-play','play',text('quick play','hemen oyna'));label('records-button','trophy',text('records','rekorlar'));
  for(const b of document.querySelectorAll('.js-lang')){b.replaceChildren(icon('globe'),Object.assign(document.createElement('span'),{className:b.classList.contains('menu-only')?'':'lbl',textContent:b.classList.contains('menu-only')?(lang==='tr'?'English':'Türkçe'):(lang==='tr'?'EN':'TR')}));b.ariaLabel=text('Türkçe','English');}
  sfxLabel();
  label('back-world','back',text('arcade','salon'));label('invite-button','invite',text('invite','davet et'));label('records-back','back',text('arcade','salon'));
@@ -29,8 +29,8 @@ function words(){document.documentElement.lang=lang;
   const m=document.createElement('button');m.type='button';m.role='menuitemradio';m.className='px-btn small game-item';m.dataset.pick=g.id;m.style.setProperty('--game-color',g.color);m.innerHTML='<i></i>';m.append(Object.assign(document.createElement('b'),{textContent:g.name}),Object.assign(document.createElement('small'),{textContent:g[lang]}));m.onclick=()=>{closeMenu();sfx.click();activate(g.id);};$('game-menu').append(m);});
  roomMenuWords();pickerLabel();drawMarquee();drawWordmark();world?.setLang?.(lang);
 }
-function sfxLabel(){for(const b of document.querySelectorAll('.js-sfx')){const on=sfxEnabled();b.replaceChildren(icon(on?'sound':'mute'));if(b.classList.contains('menu-only'))b.append(on?text('Sound on','Ses açık'):text('Sound off','Ses kapalı'));b.setAttribute('aria-pressed',String(on));b.ariaLabel=on?text('Sound on','Ses açık'):text('Sound off','Ses kapalı');}}
-function pickerLabel(){const g=findGame(active);const b=$('game-switch');b.replaceChildren(Object.assign(document.createElement('i'),{className:'dot'}),Object.assign(document.createElement('span'),{className:'lbl wide-only',textContent:text('games','oyunlar')}),Object.assign(document.createElement('span'),{className:'lbl narrow-only',textContent:g?g.name:text('games','oyunlar')}),Object.assign(document.createElement('span'),{className:'caret',textContent:'▾'}));b.ariaLabel=text('Game: ','Oyun: ')+(g?g.name:'');for(const m of $('game-menu').children)m.setAttribute('aria-checked',String(m.dataset.pick===active));}
+function sfxLabel(){for(const b of document.querySelectorAll('.js-sfx')){const on=sfxEnabled();b.replaceChildren(icon(on?'sound':'mute'));if(b.classList.contains('menu-only'))b.append(on?text('sound on','ses açık'):text('sound off','ses kapalı'));b.setAttribute('aria-pressed',String(on));b.ariaLabel=on?text('Sound on','Ses açık'):text('Sound off','Ses kapalı');}}
+function pickerLabel(){const g=findGame(active);const b=$('game-switch');b.replaceChildren(Object.assign(document.createElement('i'),{className:'dot'}),Object.assign(document.createElement('span'),{className:'lbl wide-only',textContent:text('games','oyunlar')}),Object.assign(document.createElement('span'),{className:'lbl narrow-only',textContent:g?g.name:text('games','oyunlar')}),icon('swap'));b.ariaLabel=text('Game: ','Oyun: ')+(g?g.name:'');for(const m of $('game-menu').children)m.setAttribute('aria-checked',String(m.dataset.pick===active));}
 
 // ---------- pixel signs -------------------------------------------------------
 function drawSign(cv,str,{fg='go4',plank=['wd1','wd2','wd3','wd4'],glow=null,pad=4,h=null}={}){
@@ -59,7 +59,7 @@ async function ensureLegacy(){
  const skin=document.createElement('link');skin.rel='stylesheet';skin.href='/arcade/bitbybit-skin.css';document.head.append(skin);
  try{if(!localStorage.getItem('idkname-palette'))localStorage.setItem('idkname-palette','meadow');localStorage.setItem('idkname-lang',lang);}catch{}
  for(const src of ['vendor/qrcode.min.js','net.js','engine.js','bot.js','app.js'])await script(src);
- session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);roomLabel(info);$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;activate(game,{...options,fromSession:true});});
+ session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);if(info.code&&info.role==='host'&&!info.connected&&active==='bitbybit'&&$('lobby')&&!$('lobby').hidden&&ticketShown!==info.code){ticketShown=info.code;setTimeout(()=>{if(!$('invite-dialog'))invite();},150);}roomLabel(info);$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;activate(game,{...options,fromSession:true});});
  for(const id of ['chat','face-0','face-1']){const el=$(id),anchor=document.createComment(id+' home');el.before(anchor);mediaHomes.set(el,anchor);}
  $('logo-link').addEventListener('click',e=>e.preventDefault());
  syncLegacySound();
@@ -70,12 +70,11 @@ async function ensureLegacy(){
 // bitbybit keeps its own sound switch; mirror the arcade-wide choice into it.
 function syncLegacySound(){const b=$('sound');if(!b)return;let muted=false;try{muted=localStorage.getItem('idkname-mute')==='1';}catch{}if(muted===sfxEnabled())b.click();}
 function roomLabel(info=session?.info()){const el=$('session-label');el.replaceChildren();if(info?.code){el.append(Object.assign(document.createElement('small'),{textContent:text('room','oda')}),Object.assign(document.createElement('b'),{textContent:info.code}));}el.hidden=!info?.code;}
-function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);if(view!=='stage')$('dew-stage').hidden=!info?.code;}
-function roomMenuWords(){label('hud-more','menu',null);$('hud-more').ariaLabel=text('More','Diğer');for(const b of document.querySelectorAll('.hud-records'))b.replaceChildren(icon('trophy'),text('records','rekorlar'));for(const b of document.querySelectorAll('.hud-music'))b.replaceChildren(icon('music'),text('music','müzik'));label('room-more','menu',null);$('room-more').ariaLabel=text('More','Diğer');$('leave-room').textContent=text('Leave room','Odadan ayrıl');$('block-room').textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');$('report-room').textContent=text('Report','Bildir');}
+function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);$('invite-button').hidden=!!info?.connected;if(view!=='stage')$('dew-stage').hidden=!info?.code;}
+function roomMenuWords(){label('hud-more','menu',null);$('hud-more').ariaLabel=text('More','Diğer');for(const b of document.querySelectorAll('.hud-records'))b.replaceChildren(icon('trophy'),text('records','rekorlar'));label('room-more','menu',null);$('room-more').ariaLabel=text('More','Diğer');$('leave-room').textContent=text('leave room','odadan ayrıl');$('block-room').textContent=text('disconnect & block','bağlantıyı kes ve engelle');$('report-room').textContent=text('report','bildir');}
 const closeHudMenu=()=>{$('hud-menu').hidden=true;$('hud-more').setAttribute('aria-expanded','false');};
 $('hud-more').onclick=()=>{const m=$('hud-menu');m.hidden=!m.hidden;$('hud-more').setAttribute('aria-expanded',String(!m.hidden));sfx.click();};
 document.querySelector('.hud-records').onclick=()=>{closeHudMenu();sfx.click();records();};
-document.querySelector('.hud-music').onclick=()=>{closeHudMenu();toggleMusic();};
 $('room-more').onclick=()=>{const m=$('room-menu');m.hidden=!m.hidden;$('room-more').setAttribute('aria-expanded',String(!m.hidden));sfx.click();};
 $('room-more').addEventListener('click',()=>{if(!$('room-menu').hidden&&view==='stage')pauseGame();});
 const closeRoomMenu=()=>{$('room-menu').hidden=true;$('room-more').setAttribute('aria-expanded','false');};
@@ -85,7 +84,7 @@ $('report-room').onclick=()=>{closeRoomMenu();reportRoom();};
 function media(away){if(!session)return;for(const [el,anchor]of mediaHomes){if(away)$('session-media').append(el);else anchor.after(el);}$('session-media').hidden=!away||!session.info().connected;}
 
 // ---------- views ---------------------------------------------------------------
-function setView(v){view=v;document.body.classList.toggle('on-stage',v==='stage');document.body.classList.toggle('on-world',v==='world');document.body.classList.toggle('on-records',v==='records');$('dew-hud').hidden=v==='stage';closeMenu();$('music-panel').hidden=true;$('music-button').setAttribute('aria-expanded','false');}
+function setView(v){view=v;document.body.classList.toggle('on-stage',v==='stage');document.body.classList.toggle('on-world',v==='world');document.body.classList.toggle('on-records',v==='records');$('dew-hud').hidden=v==='stage';closeMenu();$('music-panel').hidden=true;}
 function stop(){if(active&&adapter?.snapshot)snapshots.set(active,adapter.snapshot());adapter?.destroy();adapter=null;session?.suspend();media(false);$('legacy-root').hidden=true;$('active-game').hidden=false;document.body.classList.remove('dew-bitbybit');}
 function path(game){return game?`/play/${game}/`:'/';}
 function updatePath(game){const u=new URL(location.href);u.pathname=path(game);if(!session?.info().code)u.searchParams.delete('room');history.pushState({},'',u);}
@@ -131,12 +130,14 @@ function records(){++generation;stop();active=null;world?.pause?.();setView('rec
  const shelf=document.createElement('div');shelf.className='trophy-shelf';shelf.style.setProperty('--trophy-ico',`url("${iconURL('trophy')}")`);
  for(const g of games){const card=document.createElement('article');card.className='trophy';card.style.setProperty('--game-color',g.color);const h=document.createElement('h2');h.textContent=g.name;card.append(h);const mine=[...best.values()].filter(r=>r.game===g.id).sort((a,b)=>b.score-a.score);
   if(!mine.length){const p=document.createElement('p');p.className='empty';p.textContent=text('no record yet','henüz rekor yok');card.append(p);}
-  else mine.slice(0,3).forEach((r,i)=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=String(r.score);const s=document.createElement('small');s.textContent=[r.mode,r.difficulty].filter(v=>v&&v!=='normal').join(' / ')||text('best','en iyi');p.append(b,s);card.append(p);});
+  else mine.slice(0,3).forEach((r,i)=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=String(r.score);const s=document.createElement('small');s.textContent=[r.mode,r.difficulty].filter(v=>v&&v!=='normal').map(word).join(' / ')||text('best','en iyi');p.append(b,s);card.append(p);});
   const play=document.createElement('a');play.href=`/play/${g.id}/`;play.dataset.game=g.id;play.className='px-btn small';play.append(icon('play'),Object.assign(document.createElement('span'),{textContent:text('play','oyna')}));card.append(play);shelf.append(card);}
  $('records-list').append(shelf);
  mountLeaderboard();
  $('records-back').focus({preventScroll:true});
 }
+const WORD={coop:['together','birlikte'],solo:['with the bot','botla'],fuse:['fuse','fitil'],bot:['vs bot','bota karşı'],rally:['rally','ralli'],versus:['versus','karşılıklı'],garden:['garden','bahçe'],normal:['normal','normal'],easy:['easy','kolay'],hard:['hard','zor'],mixed:['mixed','karışık'],tr:['türkçe','türkçe'],en:['english','ingilizce']};
+const word=v=>WORD[v]?WORD[v][lang==='tr'?1:0]:v;
 function seg(labelText,values,current,onPick){const wrap=document.createElement('div');wrap.className='px-seg';wrap.role='radiogroup';wrap.ariaLabel=labelText;const render=v=>{wrap.replaceChildren(...values.map(([val,txt])=>{const b=document.createElement('button');b.type='button';b.role='radio';b.textContent=txt;b.setAttribute('aria-checked',String(val===v));b.dataset.value=val;b.onclick=()=>{sfx.tick();render(val);onPick(val);};return b;}));};render(current);wrap.value=()=>wrap.querySelector('[aria-checked="true"]')?.dataset.value;wrap.set=render;return wrap;}
 function mountLeaderboard(){
  const section=document.createElement('section'),heading=document.createElement('h2'),controls=document.createElement('div'),list=document.createElement('ol'),note=document.createElement('p');section.className='shared-board';heading.textContent=text('shared scoreboard','ortak skor tablosu');controls.className='board-filters';let gid=games[0].id,mode,diff;
@@ -144,8 +145,8 @@ function mountLeaderboard(){
  const gameSeg=seg(text('Game','Oyun'),games.map(g=>[g.id,g.name]),gid,v=>{gid=v;options();});
  controls.append(gameSeg,modeSeg,diffSeg);section.append(heading,controls,note,list);$('records-list').append(section);let requestId=0;
  function options(){const g=findGame(gid);mode=g.modes[0];const diffs=g.id==='ucuca'?['tr','en']:g.id==='bitbybit'?['normal','easy','hard','mixed']:g.id==='boop'?['normal','easy','hard']:['normal'];diff=diffs[0];
-  modeSeg.replaceWith(Object.assign(seg(text('Mode','Mod'),g.modes.map(v=>[v,v]),mode,v=>{mode=v;load();}),{id:'board-mode'}));
-  diffSeg.replaceWith(Object.assign(seg(text('Difficulty or language','Zorluk veya dil'),diffs.map(v=>[v,v]),diff,v=>{diff=v;load();}),{id:'board-diff'}));load();}
+  modeSeg.replaceWith(Object.assign(seg(text('Mode','Mod'),g.modes.map(v=>[v,word(v)]),mode,v=>{mode=v;load();}),{id:'board-mode'}));
+  diffSeg.replaceWith(Object.assign(seg(text('Difficulty or language','Zorluk veya dil'),diffs.map(v=>[v,word(v)]),diff,v=>{diff=v;load();}),{id:'board-diff'}));load();}
  const modeHolder=()=>controls.children[1];void modeHolder;
  async function load(){const id=++requestId;note.textContent=text('Loading unverified scores…','Doğrulanmamış skorlar yükleniyor…');list.replaceChildren();try{const q=new URLSearchParams({game:gid,mode,difficulty:diff});const r=await fetch('/api/results?'+q);if(!r.ok)throw Error('unavailable');const b=await r.json();if(id!==requestId||!section.isConnected)return;if(!Array.isArray(b.top))throw Error('invalid');note.textContent=text('Player-submitted, unverified scores.','Oyuncuların gönderdiği, doğrulanmamış skorlar.');if(!b.top.length)note.textContent+=' '+text('No records in this category yet.','Bu kategoride henüz kayıt yok.');b.top.forEach((row,i)=>{if(!Array.isArray(row.players)||!Number.isFinite(row.score))return;const li=document.createElement('li');const n=document.createElement('span');n.textContent=row.players.join(' + ');const s=document.createElement('b');s.textContent=row.score;li.append(n,s);list.append(li);});}catch{if(id===requestId)note.textContent=text('Shared scores are unavailable right now. Your device records are safe.','Ortak skorlar şu an alınamıyor. Cihazındaki rekorlar korunuyor.');}}
  // modeSeg/diffSeg placeholders are replaced on first options() call.
@@ -175,7 +176,7 @@ async function invite(){
  try{
  const desired=active||'bitbybit';
  if(!session?.info().code){await ensureLegacy();await session.createRoom();if(session.info().game!==desired)session.requestSwitch(desired);else await activate(desired);}
- const url=new URL('/play/bitbybit/',location.origin);url.searchParams.set('room',session.info().code);
+ const url=new URL(`/play/${findGame(session.info().game)?session.info().game:(active||'bitbybit')}/`,location.origin);url.searchParams.set('room',session.info().code);
  const params=new URLSearchParams(location.search);for(const key of ['test','relay'])if(params.has(key))url.searchParams.set(key,params.get(key));
  const {d:dialog,panel}=dialogShell('invite-dialog',text('Come play with me','Birlikte oynayalım'));
  const ticket=document.createElement('div');ticket.className='ticket';
@@ -193,14 +194,30 @@ function pauseGame(){try{adapter?.pause?.();if(active==='bitbybit')window.DewSes
 function closeMenu(){const m=$('game-menu');if(m&&!m.hidden){m.hidden=true;$('game-switch').setAttribute('aria-expanded','false');}}
 $('game-switch').onclick=()=>{const m=$('game-menu');m.hidden=!m.hidden;if(!m.hidden)pauseGame();$('game-switch').setAttribute('aria-expanded',String(!m.hidden));sfx.click();if(!m.hidden)m.querySelector('[aria-checked="true"]')?.focus();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('game-menu').hidden){closeMenu();$('game-switch').focus();}if(!$('music-panel').hidden)toggleMusic();}});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.game-pick'))closeMenu();if(!e.target.closest('#music-panel,#music-button')&&!$('music-panel').hidden)toggleMusic();if(!$('room-menu').hidden&&!e.target.closest('#room-actions'))closeRoomMenu();if(!$('hud-menu').hidden&&!e.target.closest('#hud-more-wrap'))closeHudMenu();});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.game-pick'))closeMenu();if(!e.target.closest('#music-panel')&&!$('music-panel').hidden&&!e.target.closest('#world-host'))toggleMusic();if(!$('room-menu').hidden&&!e.target.closest('#room-actions'))closeRoomMenu();if(!$('hud-menu').hidden&&!e.target.closest('#hud-more-wrap'))closeHudMenu();});
 for(const b of document.querySelectorAll('.js-sfx'))b.onclick=()=>{setSfx(!sfxEnabled());if(sfxEnabled())sfx.click();};
 onSfxChange(()=>{sfxLabel();syncLegacySound();});
 function toggleLang(){lang=lang==='en'?'tr':'en';try{localStorage.setItem('dewcade-lang',lang);}catch{}sfx.click();words();if(active==='bitbybit')$('lang')?.click();else if(active==='ucuca'&&adapter?.setLanguage)adapter.setLanguage(lang);else if(active)activate(active,{historyEntry:false,transition:false});if(view==='records')records();}
 for(const b of document.querySelectorAll('.js-lang'))b.onclick=toggleLang;
 let musicLoaded=false;
-async function toggleMusic(){const p=$('music-panel');p.hidden=!p.hidden;$('music-button').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)sfx.open();if(!musicLoaded&&!p.hidden){musicLoaded=true;p.replaceChildren();const h=document.createElement('h2');h.textContent=text('jukebox','müzik kutusu');const body=document.createElement('div');p.append(h,body);try{await mountAudio(body,lang);}catch{musicLoaded=false;body.textContent=text('Music could not load.','Müzik yüklenemedi.');}}}
-$('music-button').onclick=toggleMusic;
+async function toggleMusic(){const p=$('music-panel');p.hidden=!p.hidden;if(!p.hidden)sfx.open();if(!musicLoaded&&!p.hidden){musicLoaded=true;p.replaceChildren();const h=document.createElement('h2');h.textContent=text('jukebox','müzik kutusu');const body=document.createElement('div');p.append(h,body);try{await mountAudio(body,lang);}catch{musicLoaded=false;body.textContent=text('Music could not load.','Müzik yüklenemedi.');}}}
+
+
+// A friend's link: join on this game's cabinet, not on another game's form.
+async function arriveByLink(id){
+ await activate(id,{historyEntry:false,transition:false});
+ try{await ensureLegacy();}catch(e){console.error(e);status(text('Could not reach the room. Please try again.','Odaya ulaşılamadı. Lütfen tekrar dene.'));return;}
+ if(!$('join')||$('join-box').hidden)return;
+ const code=$('join-room').textContent.trim();const g=findGame(id);
+ const {d,panel}=dialogShell('join-dialog',text(`join room ${code}`,`${code} odasına katıl`));
+ const p=document.createElement('p');p.textContent=text(`A friend is waiting at the ${g.name} machine. Pick a name and step in.`,`Bir arkadaşın ${g.name} makinesinde bekliyor. Bir ad seç ve gir.`);
+ const name=document.createElement('input');name.id='join-name';name.className='px-input';name.maxLength=12;name.autocomplete='off';name.spellcheck=false;name.value=$('name').value;name.ariaLabel=text('Your name','Adın');
+ const go=document.createElement('button');go.id='join-go';go.className='px-btn primary';go.textContent=text('join','katıl');
+ const later=document.createElement('button');later.className='px-btn ghost';later.textContent=text('play alone','tek oyna');later.onclick=()=>d.close();
+ go.onclick=()=>{$('name').value=(name.value.trim()||$('name').value).slice(0,12);$('name').dispatchEvent(new Event('input',{bubbles:true}));sfx.coin();$('join').click();d.close();};
+ name.addEventListener('keydown',e=>{if(e.key==='Enter')go.click();});
+ const actions=document.createElement('div');actions.className='px-actions';actions.append(go,later);panel.append(p,name,actions);d.showModal();name.focus();name.select();
+}
 
 // ---------- boot ------------------------------------------------------------------
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-game],a[data-route]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||a.closest('#world-host'))return;e.preventDefault();if(a.dataset.game){if(view==='world')enterFromWorld(a.dataset.game);else activate(a.dataset.game);}else goWorld();});
@@ -213,4 +230,4 @@ document.addEventListener('pointerover',e=>{const b=e.target.closest?.('.px-btn,
 for(const el of [...document.querySelectorAll('.hud-actions > .px-btn'),$('hud-more-wrap')]){const hang=document.createElement('span');hang.className='hang';el.before(hang);hang.append(el);}
 words();
 const initial=location.pathname.split('/')[2];count(findGame(initial)?'direct':'world');
-if(new URLSearchParams(location.search).has('room'))activate('bitbybit',{historyEntry:false,transition:false});else if(findGame(initial))activate(initial,{historyEntry:false,transition:false});else goWorld(false);
+if(new URLSearchParams(location.search).has('room')){if(findGame(initial)&&initial!=='bitbybit')arriveByLink(initial);else activate('bitbybit',{historyEntry:false,transition:false});}else if(findGame(initial))activate(initial,{historyEntry:false,transition:false});else goWorld(false);

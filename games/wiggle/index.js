@@ -13,7 +13,7 @@ const WORDS = {
     score: 'score', hearts: 'hearts', garden: 'garden', pause: 'pause', heading: 'into the garden',
     tagline: 'two little worms, one cottage garden. eat together, bloom together.',
     note: 'bite close together for a bonus. new bushes sprout as the garden blooms.',
-    you: 'you', friend: 'friend', bot: 'bot gardener', away: 'away', keys: 'arrows or wasd to wiggle, p to pause',
+    you: 'you', friend: 'friend', bot: 'bot gardener', away: 'away', keys: 'arrows or wasd to wiggle, p to pause', resumeKeys: 'p or esc to come back',
     keysTouch: 'swipe on the garden or use the pad', waiting: 'waiting for the host…',
     stages: ['seeds', 'sprouts', 'buds', 'blossoms', 'meadow'], grows: 'the garden grows!',
     together: 'together!', bonk: 'bonk!', boop: 'boop!', go: 'go!',
@@ -27,7 +27,7 @@ const WORDS = {
     score: 'puan', hearts: 'can', garden: 'bahçe', pause: 'mola', heading: 'bahçeye',
     tagline: 'iki küçük tırtıl, bir bahçe. birlikte ye, birlikte çiçeklen.',
     note: 'arka arkaya yiyin, bonus kazanın. bahçe çiçeklendikçe yeni çalılar çıkar.',
-    you: 'sen', friend: 'arkadaş', bot: 'bahçıvan bot', away: 'uzakta', keys: 'oklar ya da wasd ile kıvrıl, p ile mola',
+    you: 'sen', friend: 'arkadaş', bot: 'bahçıvan bot', away: 'uzakta', keys: 'oklar ya da wasd ile kıvrıl, p ile mola', resumeKeys: 'dönmek için p ya da esc',
     keysTouch: 'bahçeyi kaydır ya da tuşları kullan', waiting: 'oda sahibi bekleniyor…',
     stages: ['tohum', 'filiz', 'gonca', 'çiçek', 'çayır'], grows: 'bahçe büyüyor!',
     together: 'birlikte!', bonk: 'tonk!', boop: 'bup!', go: 'başla!',
@@ -409,7 +409,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     broadcast();
     if (p) {
       shown = 'pause';
-      screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: coarse() ? L.keysTouch : L.keys, art: cast('sleep', 2, false) });
+      screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: coarse() ? null : L.resumeKeys, art: cast('sleep', 2, false) });
     } else {
       screen.hide();
       shown = null;
@@ -846,7 +846,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     lastEv = s.evn;
     relayout(true);
     shown = 'pause';
-    screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: L.keys, art: cast('sleep', 2, false) });
+    screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: L.resumeKeys, art: cast('sleep', 2, false) });
   } else if (guest()) {
     s = G.newGame(24, 16, () => 0.5);
     relayout(true);

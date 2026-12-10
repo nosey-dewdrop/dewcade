@@ -111,7 +111,7 @@
       seekNote: 'seat open for anyone', joined: '{name} joined', findAgain: 'find someone else',
       themMicAsk: '{name} wants to talk. turn your mic on to hear.', themCamAsk: '{name} turned the camera on. turn yours on to see each other.',
       together: 'together', kSwap: 'swap next', kChat: 'chat', kMic: 'voice, camera', mic: 'mic', cam: 'cam', camNo: 'no camera permission', themMic: '{name} is on voice', micNo: 'no mic permission', voiceFail: 'voice could not connect on this network', chatPh: 'say something', watching: '{n} watching', youWatch: 'you are watching this room. tap a face to cheer.',
-      skillEasy: 'level: easy', skillNormal: 'level: normal', skillSharp: 'level: sharp',
+      skillEasy: 'bot: easy', skillNormal: 'bot: normal', skillSharp: 'bot: sharp',
       speedCalm: 'speed: calm', speedNormal: 'speed: normal', speedFast: 'speed: fast',
       diffEasy: 'difficulty: easy', diffNormal: 'difficulty: normal', diffHard: 'difficulty: hard',
       helpAsk: 'what do these change?',
@@ -153,7 +153,7 @@
       seekNote: 'yer herkese açık', joined: '{name} geldi', findAgain: 'başka birini bul',
       themMicAsk: '{name} konuşmak istiyor. duymak için mikrofonunu aç.', themCamAsk: '{name} kamerasını açtı. birbirinizi görmek için seninkini aç.',
       together: 'birlikte', kSwap: 'sıradakini takas et', kChat: 'sohbet', kMic: 'ses, kamera', mic: 'ses', cam: 'kamera', camNo: 'kamera izni yok', themMic: '{name} sesli konuşuyor', micNo: 'mikrofon izni yok', voiceFail: 'bu ağda ses bağlanamadı', chatPh: 'bir şey yaz', watching: '{n} kişi izliyor', youWatch: 'bu odayı izliyorsun. tezahürat için bir yüze dokun.',
-      skillEasy: 'seviye: kolay', skillNormal: 'seviye: normal', skillSharp: 'seviye: usta',
+      skillEasy: 'bot: kolay', skillNormal: 'bot: normal', skillSharp: 'bot: usta',
       speedCalm: 'hız: sakin', speedNormal: 'hız: normal', speedFast: 'hız: hızlı',
       diffEasy: 'zorluk: kolay', diffNormal: 'zorluk: normal', diffHard: 'zorluk: zor',
       helpAsk: 'bunlar neyi değiştiriyor?',
@@ -2910,7 +2910,8 @@
   showSound();
   setPalette(store('idkname-palette') || 'candy');
   // a name to start with, so nobody plays as "p1"; the tag on the start screen changes it.
-  const NICKS = ['pip', 'dot', 'bean', 'moss', 'fig', 'plum', 'pebble', 'kiwi', 'mochi', 'sprout', 'acorn', 'tofu'];
+  // never a name the arcade's own characters use (pip, moss, fern, mochi)
+  const NICKS = ['dot', 'bean', 'fig', 'plum', 'pebble', 'kiwi', 'sprout', 'tofu', 'miso', 'clover', 'juniper', 'biscuit'];
   $('name').value = store('idkname-name') || NICKS[Math.floor(Math.random() * NICKS.length)];
   const roomParam = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   if (roomParam.length === 4) { code = roomParam; }
