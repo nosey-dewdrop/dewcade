@@ -31,3 +31,56 @@ Verified before first code checkpoint:
 - Initial JS gzip sample: world shell ~6KB; bitbybit dependencies ~40KB. English ucuca dictionary initially 474KB gzip by itself, over 200KB initial JS goal; optimization under evaluation. Local ready-control timings recorded in smoke JSON do not establish real-network first-move or 60fps targets.
 
 New room creation/leave/block and broader invitation preservation tests are follow-up gates. Production relay has not been replaced; rate-limit changes currently exist only in source/tests. STUN-only limitations and physical-network validation remain open.
+
+## Together / performance hardening — 2026-12-10
+
+Checkpoints pushed: `2f2e6d4` (lossless canonical dictionary export) and `fd7af64` (room lifecycle, consent, preview relay, direct routes and QA harnesses). Secure preview for fd7af64: https://idkname-9fxleyg7h-nosey-dewdrops-projects.vercel.app (Vercel account protection retained). Initial 138ea48 preview: https://idkname-amfmtyqgx-nosey-dewdrops-projects.vercel.app. Authenticated CLI confirmed route HTTP 200 and categorized scoreboard response; unauthenticated requests redirect to Vercel login.
+
+Independent review led to actual fixes: late ucuca spectator synchronization; back-button history; lost Quick Play intent; async legacy-load render leak; room epoch reset; stale reconnect cancellation; offline solo invitation creation; bounded malformed state and message validation; ready/chat/reaction amplification throttles; immediate withdrawal of suspended live scores. 12,000 real engine snapshots (including clear animation states) passed boundary validation tests.
+
+Dictionary export preserves the exact full canonical word and hint order. EN data gzip 251,856 bytes, TR 62,414; executable dictionary loaders remain tiny. Source parity and corrupt-data/retry tests pass. Historical mixed score files remain untouched; new shell rounds no longer append to old mixed local/API score streams. Legacy tables explicitly disclose mixed difficulty and unverified status. New category-specific result records remain unverified.
+
+Performance: evidence/v0/performance.json and test/performance.mjs. Desktop Chromium, fresh contexts, 4x CPU slowdown, 10 Mbps down / 2 Mbps up, 40 ms latency. First verified actions: bitbybit 1.695s; ucuca EN 1.586s / TR 0.999s; boop 0.965s; wiggle 1.298s. World links ready 0.466s. Observed 5-second RAF cadence 59.4–60.0 FPS. JS gzip under 49KB on all tested routes; EN JS+dictionary still over 200KB. Direct routes do not fetch the room image. Twelve transitions retain only expected active render owner; world after transitions has zero RAF and three intentional session intervals (heartbeat, live, scores). This is not a full heap/listener leak proof, physical device benchmark, or CDN speed measurement.
+
+Final original bitbybit E2E passes against hardened preview relay, including transmission-level stranger consent, old game behaviors, AFK, spectators, reconnect and matchmaking. The earlier failure expected a connection before mutual consent; that assertion was updated to test the new required no-transmission behavior, not removed. WebKit phone suite passes with actual QR pixel decoding, joining, touch input and no horizontal overflow; pad bottom654 in 390x664 viewport. Logs and screenshots: evidence/regression/. These remain simulated devices on one machine.
+
+Music contract tests (5) pass: empty real manifest produces no fake tracks, playback only after click, no initial source/download, independent volume, safe track change and permission metadata validation. No actual recording supplied; no soundtrack playback on physical hardware claimed.
+
+## V0 review candidate — source be1f235
+
+Final combined unit/contract/security suite: **54/54 pass** (evidence/v0/unit-results.log). Original engine is included. Route generation (4), guide generation (64/69 sitemap URLs), canonical dictionary hashes and whitespace checks pass. Browser checks: 30 smoke, 6 invitation/preservation/history, 13 room-switch/media, 9 reporting/responsive/privacy, plus original E2E and WebKit phone suites. No actual reports were submitted; report tests intercept requests or mock Blob. Automated score POSTs are disabled to avoid filling real tables.
+
+The duplicate ucuca snapshot race was a real defect: the captured trace shows a filled draft, two identical initial chain messages, then an empty submission. Pending canonical-word and round-ID handling now preserves newer drafts and clears only matching accepted submissions or intentional resets. Unit regression and final browser rerun pass. Before-fix evidence is retained with explicit filenames; final result JSON files are the current status.
+
+Reporting is an extension of the existing private Blob store, not a new service. It records only room code, allowlisted reason, server time and unverified status. No chat, media, text explanation, usernames or IP logs. Public reads are unavailable. Reports require manual owner review in private Blob; no automatic moderation/identity system is claimed. Blocking closes the current peer and seals the host room; without persistent identities it does not ban a person across new rooms. Room/media controls remain visible while browsing the salon or records, so an active camera never loses its controls behind a hidden game.
+
+### Milestone evidence
+
+| Gate | Source checkpoint | Evidence |
+|---|---|---|
+| M0 baseline | 056b5fd | evidence/baseline; original engine/SEO/E2E; ucuca unit/type checks |
+| M1 visible arcade | 138ea48 | three art studies, independent critique, desktop/mobile salon screenshots; first protected preview |
+| M2 game album | 138ea48 | four direct routes; actual keyboard/touch/dictionary tests |
+| M3 together | fd7af64, be1f235 | shared room/media, invitation/QR, reconnect, abuse controls, final room-switch logs |
+| M4 polish | 2f2e6d4, be1f235 | dictionary compression, audio contracts, metadata, source art, mobile/English/Turkish |
+| M5 review candidate | be1f235 | 54 tests, browser suites, measured performance, protected preview and pushed source |
+
+### Remaining limits, not silently passed
+
+- No physical iOS/Android device or independent-network test. WebKit/Chromium mobile profiles are lab simulations.
+- STUN-only media may fail on restrictive NAT/firewalls. TURN researched but no paid service provisioned. Game networking remains separate.
+- No actual soundtrack recording supplied; empty manifest and playback contract are ready, with no invented credits.
+- English full dictionary data is ~252KB gzip; combined JS+data exceeds 200KB, while executable JS stays below budget. First action met the 5s lab goal.
+- Scores are client-submitted and unverified; rate limits are not anti-cheat. No tickets/rewards economy exists.
+- New API POST persistence is tested against mocked Blob; authenticated preview GET was checked against actual Blob. No synthetic live scores or reports were written.
+- Repeated-switch RAF/timer inspection passed; a comprehensive physical-device heap/listener leak audit is not claimed.
+- Working-name conflicts (especially boop and little orbit) are recorded in art/NAME_RESEARCH.md. Confirmed names unchanged; no trademark clearance claimed.
+- Initial art passed comparative review and was refined; final aesthetic approval is subjective. Original soundtrack and real-user field measurements remain future inputs.
+
+No V1/V2/V3 systems were implemented. Original ucuca checkout remains clean and both original production domains remain in place. This is a reviewable V0 preview candidate, not a production promotion or a claim that the limits above have disappeared.
+
+Final protected-deployment browser check (be1f235): root and ucuca/boop/bitbybit routes returned200; real word, paddle and block inputs succeeded; no console/page errors. Only salon and fresh ucuca screenshots retained; no real scoreboard data retained. Temporary authentication cookie jar deleted. evidence/v0/preview-results.json records the exact deployment URL.
+
+Follow-up source checkpoint 01e5052 stops archive/live score GET polling while bitbybit is suspended, while still sending the final withdrawal of an advertised live row. One focused production-function test passes (evidence/v0/suspended-polling.log), in addition to the54-test combined suite. The room heartbeat remains available for media/session continuity.
+
+Final preview for source01e5052: https://idkname-j3a0sh4hb-nosey-dewdrops-projects.vercel.app . Vercel READY; authenticated download of app.js returned200 and exactly matched the local source hash (evidence/v0/final-deployment.json). Protection remains enabled. Both original production URLs returned200 after all previews. No production promotion occurred.

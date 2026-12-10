@@ -1,11 +1,15 @@
 {
   "arcade/app.js": {
-    "raw": 14512,
-    "gzip": 5456
+    "raw": 15028,
+    "gzip": 5616
   },
   "arcade/registry.js": {
     "raw": 659,
     "gzip": 376
+  },
+  "arcade/metrics.js": {
+    "raw": 491,
+    "gzip": 316
   },
   "games/boop/index.js": {
     "raw": 6729,
@@ -16,28 +20,36 @@
     "gzip": 3066
   },
   "games/ucuca/index.mjs": {
-    "raw": 12748,
-    "gzip": 4255
+    "raw": 12788,
+    "gzip": 4268
   },
   "games/ucuca/core/en.mjs": {
-    "raw": 1961516,
-    "gzip": 474384
+    "raw": 554,
+    "gzip": 356
   },
   "games/ucuca/core/tr.mjs": {
-    "raw": 270959,
-    "gzip": 89508
+    "raw": 554,
+    "gzip": 356
+  },
+  "games/ucuca/core/en.txt": {
+    "raw": 739459,
+    "gzip": 251856
+  },
+  "games/ucuca/core/tr.txt": {
+    "raw": 141833,
+    "gzip": 62414
   },
   "app.js": {
-    "raw": 89405,
-    "gzip": 25285
+    "raw": 95881,
+    "gzip": 26885
   },
   "engine.js": {
     "raw": 11096,
     "gzip": 3506
   },
   "net.js": {
-    "raw": 5036,
-    "gzip": 1654
+    "raw": 5052,
+    "gzip": 1662
   },
   "bot.js": {
     "raw": 3928,

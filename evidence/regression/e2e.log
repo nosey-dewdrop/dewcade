@@ -1,0 +1,26 @@
+computer partner placed a piece
+difficulty button reaches the game, help panel fits
+room opened CURK
+guest joined, host sees the name
+both in the game
+guest input reached the host board: x 7 -> 5
+host input reached the guest board: x moved right from 1
+host hears the partner piece move
+guest move shows at once and holds; down held 300 ms fell 8 rows
+swap traded next pieces: hat / hookB -> hookB / hat
+chat went both ways, bubbles on both boards
+voice: host heard by guest, guest heard by host, mic off is silent
+camera: both faces on both screens, off hides them
+a running game shows live on a stranger's home screen, once in its own table
+idle guest paused the game on both screens, one touch brought it back
+watcher joined, cannot move pieces, cheer shows on all three screens
+watcher left, count cleared
+game over on both, same score 318
+finished game left the live rows
+rematch started
+guest left, host paused
+guest came back, game resumed
+two people who came alone were put on one board, the second took the bot seat
+stranger voice and camera stay shut until both sides turn theirs on
+stranger left, bot sat back down, seat open again
+e2e ok

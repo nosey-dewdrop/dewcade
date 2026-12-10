@@ -1,0 +1,35 @@
+{
+  "started": "2026-12-10T13:55:52.490Z",
+  "base": "http://127.0.0.1:18765/",
+  "mockedReportAPI": true,
+  "realReportsWritten": 0,
+  "checks": [
+    "salon retains room/media controls while hidden game simulation is suspended",
+    "390px room controls/report dialog have no overflow",
+    "390px room controls/report dialog have no overflow",
+    "320px room controls/report dialog have no overflow",
+    "mocked report sends exactly room+reason, no text/media/identity",
+    "successful mocked report disconnects peer",
+    "host seals current room against a fresh join attempt",
+    "320px room controls/report dialog have no overflow",
+    "no uncaught JavaScript errors"
+  ],
+  "pageErrors": [],
+  "screenshots": [
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/report-room-390.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/report-dialog-390.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/report-dialog-320.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/report-confirmed-320.png"
+  ],
+  "status": "passed",
+  "submissions": [
+    {
+      "method": "POST",
+      "body": {
+        "room": "ECWQ",
+        "reason": "unsafe-media"
+      }
+    }
+  ],
+  "finished": "2026-12-10T13:56:05.183Z"
+}

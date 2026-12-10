@@ -1,0 +1,13 @@
+PASS two browser contexts join and start cooperative bitbybit
+PASS fake microphone energy and both camera streams arrive on both peers
+PASS boop: same room, participants and connected microphone/camera peer connection
+PASS boop guest touch reaches host and authoritative paddle snapshot returns
+PASS chat works outside bitbybit
+PASS wiggle: same room, participants and connected microphone/camera peer connection
+PASS wiggle guest touch moves its trail on host and shared snapshot
+PASS ucuca: same room, participants and connected microphone/camera peer connection
+PASS ucuca guest submits a valid word into identical shared chains
+PASS bitbybit simulation suspended throughout other games
+PASS bitbybit: same room, participants and connected microphone/camera peer connection
+PASS bitbybit resumes and chat survives round trip
+PASS no uncaught JavaScript errors

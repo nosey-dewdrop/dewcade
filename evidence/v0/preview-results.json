@@ -1,0 +1,38 @@
+{
+  "started": "2026-12-10T14:00:12.054Z",
+  "origin": "https://idkname-357e4c4ww-nosey-dewdrops-projects.vercel.app",
+  "checks": [
+    "protected preview root loads four machines and room artwork",
+    "deployed compressed dictionary loads and real valid word accepted",
+    "deployed boop keyboard changes paddle",
+    "deployed bitbybit solo drops real piece"
+  ],
+  "http": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/play/ucuca/",
+      "status": 200
+    },
+    {
+      "path": "/play/boop/",
+      "status": 200
+    },
+    {
+      "path": "/play/bitbybit/",
+      "status": 200
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "screenshots": [
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/preview-salon.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/preview-ucuca.png"
+  ],
+  "accountProtected": true,
+  "status": "passed",
+  "finished": "2026-12-10T14:01:04.595Z",
+  "privacy": "Only salon and fresh ucuca screenshots retained. No scoreboard response bodies captured."
+}

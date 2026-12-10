@@ -1,5 +1,5 @@
 {
-  "started": "2026-12-10T13:37:40.572Z",
+  "started": "2026-12-10T13:54:33.778Z",
   "base": "http://127.0.0.1:18765/",
   "physicalDevice": false,
   "crossNetwork": false,
@@ -55,7 +55,9 @@
     "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-returned-host.png",
     "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-returned-guest.png"
   ],
-  "code": "ZXAB",
+  "code": "SFEZ",
+  "attemptedWord": "na",
+  "inputBeforeSubmit": "na",
   "status": "passed",
-  "finished": "2026-12-10T13:37:53.678Z"
+  "finished": "2026-12-10T13:54:45.904Z"
 }

@@ -1,0 +1,6 @@
+PASS invite creates room from ucuca without losing chain and QR decodes to invitation
+PASS invitation joins current ucuca with existing chain
+PASS new guest can extend preserved chain
+PASS late spectator receives complete current chain and cannot play/switch
+PASS browser back returns through games without history trap, retaining room and word chain
+PASS no uncaught JavaScript errors

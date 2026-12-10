@@ -1,0 +1,23 @@
+{
+  "started": "2026-12-10T13:51:15.020Z",
+  "base": "http://127.0.0.1:18765/",
+  "checks": [
+    "invite creates room from ucuca without losing chain and QR decodes to invitation",
+    "invitation joins current ucuca with existing chain",
+    "new guest can extend preserved chain",
+    "late spectator receives complete current chain and cannot play/switch",
+    "browser back returns through games without history trap, retaining room and word chain",
+    "no uncaught JavaScript errors"
+  ],
+  "pageErrors": [],
+  "screenshots": [
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/invite-dialog.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/invite-host-chain.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/invite-guest-chain.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/invite-spectator-chain.png"
+  ],
+  "fakeDevice": true,
+  "inviteLink": "http://127.0.0.1:18765/play/bitbybit/?room=HWWE&test=1",
+  "status": "passed",
+  "finished": "2026-12-10T13:51:28.308Z"
+}

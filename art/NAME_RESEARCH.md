@@ -14,3 +14,7 @@ Search findings only; not a trademark clearance or legal conclusion. Confirmed d
 - pop pop / lost & found: further exact-title investigation outstanding at this checkpoint.
 
 Future-name findings do not authorize implementing future roadmap games or changing confirmed names.
+
+Further exact-name finding: lost & found already has multiple Steam games, including https://store.steampowered.com/app/5218570/Lost_Found/ and https://store.steampowered.com/app/4190960/LOST_FOUND_Hittegodskontor/. Strong discoverability collision; keep as an unfinalized future working title.
+
+pop pop: Ambrosia previously shipped the online arcade game pop-pop; archived publisher catalog https://www.ambrosiaarchive.com/windows/Blue-Ambrosia-CD-2002/Games%20Catalog.htm and GameRanger listing https://www.gameranger.com/games/23/. Clear prior game naming usage; remains an unfinalized working title.

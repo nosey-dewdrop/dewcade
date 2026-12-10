@@ -1,0 +1,9 @@
+PASS salon retains room/media controls while hidden game simulation is suspended
+PASS 390px room controls/report dialog have no overflow
+PASS 390px room controls/report dialog have no overflow
+PASS 320px room controls/report dialog have no overflow
+PASS mocked report sends exactly room+reason, no text/media/identity
+PASS successful mocked report disconnects peer
+PASS host seals current room against a fresh join attempt
+PASS 320px room controls/report dialog have no overflow
+PASS no uncaught JavaScript errors

@@ -1,0 +1,175 @@
+{
+  "started": "2026-12-10T13:52:43.408Z",
+  "base": "http://127.0.0.1:18765/",
+  "physicalDevice": false,
+  "crossNetwork": false,
+  "fakeMedia": true,
+  "checks": [
+    "two browser contexts join and start cooperative bitbybit",
+    "fake microphone energy and both camera streams arrive on both peers",
+    "boop: same room, participants and connected microphone/camera peer connection",
+    "boop guest touch reaches host and authoritative paddle snapshot returns",
+    "chat works outside bitbybit",
+    "wiggle: same room, participants and connected microphone/camera peer connection",
+    "wiggle guest touch moves its trail on host and shared snapshot",
+    "ucuca: same room, participants and connected microphone/camera peer connection"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "who": "host",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "who": "guest",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "who": "host",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "who": "guest",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    }
+  ],
+  "screenshots": [
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-bitbybit-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-bitbybit-guest.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-boop-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-boop-guest.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-wiggle-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-failure-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/v0/room-failure-guest.png"
+  ],
+  "code": "HBNP",
+  "attemptedWord": "rabat",
+  "inputBeforeSubmit": "rabat",
+  "status": "failed",
+  "failure": "page.waitForFunction: Timeout 20000ms exceeded.\n    at /Users/damummyphus/damla_projects_2026/idkname/test/room-switch.mjs:67:44",
+  "diagnostics": [
+    {
+      "info": {
+        "role": "host",
+        "code": "HBNP",
+        "me": 0,
+        "names": [
+          "smoke-host",
+          "smoke-guest"
+        ],
+        "game": "ucuca",
+        "epoch": 3,
+        "connected": true
+      },
+      "status": "type a word",
+      "input": "",
+      "messages": [
+        {
+          "game": "ucuca",
+          "payload": {
+            "type": "ucuca-ready"
+          },
+          "player": 1,
+          "epoch": 3
+        },
+        {
+          "game": "ucuca",
+          "payload": {
+            "type": "ucuca-word",
+            "word": ""
+          },
+          "player": 1,
+          "epoch": 3
+        }
+      ]
+    },
+    {
+      "info": {
+        "role": "guest",
+        "code": "HBNP",
+        "me": 1,
+        "names": [
+          "smoke-host",
+          "smoke-guest"
+        ],
+        "game": "ucuca",
+        "epoch": 3,
+        "connected": true
+      },
+      "status": "type a word",
+      "input": "",
+      "messages": [
+        {
+          "game": "ucuca",
+          "payload": {
+            "type": "ucuca-state",
+            "language": "en",
+            "words": [
+              "tiger"
+            ],
+            "rights": 3,
+            "hinted": [],
+            "hintStep": 0,
+            "hintWord": null
+          },
+          "player": 0,
+          "epoch": 3
+        },
+        {
+          "game": "ucuca",
+          "payload": {
+            "type": "ucuca-state",
+            "language": "en",
+            "words": [
+              "tiger"
+            ],
+            "rights": 3,
+            "hinted": [],
+            "hintStep": 0,
+            "hintWord": null
+          },
+          "player": 0,
+          "epoch": 3
+        },
+        {
+          "game": "ucuca",
+          "payload": {
+            "type": "ucuca-error",
+            "error": "bos"
+          },
+          "player": 0,
+          "epoch": 3
+        }
+      ]
+    }
+  ],
+  "finished": "2026-12-10T13:53:18.256Z"
+}

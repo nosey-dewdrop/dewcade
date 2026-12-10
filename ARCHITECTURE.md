@@ -17,3 +17,17 @@ ucuca pure modules are deterministic exports pinned to upstream commit; tools/sy
 Room supports the existing two active participants plus spectators in this increment. Relay capacity is not advertised as implemented remote player capacity. ucuca's canonical local pass-and-play plans must not be mistaken for online six-player implementation.
 
 Audio tracks are empty until permissioned recordings arrive. No music is downloaded at entry. Music, bitbybit effects and microphone are separate controls.
+
+## Preview isolation
+
+V0 preview uses `dewcade-relay-preview.damummyphus.workers.dev` with its own Room/Lobby Durable Objects, defined in relay/wrangler.preview.jsonc. Original `idkname-relay` and its active rooms are untouched. New relay source limits and protocol checks are deployed only to this preview worker. Initial deployed worker version c342770d-bc0b-4184-b540-7acb4a4039c5. HTTP health response requires an allowed browser Origin by design.
+
+## Media connectivity boundary
+
+Existing media uses STUN and direct WebRTC. Symmetric NAT, restrictive firewalls and UDP-blocking networks may need TURN; game messages still use WebSocket relay independently. Reference: https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Protocols. and https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Connectivity.
+
+Cloudflare Realtime TURN is a candidate because it avoids running another VM. Its current FAQ reports a 1,000 GB free tier; usage pricing and allowance must be checked when enabling: https://developers.cloudflare.com/realtime/turn/faq/ and https://developers.cloudflare.com/realtime/sfu/platform/pricing/. No TURN service, paid plan or credentials were provisioned. A proper integration needs server-generated expiring credentials, usage caps, and separate-network testing; never embed a long-lived TURN secret in the client. Direct failure remains explicitly reported by the existing UI.
+
+Product counters are device-local aggregates (direct/world entry, invite action, game switch, result) in dewcade-measures-v1. They contain no user IDs, names, messages or per-event history and are never transmitted. They do not provide cross-user retention or a global analytics dashboard. Browser performance evidence is test data, not user metrics.
+
+Reports use the same private Blob service under reports/v0/. They are structured, unverified room-code/reason/time records with no public GET endpoint or automatically captured personal content. Owner review is manual. Blocking is session-scoped; no cross-room identity ban is claimed. Legacy mixed score records are read-only from the shell; new results use isolated category prefixes.
