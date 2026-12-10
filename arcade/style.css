@@ -22,7 +22,7 @@ body:not(.on-world) #world-host{visibility:hidden}
 .wordmark canvas{image-rendering:pixelated;display:block}
 .hud-actions{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
 .hud-actions .px-btn.small{font-size:22px;min-height:44px;padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*4)}
-body.on-records #quick-play{display:none}
+body.on-records #quick-play,body.on-records #records-button{display:none}
 #dew-world{position:fixed;inset:0;z-index:5;pointer-events:none}
 .world-hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);margin:0;pointer-events:none;background:rgba(23,19,31,.78);color:var(--cr1);padding:4px 12px 6px;font-size:18px;clip-path:var(--step);white-space:nowrap;transition:opacity .4s}
 body.world-failed .world-hint,body:not(.world-ready) .world-hint{display:none}

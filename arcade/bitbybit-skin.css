@@ -17,4 +17,5 @@ body.dew{display:block}
 @media (max-width:760px){
   #legacy-root .bar{top:4px;right:6px}
   #legacy-root .screen{padding:10px 10px 12px}
+  #legacy-root:has(#game:not([hidden])) .bar{display:none}
 }
