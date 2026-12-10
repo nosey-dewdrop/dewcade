@@ -26,6 +26,7 @@
     const signature = JSON.stringify(info);
     if (signature === roomSignature) { return; }
     roomSignature = signature;
+    renderHome();
     for (const fn of changeListeners) { fn(info); }
   }
   function envelope(m) { return m && typeof m === 'object' && !Array.isArray(m) && typeof m.t === 'string'; }
@@ -80,29 +81,33 @@
   // *-*-*-*-*-*-*-*-*-*-*-* words *-*-*-*-*-*-*-*-*-*-*-*
   const WORDS = {
     en: {
-      yourName: 'your name', create: 'play with a friend', solo: 'play with the computer',
-      haveCode: 'got a room code?', join: 'join',
-      room: 'room', joinRoom: 'join the room', roomCode: 'room code',
+      yourName: 'name', create: 'with a friend', solo: 'with the bot',
+      createDesc: 'open a room. they scan the code.', soloDesc: 'start now. it waits its turn.',
+      findDesc: 'join a stranger, or keep a seat open.', joinDesc: 'you were invited to play together.',
+      createRoom: 'your room {code}', createRoomDesc: 'show the code, start together.', soloRoomDesc: 'play now. your friend can still join.',
+      haveCode: 'join with a code', join: 'join',
+      room: 'room', joinRoom: 'join room', roomCode: 'room code',
       scan: 'scan with a phone camera, or type the code on this site.',
       copy: 'copy link', copied: 'copied', waiting: 'waiting for player two',
-      start: 'start', startBot: 'start with the computer',
+      start: 'start', startBot: 'start with the bot',
       score: 'score', level: 'level', lines: 'rows', you: 'you',
       kMove: 'move', kTurn: 'turn', kDown: 'faster', kSpace: 'space', kDrop: 'drop',
-      drop: 'drop', again: 'play again', botTake: 'keep going with the computer',
+      drop: 'drop', again: 'play again', botTake: 'keep going with the bot',
       opening: 'opening the room...', joining: 'looking for the room...',
       noRoom: 'no room with that code. check the code and try again.',
       full: 'that room already has two players.',
       netDown: 'could not reach the room service. check your connection and try again.',
       youreIn: 'you are in. the game starts when the host presses start.',
       ready: 'you are both here.',
-      over: 'the stack reached the top', overDetail: '{a} closed {x} rows, {b} closed {y}, {z} of them together.',
+      over: 'the stack reached the top', rowsN: '{n} rows', rows1: '1 row', togetherN: '{n} of them together',
+      pause: 'pause', pauseNote: 'the blocks are napping. p or esc to come back.', pauseNoteTouch: 'the blocks are napping.', toArcade: 'arcade',
       waitHost: 'the host can start another round.',
       partnerLeft: 'your partner dropped out', partnerLeftDetail: 'paused. they can come back with the code {code}.',
       awayYou: 'are you there?', awayYouDetail: 'paused. press any key to keep playing.',
       awayOther: '{name} is away', awayOtherDetail: 'paused. the game goes on when they are back.',
       hostLeft: 'lost the host', hostLeftDetail: 'trying to get back in...',
-      top: 'legacy + live scores (mixed, unverified)', howTo: 'how to play', games: '{n} legacy games',
-      find: 'play with someone', finding: 'looking for someone...', seekN: '{n} waiting',
+      top: 'top scores', howTo: 'how to play', games: '{n} games', unverified: 'shared by players, not verified.',
+      find: 'with someone waiting', finding: 'looking for someone...', seekN: '{n} waiting',
       seekNote: 'seat open for anyone', joined: '{name} joined', findAgain: 'find someone else',
       themMicAsk: '{name} wants to talk. turn your mic on to hear.', themCamAsk: '{name} turned the camera on. turn yours on to see each other.',
       together: 'together', kSwap: 'swap next', kChat: 'chat', kMic: 'voice, camera', mic: 'mic', cam: 'cam', camNo: 'no camera permission', themMic: '{name} is on voice', micNo: 'no mic permission', voiceFail: 'voice could not connect on this network', chatPh: 'say something', watching: '{n} watching', youWatch: 'you are watching this room. tap a face to cheer.',
@@ -118,29 +123,33 @@
       localWarn: 'this address only works on this computer. open the site from its network address so a phone can join.'
     },
     tr: {
-      yourName: 'adın', create: 'arkadaşınla oyna', solo: 'bilgisayarla oyna',
-      haveCode: 'oda kodun var mı?', join: 'katıl',
+      yourName: 'ad', create: 'arkadaşınla', solo: 'botla',
+      createDesc: 'oda aç. kodu okutsun.', soloDesc: 'hemen başla. sırasını bekler.',
+      findDesc: 'bir yabancıya katıl ya da yer aç.', joinDesc: 'birlikte oynamaya çağrıldın.',
+      createRoom: 'odan {code}', createRoomDesc: 'kodu göster, birlikte başlayın.', soloRoomDesc: 'şimdi oyna. arkadaşın yine katılabilir.',
+      haveCode: 'kodla katıl', join: 'katıl',
       room: 'oda', joinRoom: 'odaya katıl', roomCode: 'oda kodu',
       scan: 'telefon kamerasıyla okut ya da kodu bu sitede yaz.',
       copy: 'bağlantıyı kopyala', copied: 'kopyalandı', waiting: 'ikinci oyuncu bekleniyor',
-      start: 'başla', startBot: 'bilgisayarla başla',
+      start: 'başla', startBot: 'botla başla',
       score: 'puan', level: 'seviye', lines: 'sıra', you: 'sen',
       kMove: 'oynat', kTurn: 'çevir', kDown: 'hızlan', kSpace: 'boşluk', kDrop: 'bırak',
-      drop: 'bırak', again: 'tekrar oyna', botTake: 'bilgisayarla devam et',
+      drop: 'bırak', again: 'tekrar oyna', botTake: 'botla devam et',
       opening: 'oda açılıyor...', joining: 'oda aranıyor...',
       noRoom: 'bu kodla bir oda yok. kodu kontrol edip tekrar dene.',
       full: 'bu odada zaten iki oyuncu var.',
       netDown: 'oda servisine ulaşılamadı. bağlantını kontrol edip tekrar dene.',
       youreIn: 'içeridesin. oda sahibi başlatınca oyun başlar.',
       ready: 'ikiniz de buradasınız.',
-      over: 'yığın tepeye ulaştı', overDetail: '{a} {x} sıra kapattı, {b} {y} sıra kapattı, {z} tanesi birlikte.',
+      over: 'yığın tepeye ulaştı', rowsN: '{n} sıra', rows1: '1 sıra', togetherN: '{n} tanesi birlikte',
+      pause: 'mola', pauseNote: 'bloklar kestiriyor. dönmek için p ya da esc.', pauseNoteTouch: 'bloklar kestiriyor.', toArcade: 'salon',
       waitHost: 'oda sahibi yeni tur başlatabilir.',
       partnerLeft: 'arkadaşın oyundan düştü', partnerLeftDetail: 'duraklatıldı. {code} koduyla geri gelebilir.',
       awayYou: 'orada mısın?', awayYouDetail: 'duraklatıldı. devam etmek için bir tuşa bas.',
       awayOther: '{name} uzakta', awayOtherDetail: 'duraklatıldı. geri gelince oyun devam eder.',
       hostLeft: 'oda sahibiyle bağlantı koptu', hostLeftDetail: 'tekrar girmeye çalışılıyor...',
-      top: 'eski + canlı skorlar (karma, doğrulanmamış)', howTo: 'nasıl oynanır', games: '{n} eski oyun',
-      find: 'biriyle oyna', finding: 'biri aranıyor...', seekN: '{n} bekliyor',
+      top: 'en iyi skorlar', howTo: 'nasıl oynanır', games: '{n} oyun', unverified: 'oyuncuların paylaştığı, doğrulanmamış.',
+      find: 'bekleyen biriyle', finding: 'biri aranıyor...', seekN: '{n} bekliyor',
       seekNote: 'yer herkese açık', joined: '{name} geldi', findAgain: 'başka birini bul',
       themMicAsk: '{name} konuşmak istiyor. duymak için mikrofonunu aç.', themCamAsk: '{name} kamerasını açtı. birbirinizi görmek için seninkini aç.',
       together: 'birlikte', kSwap: 'sıradakini takas et', kChat: 'sohbet', kMic: 'ses, kamera', mic: 'ses', cam: 'kamera', camNo: 'kamera izni yok', themMic: '{name} sesli konuşuyor', micNo: 'mikrofon izni yok', voiceFail: 'bu ağda ses bağlanamadı', chatPh: 'bir şey yaz', watching: '{n} kişi izliyor', youWatch: 'bu odayı izliyorsun. tezahürat için bir yüze dokun.',
@@ -183,12 +192,29 @@
     $('guide-link').href = lang === 'en' ? '/guide/' : '/tr/guide/';
     $('chat-in').placeholder = t('chatPh');
     renderVoice();
-    $('bot-speed').textContent = t(BOT_SPEED_WORD[botSpeed]);
-    $('bot-skill').textContent = t(BOT_SKILL_WORD[botSkill]);
-    $('diff').textContent = t(DIFF_WORD[gameDiff]);
+    chipWords($('bot-speed'), BOT_SPEED_WORD[botSpeed]);
+    chipWords($('bot-skill'), BOT_SKILL_WORD[botSkill]);
+    chipWords($('diff'), DIFF_WORD[gameDiff]);
+    $('pause-btn').setAttribute('aria-label', t('pause'));
     renderHelp();
     refreshOverlay();
     renderScores();
+    renderHome();
+    if (userPaused) { openPauseUi(); }
+  }
+  // a setting key reads as a small label over its value: "difficulty" / "normal".
+  function chipWords(el, key) {
+    const s = t(key);
+    const i = s.indexOf(': ');
+    el.setAttribute('aria-label', s);
+    if (i < 0) { el.textContent = s; return; }
+    const k = document.createElement('span');
+    k.className = 'k';
+    k.textContent = s.slice(0, i);
+    const v = document.createElement('span');
+    v.className = 'v';
+    v.textContent = s.slice(i + 2);
+    el.replaceChildren(k, v);
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* pixel icons *-*-*-*-*-*-*-*-*-*-*-*
@@ -207,7 +233,9 @@
     p4: ['...', '.#.', '###'],
     p5: ['.#.', '###', '.#.'],
     soundOn: ['...#....', '..##..#.', '####.#.#', '####...#', '####.#.#', '..##..#.', '...#....'],
-    soundOff: ['...#....', '..##....', '####....', '####....', '####....', '..##....', '...#....']
+    soundOff: ['...#....', '..##....', '####....', '####....', '####....', '..##....', '...#....'],
+    pause: ['##.##', '##.##', '##.##', '##.##', '##.##'],
+    pen: ['.....##', '....###', '...###.', '..###..', '.###...', '###....', '##.....']
   };
   function pix(name) {
     const rows = ICONS[name];
@@ -284,9 +312,10 @@
   let C = {};
   function readColors() {
     const cs = getComputedStyle(document.documentElement);
-    const names = ['board', 'panel', 'p1', 'p1l', 'p1d', 'p1x', 'p2', 'p2l', 'p2d', 'p2x', 'face', 'ink', 'mute', 'accent'];
+    const names = ['bg', 'bg2', 'board', 'panel', 'p1', 'p1l', 'p1d', 'p1x', 'p2', 'p2l', 'p2d', 'p2x', 'face', 'ink', 'mute', 'accent'];
     for (const n of names) { C[n] = cs.getPropertyValue('--' + n).trim(); }
     C.panelD = cs.getPropertyValue('--panel-d').trim();
+    C.accentD = cs.getPropertyValue('--accent-d').trim();
   }
   function setPalette(name) {
     document.documentElement.dataset.palette = name;
@@ -297,6 +326,10 @@
     readColors();
     drawLogos(1);
     setFavicon();
+    drawModeArt();
+    refreshOverlay();
+    sceneSoon();
+    if (userPaused) { openPauseUi(); }
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* session *-*-*-*-*-*-*-*-*-*-*-*
@@ -385,7 +418,93 @@
       applyRole();
       fitBoard();
     }
-    if (id === 'home') { startDemo(); } else { stopDemo(); }
+    if (id === 'home') {
+      renderHome();
+      sizeDemo();
+      startDemo();
+    } else {
+      stopDemo();
+    }
+    renderPause();
+    sceneSoon();
+  }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* the start screen knows about the room it is in *-*-*-*-*-*-*-*-*-*-*-*
+  // arrived with a room link: one card, join it. hosting a room already: no second room, no stranger, no other code.
+  function inOwnRoom() { return role === 'host' && !!code && !!peer; }
+  function modeWords(btn, title, desc) {
+    btn.querySelector('b').textContent = title;
+    const small = btn.querySelector('small');
+    const words = small.querySelector('[data-i18n]') || small;
+    words.textContent = desc;
+  }
+  function renderHome() {
+    const own = inOwnRoom();
+    const link = role !== 'host' && /^[A-Z]{4}$/.test(code);
+    $('create-box').hidden = link;
+    $('join-box').hidden = !link;
+    $('join-room').textContent = link ? code : '';
+    $('find').hidden = own;
+    $('join-tile').hidden = own;
+    $('create-box').classList.toggle('two', own);
+    modeWords($('create'), own ? t('createRoom', { code: code }) : t('create'), own ? t('createRoomDesc') : t('createDesc'));
+    modeWords($('solo'), t('solo'), own ? t('soloRoomDesc') : t('soloDesc'));
+  }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* pause: only while you play with the bot and nobody else is at the board *-*-*-*-*-*-*-*-*-*-*-*
+  // with two people the room already has its own pause (the away rule); one person stopping the other's game is not offered.
+  let userPaused = false;
+  let pauseUi = null;
+  let screensModule = null;
+  let escTaken = false;
+  function canPause() {
+    return role === 'host' && botOn && !(conn && conn.open) && !!state && !state.over && !$('game').hidden;
+  }
+  function setUserPause(on) {
+    on = !!on && canPause();
+    if (on === userPaused) { renderPause(); return; }
+    userPaused = on;
+    holdStopAll();
+    for (const stop of touchStops) { stop(); }
+    if (!on) { seen = [performance.now(), performance.now()]; }
+    renderPause();
+  }
+  function renderPause() {
+    const cp = canPause();
+    if (userPaused && !cp) { userPaused = false; }
+    const b = $('pause-btn');
+    if (b.hidden === cp) { b.hidden = !cp; }
+    b.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+    $('game').classList.toggle('napping', userPaused);
+    if (userPaused) { openPauseUi(); } else if (pauseUi) { pauseUi.ui.hide(); }
+  }
+  function pauseArt() {
+    return [0, 1].map(function (i) {
+      return artCanvas(i ? 64 : 42, 44, function (ctx) {
+        block(ctx, 4, 8, 34, i + 1, 2);
+        if (i) { zzz(ctx, 42, 0, 3); }
+      });
+    });
+  }
+  // the shared studio overlay (games/common/screens.js), so pause looks like every other machine.
+  function openPauseUi() {
+    if (!screensModule) { screensModule = import('/games/common/screens.js'); }
+    screensModule.then(function (m) {
+      if (!userPaused) { return; }
+      if (!pauseUi || pauseUi.lang !== lang) {
+        if (pauseUi) { pauseUi.ui.el.remove(); }
+        pauseUi = { lang: lang, ui: m.overlay($('board-frame'), { lang: lang }) };
+      }
+      const coarse = matchMedia('(pointer: coarse)').matches;
+      pauseUi.ui.pause({
+        onResume: function () { setUserPause(false); },
+        onRestart: function () { hostStart(true); },
+        onQuit: ARCADE ? function () { const back = $('back-world'); if (back) { back.click(); } } : null,
+        note: t(coarse ? 'pauseNoteTouch' : 'pauseNote'),
+        art: pauseArt()
+      });
+      pauseUi.ui.el.classList.add('bb-pause-ui');
+    }).catch(function () { /* no shared overlay here: the frozen board and the pressed key still say paused */ });
   }
 
   function randomCode() {
@@ -461,6 +580,8 @@
           away = -1;
           awaySeat = false;
           botOn = false;
+          // a friend sat down: a game paused for the bot goes on with them.
+          if (userPaused) { userPaused = false; renderPause(); }
           SFX.join();
           if (seekMode) {
             joinedAt = performance.now();
@@ -483,6 +604,8 @@
         if (gameEpoch || activeGame !== 'bitbybit') { c.send(switchMessage()); }
         sendState(true);
         renderLobby();
+        // the room was opened from the arcade bar while this screen was still at the start: show who came.
+        if (!state && c === conn && !$('home').hidden) { enterLobby(); }
         return;
       }
       if (m.t === 'react') {
@@ -598,6 +721,7 @@
   }
 
   function hostStart(withBot) {
+    userPaused = false;
     if (withBot) {
       botOn = true;
       names[1] = BOT_NAME;
@@ -621,7 +745,7 @@
       const now = performance.now();
       const dt = Math.min(100, now - last);
       last = now;
-      if (paused || suspended || activeGame !== 'bitbybit') { return; }
+      if (paused || userPaused || suspended || activeGame !== 'bitbybit') { return; }
       if (state.started && !state.over) {
         for (let i = 0; i < 2; i++) {
           if (i === 1 && (botOn || !conn || !conn.open)) { continue; }
@@ -867,7 +991,7 @@
     $('lobby-hint').hidden = !isHost;
     if (isHost) {
       drawQr(roomUrl());
-      history.replaceState(null, '', location.pathname);
+      if (!suspended) { history.replaceState(null, '', location.pathname); }
       const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
       $('lobby-status').textContent = local ? t('localWarn') : '';
     }
@@ -1431,6 +1555,8 @@
     $('seek-count').textContent = seekCount ? t('seekN', { n: seekCount }) : '';
     fillScores($('home-scores'), home);
     fillScores($('ov-scores'), home);
+    // at the end the finished game is the row that matters: keep it in sight in the short list.
+    if (view && view.over && !$('overlay').hidden) { showMine($('ov-scores')); }
     const side = tableRows(true);
     $('side-top').hidden = side.length === 0;
     fillScores($('side-scores'), side);
@@ -1454,43 +1580,169 @@
     }
     $('bot-take').hidden = true;
     $('find-again').hidden = true;
+    $('ov-quit').hidden = !(ARCADE && view.over);
     $('ov-scores').hidden = !view.over;
+    $('ov-who').hidden = !view.over;
+    let mood = '';
     if (view.over) {
-      ov.hidden = false;
+      mood = 'over';
       $('ov-title').textContent = t('over');
       $('ov-score').textContent = String(view.score);
       $('ov-score').hidden = false;
-      const d = t('overDetail', {
-        a: view.players[0].name, x: view.players[0].lines,
-        b: view.players[1].name, y: view.players[1].lines, z: view.together || 0
-      });
-      $('ov-detail').textContent = role === 'host' ? d : d + ' ' + t('waitHost');
+      fillWho(view);
+      requestAnimationFrame(function () { showMine($('ov-scores')); });
+      const z = view.together || 0;
+      const d = z ? t('togetherN', { n: z }) + '.' : '';
+      $('ov-detail').textContent = role === 'host' ? d : (d + ' ' + t('waitHost')).trim();
       $('again').hidden = role !== 'host' || !names[1];
     } else if (away >= 0) {
-      ov.hidden = false;
+      mood = 'away';
       $('ov-title').textContent = away === me ? t('awayYou') : t('awayOther', { name: view.players[away].name });
       $('ov-score').hidden = true;
       $('ov-detail').textContent = t(away === me ? 'awayYouDetail' : 'awayOtherDetail');
       $('again').hidden = true;
       $('bot-take').hidden = !(role === 'host' && away === 1);
     } else if (role === 'host' && paused) {
-      ov.hidden = false;
+      mood = 'left';
       $('ov-title').textContent = t('partnerLeft');
       $('ov-score').hidden = true;
       $('ov-detail').textContent = t('partnerLeftDetail', { code: code });
       $('again').hidden = true;
       $('bot-take').hidden = false;
     } else if (role !== 'host' && linkLost) {
-      ov.hidden = false;
+      mood = 'lost';
       $('ov-title').textContent = t('hostLeft');
       $('ov-score').hidden = true;
       $('ov-detail').textContent = t('hostLeftDetail');
       $('again').hidden = true;
       $('find-again').hidden = !matched;
-    } else {
-      ov.hidden = true;
+    }
+    ov.hidden = !mood;
+    if (mood) { drawOverlayArt(mood); }
+  }
+  // the two players at the end: their face block, their name, the rows they closed.
+  function fillWho(s) {
+    const ul = $('ov-who');
+    ul.textContent = '';
+    for (let i = 0; i < 2; i++) {
+      const li = document.createElement('li');
+      li.className = 'p' + (i + 1);
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      const who = document.createElement('b');
+      who.textContent = s.players[i].name;
+      const n = s.players[i].lines;
+      const rows = document.createElement('span');
+      rows.textContent = n === 1 ? t('rows1') : t('rowsN', { n: n });
+      li.append(chip, who, rows);
+      ul.appendChild(li);
     }
   }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* little scenes drawn with the game's own face blocks *-*-*-*-*-*-*-*-*-*-*-*
+  function artCanvas(w, h, draw, cv) {
+    cv = cv || document.createElement('canvas');
+    sizeCanvas(cv, w, h);
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = false;
+    if (C.p1) { draw(ctx); }
+    return cv;
+  }
+  function zzz(ctx, x, y, u) {
+    const Z = ['###', '..#', '.#.', '#..', '###'];
+    // these little scenes sit on the dark overlay panel, so the letters are cream.
+    ctx.fillStyle = '#e2c595';
+    for (let k = 0; k < 2; k++) {
+      const s = k ? u : Math.max(1, u - 1);
+      const ox = x + k * 7 * u / 2;
+      const oy = y + (1 - k) * 6 * u / 2;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 3; c++) { if (Z[r][c] === '#') { ctx.fillRect(ox + c * s, oy + r * s, s, s); } }
+      }
+    }
+  }
+  function emptySeat(ctx, x, y, c) {
+    ctx.fillStyle = C.mute;
+    const d = Math.max(2, Math.round(c / 8));
+    for (let i = 0; i < c; i += d * 2) {
+      ctx.fillRect(x + i, y, d, d);
+      ctx.fillRect(x + i, y + c - d, d, d);
+      ctx.fillRect(x, y + i, d, d);
+      ctx.fillRect(x + c - d, y + i, d, d);
+    }
+    // a small question mark in the empty seat.
+    const q = ['##.', '..#', '.#.', '...', '.#.'];
+    const u = Math.max(2, Math.round(c / 10));
+    const ox = x + Math.round((c - 3 * u) / 2);
+    const oy = y + Math.round((c - 5 * u) / 2);
+    for (let r = 0; r < 5; r++) {
+      for (let k = 0; k < 3; k++) { if (q[r][k] === '#') { ctx.fillRect(ox + k * u, oy + r * u, u, u); } }
+    }
+  }
+  function drawOverlayArt(mood) {
+    artCanvas(112, 56, function (ctx) {
+      if (mood === 'over') {
+        // two surprised blocks on top of the stack that beat them.
+        for (let i = 0; i < 4; i++) { block(ctx, 8 + i * 24, 36, 20, (i % 2) + 1, 0); }
+        block(ctx, 26, 12, 24, 1, 3);
+        block(ctx, 58, 12, 24, 2, 3);
+      } else if (mood === 'away') {
+        block(ctx, 30, 22, 28, away === 1 ? 2 : 1, 2);
+        zzz(ctx, 64, 6, 3);
+      } else if (mood === 'left') {
+        block(ctx, 22, 20, 28, 1, 1);
+        emptySeat(ctx, 62, 20, 28);
+      } else {
+        emptySeat(ctx, 22, 20, 28);
+        block(ctx, 62, 20, 28, 2, 3);
+      }
+    }, $('ov-art'));
+  }
+  // the start screen cards: who you play with, drawn as blocks.
+  function drawModeArt() {
+    const phone = small();
+    const tight = !phone && homeHeight() < 760;
+    // one layout, every coordinate rounded to whole pixels at the chosen size so the blocks stay crisp.
+    const k = phone ? 0.8 : tight ? 1.2 : 1.4;
+    const R = function (v) { return Math.round(v * k); };
+    document.querySelectorAll('canvas.bb-art').forEach(function (cv) {
+      const kind = cv.dataset.art;
+      artCanvas(R(60), R(34), function (ctx) {
+        const B = R(20);
+        block(ctx, R(4), R(12), B, 1, 1);
+        if (kind === 'bot') {
+          block(ctx, R(32), R(12), B, 2, 1);
+          ctx.fillStyle = C.mute;
+          ctx.fillRect(R(41), R(4), Math.max(2, R(2)), R(8));
+          ctx.fillStyle = C.accent;
+          ctx.fillRect(R(39), R(1), R(6), R(4));
+        } else if (kind === 'friend') {
+          block(ctx, R(32), R(12), B, 2, 1);
+          const heart = ['.#.#.', '#####', '.###.', '..#..'];
+          const u = Math.max(2, R(2));
+          ctx.fillStyle = C.p1d;
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 5; c++) { if (heart[r][c] === '#') { ctx.fillRect(R(23) + c * u, R(1) + r * u, u, u); } }
+          }
+        } else if (kind === 'seek') {
+          emptySeat(ctx, R(32), R(12), B);
+        } else {
+          // a little door with a key hole: the code opens it.
+          ctx.fillStyle = C.panelD;
+          ctx.fillRect(R(32), R(2), R(22), R(32));
+          ctx.fillStyle = C.p2d;
+          ctx.fillRect(R(35), R(5), R(16), R(29));
+          ctx.fillStyle = C.p2;
+          ctx.fillRect(R(37), R(7), R(12), R(10));
+          ctx.fillRect(R(37), R(19), R(12), R(13));
+          ctx.fillStyle = C.accent;
+          ctx.fillRect(R(46), R(18), Math.max(2, R(3)), Math.max(2, R(3)));
+        }
+      }, cv);
+    });
+  }
+
 
   // *-*-*-*-*-*-*-*-*-*-*-* drawing: one block *-*-*-*-*-*-*-*-*-*-*-*
   let cell = 24;
@@ -1703,7 +1955,8 @@
     for (let i = 0; i < 2; i++) {
       const p = s.players[i].piece;
       if (!p) { continue; }
-      const closed = s.players[i].wait || away === i || (now + i * 1700) % 3400 < 130;
+      // eyes shut while waiting a turn, while away, and while the game is paused.
+      const closed = s.players[i].wait || away === i || (live && userPaused) || (now + i * 1700) % 3400 < 130;
       for (let j = 0; j < p.cells.length; j++) {
         block(ctx, (p.x + p.cells[j][0]) * c, (p.y + p.cells[j][1]) * c, c, i + 1, j === 1 ? (closed ? 2 : 1) : 0);
       }
@@ -1746,22 +1999,42 @@
     fx.floats = fx.floats.filter(function (f) { return f.age < f.life; });
   }
 
+  function small() { return window.innerWidth <= 760 || matchMedia('(pointer: coarse)').matches; }
+  // the board takes the whole height of the screen it sits in, in whole pixels per block.
   function fitBoard() {
     const wrap = $('boardwrap');
-    const small = window.innerWidth <= 760 || matchMedia('(pointer: coarse)').matches;
-    const pad = small ? 12 : 20;
-    const availH = wrap.clientHeight - pad - 16;
-    const sideRoom = small ? 24 + pad : (window.innerWidth <= 1080 ? 520 : 620);
-    const availW = Math.max(200, window.innerWidth - sideRoom);
-    cell = Math.max(10, Math.floor(Math.min(availH / E.H, availW / E.W)));
+    const g = $('game');
+    const phone = small();
+    const pad = phone ? 12 : 20;     // the frame around the board, both sides
+    const lip = phone ? 6 : 12;      // the frame's lower edge
+    const availH = wrap.clientHeight - pad - lip;
+    const cs = getComputedStyle(g);
+    const inner = g.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const side = phone ? 0 : 2 * ((window.innerWidth <= 1080 ? 200 : 240) + (parseFloat(cs.columnGap) || 0));
+    const availW = Math.max(120, inner - side - pad);
+    cell = Math.max(10, Math.min(56, Math.floor(Math.min(availH / E.H, availW / E.W))));
     sizeCanvas($('board'), E.W * cell, E.H * cell);
-    document.querySelector('.hud').style.width = small ? '' : (E.W * cell + pad) + 'px';
-    document.querySelector('.hud').style.justifySelf = 'center';
     document.querySelectorAll('.card .next').forEach(function (n) {
-      const u = small ? 11 : 22;
+      const u = phone ? 11 : Math.max(16, Math.min(26, Math.round(cell * 0.62)));
       n._u = u;
       sizeCanvas(n, u * 5, u * 4);
     });
+    fitSides(phone);
+    sceneSoon();
+  }
+  // the columns beside the board never make the screen scroll: measured, then the chat moves over or the legend steps aside.
+  function fitSides(phone) {
+    const g = $('game');
+    const right = document.querySelector('.side.right');
+    g.classList.remove('cramped');
+    if (phone || g.hidden) { g.classList.remove('roomy'); return; }
+    g.classList.toggle('roomy', right.clientWidth >= 410);
+    // the open help panel floats over the column, so only the column's own parts are measured.
+    let bottom = 0;
+    for (const el of right.children) {
+      if (el.offsetParent) { bottom = Math.max(bottom, el.offsetTop + el.offsetHeight - right.offsetTop); }
+    }
+    if (bottom > right.clientHeight + 1) { g.classList.add('cramped'); }
   }
 
   function drawNext(cv, piece, owner) {
@@ -1809,6 +2082,7 @@
       renderHelp();
       fitBoard();
     }
+    if ($('pause-btn').hidden === canPause() || (userPaused && !canPause())) { renderPause(); }
     syncRoomMedia();
     placeSay(now);
     // the open seat note; for a few seconds after a stranger sits down it says who came.
@@ -1832,37 +2106,332 @@
     }
   }
 
-  // *-*-*-*-*-*-*-*-*-*-*-* the sky: a few slow pixels behind everything *-*-*-*-*-*-*-*-*-*-*-*
-  let stars = [];
-  function seedSky() {
-    const cv = $('sky');
-    cv.width = Math.ceil(window.innerWidth / 4);
-    cv.height = Math.ceil(window.innerHeight / 4);
-    stars = [];
-    const n = Math.round(cv.width * cv.height / 900);
-    for (let i = 0; i < n; i++) {
-      stars.push({ x: Math.floor(Math.random() * cv.width), y: Math.floor(Math.random() * cv.height), ph: Math.random() * 6.28, sp: 0.3 + Math.random() * 0.7, big: Math.random() < 0.12 });
+  // *-*-*-*-*-*-*-*-*-*-*-* the room behind the board: a papered wall, a night window, a shelf of blocks, a string of lights *-*-*-*-*-*-*-*-*-*-*-*
+  // drawn once per size and palette at a few screen pixels per art pixel; only the stars and the bulbs move.
+  // the window and the shelf sit in the free space beside whatever the screen shows, never behind a key or a card.
+  const NIGHT = { candy: '#120a1e', meadow: '#40536e', arcade: '#03071a' };
+  let scene = null;
+  let sceneQueued = false;
+  function rgb(hexText) {
+    let h = String(hexText || '#000').replace('#', '');
+    if (h.length === 3) { h = h.split('').map(function (c) { return c + c; }).join(''); }
+    const n = parseInt(h, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mix(a, b, k) {
+    const A = rgb(a);
+    const B = rgb(b);
+    return 'rgb(' + A.map(function (v, i) { return Math.round(v + (B[i] - v) * k); }).join(',') + ')';
+  }
+  function sceneSoon() {
+    if (sceneQueued) { return; }
+    sceneQueued = true;
+    requestAnimationFrame(function () { sceneQueued = false; buildScene(); skyTick = -1; drawSky(performance.now()); });
+  }
+  function sceneHost() {
+    const root = $('sky').parentElement;
+    if (ARCADE && root) { return { root: root, width: root.clientWidth, height: root.clientHeight }; }
+    return { root: null, width: window.innerWidth, height: window.innerHeight };
+  }
+  // layout positions, not painted ones: the cabinet's power-on animation scales the screen while it plays.
+  function leftIn(el, root) {
+    let x = 0;
+    while (el && el !== root) {
+      x += el.offsetLeft;
+      el = el.offsetParent;
     }
+    return x;
+  }
+  // where the visible screen keeps its own things, left and right edge.
+  function contentBox(r) {
+    const id = ['home', 'lobby', 'game'].find(function (k) { return !$(k).hidden; });
+    const sel = {
+      home: '#home .home-demo .frame, #home .home-menu',
+      lobby: '#lobby-qr:not([hidden]), #lobby .lobby-info > :not([hidden])',
+      game: '#game .side > :not([hidden]), #board-frame, #game .reacts:not([hidden])'
+    }[id];
+    let l = Infinity;
+    let rr = -Infinity;
+    if (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        if (!el.offsetWidth || !el.offsetHeight) { return; }
+        const x = leftIn(el, r.root);
+        l = Math.min(l, x);
+        rr = Math.max(rr, x + el.offsetWidth);
+      });
+    }
+    return l === Infinity ? null : { l: l, r: rr };
+  }
+  function miniBlock(x, px, py, owner, face) {
+    block(x, px, py, 8, owner, 0);
+    x.fillStyle = C.face;
+    if (face === 2) {
+      x.fillRect(px + 1, py + 4, 2, 1);
+      x.fillRect(px + 4, py + 4, 2, 1);
+    } else if (face) {
+      x.fillRect(px + 2, py + 3, 1, 2);
+      x.fillRect(px + 5, py + 3, 1, 2);
+      x.fillRect(px + 3, py + 6, 2, 1);
+    }
+  }
+  function drawWindow(x, x0, y0, ww, wh, stars) {
+    const pal = document.documentElement.dataset.palette || 'candy';
+    const night = NIGHT[pal] || NIGHT.candy;
+    const wood = mix(C.panel, C.panelD, 0.25);
+    const woodD = C.panelD;
+    // curtain rod and its two knobs.
+    x.fillStyle = woodD;
+    x.fillRect(x0 - 9, y0 - 7, ww + 18, 2);
+    x.fillStyle = C.accentD || C.accent;
+    x.fillRect(x0 - 11, y0 - 8, 3, 4);
+    x.fillRect(x0 + ww + 8, y0 - 8, 3, 4);
+    // the frame and the glass, a little lighter near the hills.
+    x.fillStyle = woodD;
+    x.fillRect(x0 - 3, y0 - 3, ww + 6, wh + 6);
+    x.fillStyle = wood;
+    x.fillRect(x0 - 2, y0 - 2, ww + 4, wh + 4);
+    x.fillStyle = night;
+    x.fillRect(x0, y0, ww, wh);
+    x.fillStyle = mix(night, C.p2x, 0.22);
+    x.fillRect(x0, y0 + Math.round(wh * 0.62), ww, Math.round(wh * 0.38));
+    // far hills and two little lit houses.
+    x.fillStyle = mix(night, '#000000', 0.35);
+    for (let i = 0; i < ww; i++) {
+      const hy = Math.round(wh * 0.8 + Math.sin(i / ww * 5.2 + 1) * 3 + Math.sin(i / 3.1) * 0.6);
+      x.fillRect(x0 + i, y0 + hy, 1, wh - hy);
+    }
+    x.fillStyle = mix(night, C.accent, 0.75);
+    x.fillRect(x0 + Math.round(ww * 0.28), y0 + Math.round(wh * 0.86), 1, 1);
+    x.fillRect(x0 + Math.round(ww * 0.71), y0 + Math.round(wh * 0.83), 1, 1);
+    // the moon, a crescent.
+    const mx = x0 + ww - 11;
+    const my = y0 + 6;
+    x.fillStyle = mix(C.accent, '#ffffff', 0.35);
+    x.fillRect(mx + 1, my, 4, 6);
+    x.fillRect(mx, my + 1, 6, 4);
+    x.fillStyle = night;
+    x.fillRect(mx + 3, my, 3, 4);
+    x.fillRect(mx + 2, my + 1, 1, 2);
+    // the cross bars.
+    x.fillStyle = wood;
+    x.fillRect(x0 + Math.floor(ww / 2) - 1, y0, 2, wh);
+    x.fillRect(x0, y0 + Math.round(wh * 0.46), ww, 2);
+    // curtains tied back on both sides.
+    const cur = mix(C.p1, C.bg, 0.35);
+    const curD = mix(C.p1d, C.bg, 0.25);
+    for (const side of [0, 1]) {
+      const cx = side ? x0 + ww - 2 : x0 - 6;
+      for (let yy = 0; yy < wh + 6; yy++) {
+        const pinch = yy > wh * 0.55 && yy < wh * 0.66 ? 3 : 0;
+        const width = 8 - pinch - (yy > wh * 0.66 ? Math.min(2, Math.floor((yy - wh * 0.66) / 6)) : 0);
+        x.fillStyle = cur;
+        x.fillRect(side ? cx + pinch : cx, y0 - 5 + yy, width, 1);
+        x.fillStyle = curD;
+        x.fillRect((side ? cx + pinch : cx) + (side ? 2 : width - 3), y0 - 5 + yy, 1, 1);
+      }
+      x.fillStyle = C.accentD || C.accent;
+      x.fillRect(side ? cx + 1 : cx + 1, y0 + Math.round(wh * 0.58), 6, 2);
+    }
+    // the sill with a small pot on it.
+    const sill = y0 + wh + 3;
+    x.fillStyle = wood;
+    x.fillRect(x0 - 6, sill, ww + 12, 3);
+    x.fillStyle = woodD;
+    x.fillRect(x0 - 6, sill + 3, ww + 12, 1);
+    const px = x0 + 5;
+    x.fillStyle = C.p1d;
+    x.fillRect(px, sill - 5, 7, 5);
+    x.fillStyle = C.p1x;
+    x.fillRect(px - 1, sill - 6, 9, 2);
+    x.fillStyle = C.p2d;
+    x.fillRect(px + 3, sill - 11, 1, 5);
+    x.fillStyle = C.p2;
+    x.fillRect(px + 1, sill - 10, 2, 2);
+    x.fillRect(px + 4, sill - 12, 2, 2);
+    x.fillRect(px + 4, sill - 8, 3, 2);
+    // stars only in the open sky part of the glass.
+    for (let i = 0; i < Math.max(6, Math.round(ww * wh / 160)); i++) {
+      const sx = x0 + 1 + Math.floor(Math.random() * (ww - 2));
+      const sy = y0 + 1 + Math.floor(Math.random() * (wh * 0.62));
+      if (Math.abs(sx - (x0 + ww / 2)) < 2 || Math.abs(sy - (y0 + wh * 0.46)) < 2 || (sx > mx - 2 && sy < my + 8)) { continue; }
+      stars.push({ x: sx, y: sy, ph: Math.random() * 6.28, sp: 0.4 + Math.random() * 0.9, big: Math.random() < 0.18 && sx > x0 + 1 && sx < x0 + ww - 2 });
+    }
+  }
+  function drawShelf(x, sx, sw, y1, y2) {
+    const wood = mix(C.panel, C.panelD, 0.25);
+    const plank = function (y) {
+      x.fillStyle = wood;
+      x.fillRect(sx, y, sw, 3);
+      x.fillStyle = C.panelD;
+      x.fillRect(sx, y + 3, sw, 1);
+      for (const bx of [sx + 3, sx + sw - 7]) {
+        for (let k = 0; k < 4; k++) { x.fillRect(bx + (bx > sx + 3 ? k : 0), y + 4 + k, 4 - k, 1); }
+      }
+    };
+    plank(y1);
+    plank(y2);
+    // upper shelf: three blocks and a jar of sweets.
+    miniBlock(x, sx + 4, y1 - 8, 1, 1);
+    miniBlock(x, sx + 12, y1 - 8, 2, 2);
+    miniBlock(x, sx + 8, y1 - 16, 2, 1);
+    if (sw >= 40) {
+      const jx = sx + sw - 15;
+      x.fillStyle = C.panelD;
+      x.fillRect(jx + 1, y1 - 13, 8, 2);
+      x.fillStyle = mix(C.bg, C.p2l, 0.45);
+      x.fillRect(jx, y1 - 11, 10, 11);
+      const dots = [[2, 3, 'p1'], [5, 5, 'accent'], [3, 7, 'p2'], [7, 8, 'p1'], [6, 2, 'p2'], [2, 9, 'accent']];
+      for (const d of dots) {
+        x.fillStyle = C[d[2]];
+        x.fillRect(jx + d[0], y1 - 11 + d[1], 2, 2);
+      }
+    }
+    // lower shelf: books, one leaning, and a sleeping block.
+    const books = [[C.p1d, 12], [C.p2d, 14], [C.accentD || C.accent, 11]];
+    let bx = sx + 4;
+    for (const bk of books) {
+      x.fillStyle = bk[0];
+      x.fillRect(bx, y2 - bk[1], 4, bk[1]);
+      x.fillStyle = mix(bk[0], '#ffffff', 0.3);
+      x.fillRect(bx + 1, y2 - bk[1] + 2, 2, 1);
+      bx += 5;
+    }
+    x.fillStyle = C.p1x;
+    for (let k = 0; k < 11; k++) { x.fillRect(bx + Math.floor(k / 3), y2 - 1 - k, 4, 1); }
+    if (sw >= 44) { miniBlock(x, sx + sw - 13, y2 - 8, 1, 2); }
+  }
+  function buildScene() {
+    const cv = $('sky');
+    const r = sceneHost();
+    if (r.width < 8 || r.height < 8 || !C.bg) { return; }
+    const S = r.width <= 760 ? 2 : 3;
+    const w = Math.ceil(r.width / S);
+    const h = Math.ceil(r.height / S);
+    if (cv.width !== w) { cv.width = w; }
+    if (cv.height !== h) { cv.height = h; }
+    // the canvas keeps exactly to the screen so it never makes it scroll.
+    cv.style.width = r.width + 'px';
+    cv.style.height = r.height + 'px';
+    const base = document.createElement('canvas');
+    base.width = w;
+    base.height = h;
+    const x = base.getContext('2d');
+    // the wall: wide soft bands and a four dot flower pattern.
+    x.fillStyle = C.bg;
+    x.fillRect(0, 0, w, h);
+    x.fillStyle = mix(C.bg, C.bg2, 0.55);
+    for (let bx = 0; bx < w; bx += 24) { x.fillRect(bx, 0, 12, h); }
+    x.fillStyle = mix(C.bg, C.panelD, 0.18);
+    for (let y = 10, row = 0; y < h; y += 12, row++) {
+      for (let fx = (row % 2) * 12 + 6; fx < w; fx += 24) {
+        x.fillRect(fx, y - 1, 1, 1);
+        x.fillRect(fx - 1, y, 1, 1);
+        x.fillRect(fx + 1, y, 1, 1);
+        x.fillRect(fx, y + 1, 1, 1);
+      }
+    }
+    // wood panels along the lower wall.
+    const wy = Math.round(h * 0.87);
+    x.fillStyle = mix(C.bg, C.panel, 0.6);
+    x.fillRect(0, wy, w, h - wy);
+    x.fillStyle = mix(C.bg, C.panelD, 0.4);
+    for (let bx = 8; bx < w; bx += 18) { x.fillRect(bx, wy + 3, 1, h - wy - 3); }
+    x.fillStyle = mix(C.bg, C.panelD, 0.5);
+    x.fillRect(0, wy, w, 2);
+    x.fillRect(0, h - 3, w, 3);
+    x.fillStyle = mix(C.bg, C.bg2, 0.9);
+    x.fillRect(0, wy + 2, w, 1);
+    // the props, drawn whole and then laid on the wall a little faded so they stay behind the game.
+    const props = document.createElement('canvas');
+    props.width = w;
+    props.height = h;
+    const p = props.getContext('2d');
+    const stars = [];
+    const box = contentBox(r);
+    if (box) {
+      const gl = (box.l - 12) / S;
+      const gr = (r.width - box.r - 12) / S;
+      if (gl >= 46) {
+        const ww = Math.max(26, Math.min(64, Math.round(gl * 0.5)));
+        const wh = Math.round(ww * 1.3);
+        drawWindow(p, Math.round(gl / 2 - ww / 2), Math.max(12, Math.round(h * 0.16)), ww, wh, stars);
+      }
+      if (gr >= 46) {
+        const sw = Math.max(34, Math.min(70, Math.round(gr * 0.58)));
+        const sx = Math.round(box.r / S + 4 + gr / 2 - sw / 2);
+        drawShelf(p, sx, sw, Math.round(h * 0.3), Math.round(h * 0.52));
+      }
+    }
+    x.globalAlpha = 0.82;
+    x.drawImage(props, 0, 0);
+    x.globalAlpha = 1;
+    // a string of lights across the top, pinned every so often; on a phone in play the score line lives up there, so none.
+    const bulbs = [];
+    if (S === 2 && !$('game').hidden) {
+      scene = { base: base, stars: stars, bulbs: bulbs };
+      return;
+    }
+    const span = Math.max(40, Math.round(w / Math.max(2, Math.round(w / 70))));
+    const colors = [C.p1, C.accent, C.p2];
+    x.fillStyle = mix(C.bg, C.mute, 0.45);
+    for (let bx = 0; bx < w; bx++) {
+      const k = (bx % span) / span;
+      const by = 2 + Math.round(Math.sin(Math.PI * k) * 6);
+      x.fillRect(bx, by, 1, 1);
+      if (bx % 9 === 4) {
+        const c = colors[bulbs.length % 3];
+        bulbs.push({ x: bx, y: by + 1, c: c, i: bulbs.length });
+        x.fillStyle = mix(c, C.bg, 0.45);
+        x.fillRect(bx, by + 1, 2, 3);
+        x.fillStyle = mix(C.bg, C.mute, 0.45);
+      }
+    }
+    scene = { base: base, stars: stars, bulbs: bulbs };
   }
   let skyTick = 0;
   function drawSky(now) {
     skyTick++;
     if (skyTick % 6 !== 0 && skyTick > 1) { return; }
-    const cv = $('sky');
-    const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    for (const s of stars) {
-      const a = STILL ? 0.3 : 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(now / 1000 * s.sp + s.ph));
+    if (!scene) { return; }
+    const ctx = $('sky').getContext('2d');
+    ctx.drawImage(scene.base, 0, 0);
+    for (const s of scene.stars) {
+      const a = STILL ? 0.8 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now / 1000 * s.sp + s.ph));
       ctx.globalAlpha = a;
-      ctx.fillStyle = s.big ? C.accent : C.mute;
+      ctx.fillStyle = s.big ? C.accent : '#fff6e2';
       ctx.fillRect(s.x, s.y, 1, 1);
       if (s.big) {
-        ctx.globalAlpha = a * 0.5;
+        ctx.globalAlpha = a * 0.45;
         ctx.fillRect(s.x - 1, s.y, 3, 1);
         ctx.fillRect(s.x, s.y - 1, 1, 3);
       }
     }
+    const beat = Math.floor(now / 850);
+    for (const b of scene.bulbs) {
+      if (!STILL && (beat + b.i) % 3 === 0) { continue; }
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = b.c;
+      ctx.fillRect(b.x, b.y, 2, 3);
+      ctx.globalAlpha = 0.22;
+      ctx.fillRect(b.x - 1, b.y - 1, 4, 5);
+    }
     ctx.globalAlpha = 1;
+  }
+  // every size change: the board, the attract board, the logo and the room behind them.
+  let layoutQueued = false;
+  function relayout() {
+    if (layoutQueued) { return; }
+    layoutQueued = true;
+    requestAnimationFrame(function () {
+      layoutQueued = false;
+      if (suspended) { return; }
+      drawLogos(1);
+      drawModeArt();
+      if (!$('game').hidden) { fitBoard(); }
+      if (!$('home').hidden) { if (demoTimer) { sizeDemo(); } else { startDemo(); } }
+      fitHelp();
+      sceneSoon();
+    });
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* logo: the name, built from the game's own blocks *-*-*-*-*-*-*-*-*-*-*-*
@@ -1940,10 +2509,18 @@
   }
 
   function drawLogos(k) {
-    const small = window.innerWidth <= 760;
-    drawLogo($('logo-small'), small ? 3 : 4, 1);
-    const room = Math.min(448, window.innerWidth - 32);
-    drawLogo($('logo-big'), Math.max(6, Math.floor(room / (LOGO_W + 1))), k);
+    const phone = window.innerWidth <= 760;
+    drawLogo($('logo-small'), phone ? 3 : 4, 1);
+    const menu = document.querySelector('.home-menu');
+    const room = Math.min(448, (menu && menu.clientWidth) || window.innerWidth - 32);
+    const hh = homeHeight();
+    $('home').classList.toggle('short', hh < 760);
+    drawLogo($('logo-big'), Math.max(5, Math.min(phone ? 8 : hh > 820 ? 12 : hh > 760 ? 10 : 8, Math.floor(room / (LOGO_W + 1)))), k);
+  }
+  // the start screen's own height; inside the arcade that is the cabinet screen, not the window.
+  function homeHeight() {
+    const root = $('sky').parentElement;
+    return (ARCADE && root && root.clientHeight) || $('home').clientHeight || window.innerHeight;
   }
 
   function dropLogoDot() {
@@ -1987,13 +2564,25 @@
   let demo = null;
   let demoTimer = null;
 
+  let demoCell = 16;
+  // the attract board beside the start menu fills the screen's height; on a phone it steps aside for the menu.
+  function sizeDemo() {
+    const home = $('home');
+    const holder = document.querySelector('.home-demo');
+    if (home.hidden || !holder || !holder.offsetWidth || getComputedStyle(holder).display === 'none') { return false; }
+    const cs = getComputedStyle(home);
+    const h = home.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 34;
+    const menu = document.querySelector('.home-menu');
+    const w = home.clientWidth - menu.offsetWidth - (parseFloat(cs.columnGap) || 0) - 260;
+    demoCell = Math.max(12, Math.min(36, Math.floor(Math.min(h / E.H, w / E.W))));
+    sizeCanvas($('demo'), E.W * demoCell, E.H * demoCell);
+    return true;
+  }
   function startDemo() {
     if (suspended || demoTimer) { return; }
     const cv = $('demo');
-    const small = window.innerWidth <= 760;
-    const c = Math.max(12, Math.floor(Math.min((window.innerHeight - 170) / E.H, (window.innerWidth * (small ? 0.7 : 0.36)) / E.W, 32)));
-    sizeCanvas(cv, E.W * c, E.H * c);
-    demo = E.newGame(['', '']);
+    if (!sizeDemo()) { return; }
+    if (!demo) { demo = E.newGame(['', '']); }
     let n = 0;
     demoTimer = setInterval(function () {
       n++;
@@ -2006,7 +2595,7 @@
         E.step(demo, 40);
         if (demo.over) { demo = E.newGame(['', '']); }
       }
-      drawBoard(cv.getContext('2d'), demo, c, null, false, 0);
+      drawBoard(cv.getContext('2d'), demo, demoCell, null, false, 0);
     }, 40);
   }
   function stopDemo() {
@@ -2020,7 +2609,7 @@
     if (a === 'L' || a === 'R') { SFX.move(); }
     if (a === 'rot') { SFX.turn(); }
     if (role === 'host') {
-      if (!paused && E.input(state, 0, a)) { dirty = true; }
+      if (!paused && !userPaused && E.input(state, 0, a)) { dirty = true; }
     } else if (conn && conn.open) {
       moveN++;
       conn.send({ t: 'in', a: a, n: moveN, epoch: gameEpoch });
@@ -2086,11 +2675,24 @@
     ArrowUp: 'rot', w: 'rot', W: 'rot', x: 'rot', X: 'rot',
     ' ': 'drop', c: 'swap', C: 'swap'
   };
+  // escape that closes an arcade menu or dialog is not a pause key; that decision is made before the arcade closes it.
+  window.addEventListener('keydown', function (ev) {
+    escTaken = ev.key === 'Escape' && !!document.querySelector('#game-menu:not([hidden]), #music-panel:not([hidden]), #room-menu:not([hidden]), #hud-menu:not([hidden]), dialog[open]');
+  }, true);
   window.addEventListener('keydown', function (ev) {
     if (suspended) { return; }
     wake();
     if ($('game').hidden) { return; }
     if (ev.target === $('chat-in')) { return; }
+    if ((ev.key === 'p' || ev.key === 'P' || ev.key === 'Escape') && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      if (canPause() && !escTaken) {
+        ev.preventDefault();
+        setUserPause(!userPaused);
+      }
+      return;
+    }
+    // while paused the keys belong to the pause panel (enter and space press its buttons).
+    if (userPaused) { return; }
     if (ev.key === 'Enter' && !$('chat').hidden && !ev.repeat) {
       ev.preventDefault();
       holdStopAll();
@@ -2145,7 +2747,17 @@
   });
 
   // *-*-*-*-*-*-*-*-*-*-*-* wiring *-*-*-*-*-*-*-*-*-*-*-*
-  $('create').addEventListener('click', function () { hostOpen(0); });
+  $('create').addEventListener('click', function () {
+    // already hosting (opened from the arcade bar): show this room instead of opening a second one.
+    if (inOwnRoom()) { enterLobby(); } else { hostOpen(0); }
+  });
+  $('pause-btn').addEventListener('click', function () {
+    setUserPause(!userPaused);
+    $('pause-btn').blur();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && !suspended && canPause() && state.started) { setUserPause(true); }
+  });
   $('solo').addEventListener('click', soloStart);
   $('join').addEventListener('click', function () { guestJoin(code); });
   $('join-code').addEventListener('click', function () {
@@ -2164,6 +2776,7 @@
   $('start-bot').addEventListener('click', function () { hostStart(true); });
   $('again').addEventListener('click', function () { hostStart(botOn); });
   $('bot-take').addEventListener('click', botSit);
+  $('ov-quit').addEventListener('click', function () { const back = $('back-world'); if (back) { back.click(); } });
   $('find').addEventListener('click', findStart);
   // a matched guest whose host is gone goes back to the waiting line with a fresh page.
   $('find-again').addEventListener('click', function () {
@@ -2223,14 +2836,17 @@
     const box = $('help-box');
     if (box.hidden) { return; }
     box.style.maxHeight = '';
-    const room = window.innerHeight - box.getBoundingClientRect().top - 14;
+    // inside the arcade the panel keeps to the cabinet screen, not just the window.
+    const root = $('sky').parentElement;
+    const bottom = ARCADE && root ? Math.min(window.innerHeight, root.getBoundingClientRect().bottom) : window.innerHeight;
+    const room = bottom - box.getBoundingClientRect().top - 14;
     if (box.offsetHeight > room) { box.style.maxHeight = Math.max(120, room) + 'px'; }
   }
   window.addEventListener('resize', fitHelp);
   $('diff').addEventListener('click', function () {
     gameDiff = (gameDiff + 1) % 3;
     store('idkname-diff', String(gameDiff));
-    $('diff').textContent = t(DIFF_WORD[gameDiff]);
+    chipWords($('diff'), DIFF_WORD[gameDiff]);
     if (role === 'host' && state) {
       if (!state.over && state.diff !== gameDiff) { runDifficulty = 'mixed'; }
       E.setDiff(state, gameDiff);
@@ -2242,13 +2858,13 @@
   $('bot-skill').addEventListener('click', function () {
     botSkill = (botSkill + 1) % 3;
     store('idkname-bot-skill', String(botSkill));
-    $('bot-skill').textContent = t(BOT_SKILL_WORD[botSkill]);
+    chipWords($('bot-skill'), BOT_SKILL_WORD[botSkill]);
     $('bot-skill').blur();
   });
   $('bot-speed').addEventListener('click', function () {
     botSpeed = (botSpeed + 1) % 3;
     store('idkname-bot-speed', String(botSpeed));
-    $('bot-speed').textContent = t(BOT_SPEED_WORD[botSpeed]);
+    chipWords($('bot-speed'), BOT_SPEED_WORD[botSpeed]);
     $('bot-speed').blur();
   });
   $('copy').addEventListener('click', function () {
@@ -2284,30 +2900,20 @@
   document.querySelectorAll('.swatch').forEach(function (b) {
     b.addEventListener('click', function () { setPalette(b.dataset.setPalette); });
   });
-  window.addEventListener('resize', function () {
-    if (suspended) { return; }
-    seedSky();
-    drawLogos(1);
-    if (!$('game').hidden) { fitBoard(); }
-    if (!$('home').hidden) {
-      stopDemo();
-      startDemo();
-    }
-  });
+  window.addEventListener('resize', relayout);
+  if (window.ResizeObserver) {
+    new ResizeObserver(relayout).observe(ARCADE ? $('sky').parentElement : document.documentElement);
+  }
 
   // *-*-*-*-*-*-*-*-*-*-*-* boot *-*-*-*-*-*-*-*-*-*-*-*
   document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = pix(el.dataset.icon); });
   showSound();
-  seedSky();
   setPalette(store('idkname-palette') || 'candy');
-  $('name').value = store('idkname-name') || '';
+  // a name to start with, so nobody plays as "p1"; the tag on the start screen changes it.
+  const NICKS = ['pip', 'dot', 'bean', 'moss', 'fig', 'plum', 'pebble', 'kiwi', 'mochi', 'sprout', 'acorn', 'tofu'];
+  $('name').value = store('idkname-name') || NICKS[Math.floor(Math.random() * NICKS.length)];
   const roomParam = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  if (roomParam.length === 4) {
-    code = roomParam;
-    $('create-box').hidden = true;
-    $('join-box').hidden = false;
-    $('join-room').textContent = roomParam;
-  }
+  if (roomParam.length === 4) { code = roomParam; }
   applyWords();
   renderScores();
   fetchScores();
@@ -2343,6 +2949,9 @@
       if (!$('home').hidden) { startDemo(); }
       drawLogos(1);
       fitBoard();
+      relayout();
+      // back at the machine in the middle of a game with the bot: it waits under the pause panel.
+      if (canPause() && state.started) { setUserPause(true); }
       if (role === 'host') { sendState(true); }
       return true;
     },
@@ -2430,5 +3039,5 @@
       findStart();
     }
   } catch (e) { /* no session storage: stay on the home screen */ }
-  window.__idkname = { view: function () { return view; }, paused: function () { return paused; }, role: function () { return role; }, away: function () { return away; }, setAway: function (ms) { AWAY_MS = ms; }, heard: function () { return heardN; }, seeking: seeking, stranger: stranger, voice: function () { return { muted: $('voice').muted, mic: micOn, them: themMic, cam: camOn, themCam: themCam, state: pc ? pc.connectionState : 'none', pc: pc }; } };
+  window.__idkname = { view: function () { return view; }, paused: function () { return paused; }, napping: function () { return userPaused; }, role: function () { return role; }, away: function () { return away; }, setAway: function (ms) { AWAY_MS = ms; }, heard: function () { return heardN; }, seeking: seeking, stranger: stranger, voice: function () { return { muted: $('voice').muted, mic: micOn, them: themMic, cam: camOn, themCam: themCam, state: pc ? pc.connectionState : 'none', pc: pc }; } };
 })();

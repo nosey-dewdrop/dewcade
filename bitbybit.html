@@ -19,6 +19,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "bitbybit", "url": "https://idkname.vercel.app/play/bitbybit/", "description": "A falling block game for two on one board. Open a room, your friend scans the QR, you stack together. Or play with the computer.", "genre": "Puzzle", "playMode": "CoOp", "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 2}, "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Any", "inLanguage": ["en", "tr"], "image": "https://idkname.vercel.app/og.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <meta name="description" content="A falling block game for two on one board. Open a room, your friend scans the QR, you stack together. Or play with the computer.">
 <link rel="preload" href="vendor/jersey-15-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="arcade/ui.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,55 +30,63 @@
   <a class="logo" id="logo-link" href="./" aria-label="bitbybit home"><canvas id="logo-small"></canvas></a>
   <div class="bar-tools">
     <button class="tool" id="sound" aria-label="sound"></button>
-    <div class="swatches" role="group" aria-label="palette">
-      <button class="swatch" data-set-palette="candy" aria-label="candy palette"></button>
-      <button class="swatch" data-set-palette="meadow" aria-label="meadow palette"></button>
-      <button class="swatch" data-set-palette="arcade" aria-label="arcade palette"></button>
-    </div>
     <button class="tool" id="lang" aria-label="language">TR</button>
   </div>
 </header>
 
 <main>
 
-  <!-- *-*-*-*-*-*-*-*-*-*-*-* home *-*-*-*-*-*-*-*-*-*-*-* -->
+  <!-- *-*-*-*-*-*-*-*-*-*-*-* home: a start screen, not a form *-*-*-*-*-*-*-*-*-*-*-* -->
   <section class="screen" id="home">
+    <div class="home-demo" aria-hidden="true">
+      <div class="frame"><canvas id="demo"></canvas></div>
+    </div>
     <div class="home-menu">
       <canvas id="logo-big" role="img" aria-label="bitbybit"></canvas>
 
-      <label class="field">
-        <span data-i18n="yourName">your name</span>
+      <label class="bb-tag p1">
+        <span class="chip" aria-hidden="true"></span>
+        <span class="bb-tag-k" data-i18n="yourName">your name</span>
         <input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="dew">
+        <span class="bb-pen" data-icon="pen" aria-hidden="true"></span>
       </label>
 
-      <div class="menu" id="create-box">
-        <button class="btn" id="create" data-i18n="create">play with a friend</button>
-        <button class="btn ghost" id="find"><span data-i18n="find">play with someone</span><span class="count" id="seek-count"></span></button>
-        <button class="btn ghost" id="solo" data-i18n="solo">play with the computer</button>
-        <div class="joinrow">
-          <label class="field code-field">
-            <span data-i18n="haveCode">got a room code?</span>
-            <input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD">
-          </label>
-          <button class="btn ghost" id="join-code" data-i18n="join">join</button>
+      <div class="bb-modes" id="create-box">
+        <button class="bb-mode primary" id="solo"><canvas class="bb-art" data-art="bot" aria-hidden="true"></canvas><span class="bb-mode-t"><b data-i18n="solo">with the bot</b><small data-i18n="soloDesc">start now. it waits its turn.</small></span></button>
+        <button class="bb-mode" id="create"><canvas class="bb-art" data-art="friend" aria-hidden="true"></canvas><span class="bb-mode-t"><b data-i18n="create">with a friend</b><small data-i18n="createDesc">open a room. they scan the code.</small></span></button>
+        <button class="bb-mode" id="find"><canvas class="bb-art" data-art="seek" aria-hidden="true"></canvas><span class="bb-mode-t"><b data-i18n="find">with someone waiting</b><small><span data-i18n="findDesc">sit with a stranger.</span> <span class="count" id="seek-count"></span></small></span></button>
+        <div class="bb-mode bb-join" id="join-tile">
+          <canvas class="bb-art" data-art="door" aria-hidden="true"></canvas>
+          <span class="bb-mode-t"><b data-i18n="haveCode">join with a code</b>
+            <span class="joinrow">
+              <input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-label="room code">
+              <button class="bb-go" id="join-code" data-i18n="join">join</button>
+            </span>
+          </span>
         </div>
       </div>
 
-      <div class="menu" id="join-box" hidden>
-        <p class="roomline"><span data-i18n="room">room</span> <b id="join-room"></b></p>
-        <button class="btn" id="join" data-i18n="joinRoom">join the room</button>
+      <div class="bb-modes one" id="join-box" hidden>
+        <button class="bb-mode primary" id="join"><canvas class="bb-art" data-art="friend" aria-hidden="true"></canvas><span class="bb-mode-t"><b><span data-i18n="joinRoom">join room</span> <span id="join-room"></span></b><small data-i18n="joinDesc">your friend is waiting on the other side.</small></span></button>
       </div>
 
       <p class="status" id="home-status" role="status"></p>
 
-      <div id="home-best" hidden>
-        <p class="label tally"><span data-i18n="top">top scores</span><span id="home-games"></span></p>
-        <ol class="scores" id="home-scores"></ol>
+      <div class="bb-foot">
+        <div id="home-best" hidden>
+          <p class="label tally"><span data-i18n="top">top scores</span><span id="home-games"></span></p>
+          <ol class="scores" id="home-scores"></ol>
+          <p class="bb-fine" data-i18n="unverified">shared by players, not verified.</p>
+        </div>
+        <div class="bb-foot-side">
+          <div class="swatches" role="group" aria-label="palette">
+            <button class="swatch" data-set-palette="candy" aria-label="candy palette"></button>
+            <button class="swatch" data-set-palette="meadow" aria-label="meadow palette"></button>
+            <button class="swatch" data-set-palette="arcade" aria-label="arcade palette"></button>
+          </div>
+          <a class="quiet" id="guide-link" href="/guide/" data-i18n="howTo">how to play</a>
+        </div>
       </div>
-      <a class="quiet" id="guide-link" href="/guide/" data-i18n="howTo">how to play</a>
-    </div>
-    <div class="home-demo" aria-hidden="true">
-      <div class="frame"><canvas id="demo"></canvas></div>
     </div>
   </section>
 
@@ -98,7 +107,7 @@
 
       <div class="menu row">
         <button class="btn" id="start" disabled data-i18n="start">start</button>
-        <button class="btn ghost" id="start-bot" data-i18n="startBot">start with the computer</button>
+        <button class="btn ghost" id="start-bot" data-i18n="startBot">start with the bot</button>
         <button class="btn ghost" id="copy" data-i18n="copy">copy link</button>
       </div>
       <p class="status" id="lobby-status" role="status"></p>
@@ -108,13 +117,12 @@
 
   <!-- *-*-*-*-*-*-*-*-*-*-*-* game *-*-*-*-*-*-*-*-*-*-*-* -->
   <section class="screen" id="game" hidden>
-    <div class="hud">
-      <div><span data-i18n="score">score</span><b id="hud-score">0</b></div>
-      <div><span data-i18n="level">level</span><b id="hud-level">1</b></div>
-      <div><span data-i18n="lines">rows</span><b id="hud-lines">0</b></div>
-    </div>
-
     <div class="side left">
+      <div class="hud">
+        <div class="hud-score"><span data-i18n="score">score</span><b id="hud-score">0</b></div>
+        <div><span data-i18n="level">level</span><b id="hud-level">1</b></div>
+        <div><span data-i18n="lines">rows</span><b id="hud-lines">0</b></div>
+      </div>
       <aside class="card p1" id="card-0">
         <p class="who"><span class="chip"></span><b class="pname"></b><em class="you" data-i18n="you" hidden>you</em></p>
         <canvas class="next" width="10" height="10"></canvas>
@@ -133,18 +141,26 @@
         <p class="say p1" id="say-0" hidden></p>
         <p class="say p2" id="say-1" hidden></p>
         <div class="overlay" id="overlay" hidden>
-          <p class="label" id="ov-title"></p>
-          <p class="code" id="ov-score"></p>
-          <p class="hint" id="ov-detail"></p>
-          <ol class="scores" id="ov-scores"></ol>
-          <button class="btn" id="again" data-i18n="again">play again</button>
-          <button class="btn" id="bot-take" data-i18n="botTake" hidden>keep going with the computer</button>
-          <button class="btn" id="find-again" data-i18n="findAgain" hidden>find someone else</button>
+          <div class="ov-panel px-panel dark">
+            <canvas class="ov-art" id="ov-art" aria-hidden="true"></canvas>
+            <p class="ov-title" id="ov-title"></p>
+            <p class="code" id="ov-score"></p>
+            <ul class="ov-who" id="ov-who" hidden></ul>
+            <p class="hint" id="ov-detail"></p>
+            <ol class="scores" id="ov-scores"></ol>
+            <div class="ov-actions">
+              <button class="px-btn primary" id="again" data-i18n="again">play again</button>
+              <button class="px-btn primary" id="bot-take" data-i18n="botTake" hidden>keep going with the bot</button>
+              <button class="px-btn primary" id="find-again" data-i18n="findAgain" hidden>find someone else</button>
+              <button class="px-btn ghost" id="ov-quit" data-i18n="toArcade" hidden>arcade</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="side right">
+      <button class="bb-pause" id="pause-btn" hidden aria-keyshortcuts="P Escape"><span data-icon="pause"></span><span class="lbl" data-i18n="pause">pause</span><kbd>p</kbd></button>
       <aside class="card p2" id="card-1">
         <p class="who"><span class="chip"></span><b class="pname"></b><em class="you" data-i18n="you" hidden>you</em></p>
         <canvas class="next" width="10" height="10"></canvas>
@@ -178,6 +194,11 @@
           <button class="tool mic" id="cam" aria-pressed="false" data-i18n="cam">cam</button>
         </div>
         <audio id="voice" autoplay playsinline></audio>
+      </div>
+      <div class="swatches game-swatches" role="group" aria-label="palette">
+        <button class="swatch" data-set-palette="candy" aria-label="candy palette"></button>
+        <button class="swatch" data-set-palette="meadow" aria-label="meadow palette"></button>
+        <button class="swatch" data-set-palette="arcade" aria-label="arcade palette"></button>
       </div>
     </div>
 

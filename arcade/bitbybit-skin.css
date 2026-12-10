@@ -1,21 +1,16 @@
 /* bitbybit lives inside its cabinet screen. Its own top bar (logo, sound,
-   language) is replaced by the arcade bar; its palette swatches stay. */
+   language) is replaced by the arcade bar; the palette swatches sit inside the
+   start screen and beside the board, never on top of anything. */
 body.dew{display:block}
 #legacy-root{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-size:var(--t3)}
-#legacy-root #sky{position:absolute;inset:0;width:100%;height:100%}
-#legacy-root .bar{position:absolute;top:8px;right:10px;z-index:3;padding:0;background:none;border:0;min-height:0}
-#legacy-root #logo-link,#legacy-root #sound,#legacy-root #lang{display:none}
-#legacy-root #logo-big{display:none}
+#legacy-root #sky{position:absolute;left:0;top:0;z-index:0;pointer-events:none}
+#legacy-root .bar{display:none}
 #legacy-root main{flex:1;min-height:0;display:flex}
-#legacy-root .screen{padding:18px clamp(14px,3vw,40px) 18px}
-#legacy-root #home,#legacy-root #lobby{align-content:center}
-/* key caps match the arcade kit: square steps, no rounded web corners */
-#legacy-root .btn,#legacy-root .tool,#legacy-root .chip,#legacy-root input{border-radius:0;clip-path:var(--step)}
-#legacy-root .swatch{border-radius:0}
-/* the demo board on the home screen keeps to the screen height */
-#legacy-root #demo{max-height:calc(100% - 8px);width:auto}
-@media (max-width:760px){
-  #legacy-root .bar{top:4px;right:6px}
-  #legacy-root .screen{padding:10px 10px 12px}
-  #legacy-root:has(#game:not([hidden])) .bar{display:none}
+#legacy-root .screen{padding:18px clamp(14px,2.4vw,36px)}
+#legacy-root input{border-radius:0}
+@media (max-width:760px),(pointer:coarse){
+  #legacy-root .screen{padding:10px 10px 8px}
+  #legacy-root #game{padding-bottom:4px}
 }
+/* the cabinet marquee already carries the name wherever it is shown */
+@media (min-width:761px) and (min-height:641px){#legacy-root #logo-big{display:none}}
