@@ -180,11 +180,11 @@ test('boop: the gate catches a stray shot and hands it back slower, a clean shot
 });
 test('boop: a guest steers its own critter through the host and never sends state',()=>{
   const net=boopPair();net.step(3);
-  assert.equal(net.guest.el('#boop-start').disabled,true);assert.equal(net.lastState().phase,'title');
-  net.host.el('#boop-start').click();net.step(90);
+  assert.equal(net.guest.el('#boop-start').disabled,false,'either player can start');assert.equal(net.lastState().phase,'title');
+  net.guest.el('#boop-start').click();net.step(90);assert.notEqual(net.lastState().phase,'title','the guest start asks the host, who starts');
   const before=net.lastState().p[1];net.env.key('ArrowDown');net.step(45);
   assert.ok(net.lastState().p[1]>before+30,'guest input reached the host seat');
-  assert.ok(net.log.filter(m=>m.from==='guest').every(m=>m.payload.kind==='paddle'||m.payload.kind==='ready'));
+  assert.ok(net.log.filter(m=>m.from==='guest').every(m=>['paddle','ready','start-ask'].includes(m.payload.kind)),'the guest sends requests, never state');
   net.ends.host({payload:{kind:'paddle',y:NaN},player:1});net.ends.host({payload:{kind:'paddle',y:-500},player:0});net.step(6);
   const p=net.lastState().p;assert.ok(Number.isFinite(p[1])&&p[1]<=boopCore.W&&p[0]>=0);
   net.host.game.destroy();net.guest.game.destroy();assert.equal(net.env.frames.size,0);
@@ -218,4 +218,16 @@ test('wiggle rules: snapshots round-trip through validation and the bot gardener
   for(let i=0;i<1500&&!s.over;i++){const before=s.evn;W.step(s,r,[W.botWant(s,0,r),W.botWant(s,1,r)]);bonks+=s.ev.filter(e=>e.n>before&&(e.k==='bonk'||e.k==='boop')).length;
     if(i%50===0)assert.deepEqual(W.clean(JSON.parse(JSON.stringify(s))),JSON.parse(JSON.stringify(s)));}
   assert.ok(s.bites>=20,'two bots keep the garden growing');assert.ok(bonks<=2,'bots rarely bonk: '+bonks);
+});
+test('wiggle room: either player plants and pauses; the guest only asks, the host checks',async()=>{
+  const g=wiggleHarness('guest');
+  assert.equal(g.el('#wiggle-start').disabled,false,'the guest can plant');g.el('#wiggle-start').click();
+  assert.deepEqual(g.sent.map(m=>m.kind).filter(k=>k!=='ready'),['start-ask'],'a guest start is a request, never state');g.game.destroy();
+  const h=wiggleHarness('host');h.message({kind:'start-ask'},0);h.step(2);
+  assert.equal(h.sent.filter(m=>m.kind==='state').at(-1)?.state.on??false,false,'only the seated guest (player 1) may ask');
+  h.message({kind:'start-ask'});h.step(130);assert.equal(h.sent.at(-1).state.on,true,'the host plants for the guest');
+  h.message({kind:'pause-ask',paused:'yes'});h.step(2);assert.equal(h.sent.at(-1).state.paused,false,'a malformed pause is ignored');
+  h.message({kind:'pause-ask',paused:true});h.step(2);assert.equal(h.sent.at(-1).state.paused,true,'the guest pause holds the garden for both');
+  await new Promise(r=>setTimeout(r,170));h.message({kind:'start-ask'});h.step(2);assert.equal(h.sent.at(-1).state.paused,false,'restart from the pause card');
+  h.game.destroy();
 });

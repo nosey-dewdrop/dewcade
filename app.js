@@ -59,6 +59,10 @@
     else if (m.t === 'chat') { key = '_chatAt'; delay = 400; }
     else if (m.t === 'react') { key = '_reactAt'; delay = 400; }
     else if (m.t === 'in') { key = '_inputAt'; delay = 16; }
+    else if (m.t === 'game-data' && m.payload && m.payload.kind === 'bb-ask') {
+      if (['start', 'again', 'diff'].indexOf(m.payload.a) === -1) { return false; }
+      key = '_ask_' + m.payload.a; delay = 250;
+    }
     else if (m.t === 'game-data' && m.payload && (m.payload.kind === 'ready' || m.payload.type === 'ucuca-ready')) { key = '_readyAt'; delay = 1000; }
     else if (m.t === 'game-data' && m.payload && (m.payload.type === 'ucuca-word' || m.payload.type === 'ucuca-hint')) { key = '_wordAt'; delay = 100; }
     else { return true; }
@@ -98,11 +102,11 @@
       noRoom: 'no room with that code. check the code and try again.',
       full: 'that room already has two players.',
       netDown: 'could not reach the room service. check your connection and try again.',
-      youreIn: 'you are in. the game starts when the host presses start.',
+      youreIn: 'you are in. either of you can press start.',
       ready: 'you are both here.',
       over: 'the stack reached the top', rowsN: '{n} rows', rows1: '1 row', togetherN: '{n} of them together',
       pause: 'pause', pauseNote: 'the blocks are napping. p or esc to come back.', pauseNoteTouch: 'the blocks are napping.', toArcade: 'arcade', comboN: 'combo x{n}',
-      waitHost: 'the host can start another round.',
+      waitHost: 'the players can start another round.',
       partnerLeft: 'your partner dropped out', partnerLeftDetail: 'paused. they can come back with the code {code}.',
       awayYou: 'are you there?', awayYouDetail: 'paused. press any key to keep playing.',
       awayOther: '{name} is away', awayOtherDetail: 'paused. the game goes on when they are back.',
@@ -140,11 +144,11 @@
       noRoom: 'bu kodla bir oda yok. kodu kontrol edip tekrar dene.',
       full: 'bu odada zaten iki oyuncu var.',
       netDown: 'oda servisine ulaşılamadı. bağlantını kontrol edip tekrar dene.',
-      youreIn: 'içeridesin. oda sahibi başlatınca oyun başlar.',
+      youreIn: 'içeridesin. ikinizden biri başlatabilir.',
       ready: 'ikiniz de buradasınız.',
       over: 'yığın tepeye ulaştı', rowsN: '{n} sıra', rows1: '1 sıra', togetherN: '{n} tanesi birlikte',
       pause: 'mola', pauseNote: 'bloklar kestiriyor. dönmek için p ya da esc.', pauseNoteTouch: 'bloklar kestiriyor.', toArcade: 'salon', comboN: 'kombo x{n}',
-      waitHost: 'oda sahibi yeni tur başlatabilir.',
+      waitHost: 'oyuncular yeni tur başlatabilir.',
       partnerLeft: 'arkadaşın oyundan düştü', partnerLeftDetail: 'duraklatıldı. {code} koduyla geri gelebilir.',
       awayYou: 'orada mısın?', awayYouDetail: 'duraklatıldı. devam etmek için bir tuşa bas.',
       awayOther: '{name} uzakta', awayOtherDetail: 'duraklatıldı. geri gelince oyun devam eder.',
@@ -720,6 +724,11 @@
         if (watchers.includes(c) && m.t === 'game-data' && m.payload && m.payload.type === 'ucuca-ready') { acceptGameData(m, -1); }
         return;
       }
+      if (m.t === 'game-data' && m.payload && m.payload.kind === 'bb-ask') {
+        // the relay passes only known envelopes, so a guest's bitbybit request rides in game-data
+        if (m.game === 'bitbybit' && m.epoch === gameEpoch) { markHere(1); hostAsk(m.payload); }
+        return;
+      }
       if (m.t === 'game-data') { acceptGameData(m, 1); return; }
       if (m.t === 'rtc') {
         voiceSignal(m);
@@ -821,6 +830,23 @@
     const msg2 = { t: 'state', s: snap, w: away, k: guestAck, game: 'bitbybit', epoch: gameEpoch };
     msg.w = away;
     for (const c of all) { c.send(c === conn ? msg2 : msg); }
+  }
+
+  // the seated guest is an equal player: start, play again and difficulty are its requests too.
+  // the host checks each one against the room as it is now and carries it out.
+  function hostAsk(m) {
+    if (role !== 'host' || activeGame !== 'bitbybit' || suspended || !conn || !conn.open || !names[1]) { return; }
+    if (m.a === 'start' && (!state || state.over) && !$('lobby').hidden) {
+      hostStart(false);
+    } else if (m.a === 'again' && state && state.over) {
+      hostStart(botOn);
+    } else if (m.a === 'diff' && Number.isInteger(m.d) && m.d >= 0 && m.d <= 2 && state && !state.over) {
+      setGameDiff(m.d);
+    }
+  }
+  function guestAsk(a, extra) {
+    if (role !== 'guest' || activeGame !== 'bitbybit' || !conn || !conn.open) { return; }
+    conn.send({ t: 'game-data', game: 'bitbybit', epoch: gameEpoch, payload: Object.assign({ kind: 'bb-ask', a: a }, extra || {}) });
   }
 
   function hostStart(withBot) {
@@ -1089,7 +1115,7 @@
     const isHost = role === 'host';
     $('lobby-qr').hidden = !isHost;
     $('copy').hidden = !isHost;
-    $('start').hidden = !isHost;
+    $('start').hidden = role === 'watch';
     $('start-bot').hidden = !isHost;
     $('lobby-hint').hidden = !isHost;
     if (isHost) {
@@ -1119,6 +1145,7 @@
       $('start-bot').hidden = !!here;
       if (here) { $('lobby-status').textContent = t('ready'); }
     } else {
+      $('start').disabled = role === 'watch';
       $('lobby-status').textContent = t(role === 'watch' ? 'youWatch' : 'youreIn');
     }
     showWatching();
@@ -1696,8 +1723,8 @@
       requestAnimationFrame(function () { showMine($('ov-scores')); });
       const z = view.together || 0;
       const d = z ? t('togetherN', { n: z }) + '.' : '';
-      $('ov-detail').textContent = role === 'host' ? d : (d + ' ' + t('waitHost')).trim();
-      $('again').hidden = role !== 'host' || !names[1];
+      $('ov-detail').textContent = me >= 0 ? d : (d + ' ' + t('waitHost')).trim();
+      $('again').hidden = me < 0 || !names[1];
     } else if (away >= 0) {
       mood = 'away';
       $('ov-title').textContent = away === me ? t('awayYou') : t('awayOther', { name: view.players[away].name });
@@ -2297,7 +2324,12 @@
     watchEvents(view, cell);
     hearPartner(view);
     drawBoard($('board').getContext('2d'), view, cell, me >= 0 ? me : null, true, dt);
-    const showSet = role === 'host';
+    const showSet = role === 'host' || role === 'guest';
+    if (role === 'guest' && view.diff !== gameDiff && view.diff >= 0 && view.diff <= 2) {
+      gameDiff = view.diff;
+      chipWords($('diff'), DIFF_WORD[gameDiff]);
+      renderHelp();
+    }
     if ($('bot-set').hidden === showSet || $('bot-skill').hidden === botOn) {
       $('bot-set').hidden = !showSet;
       $('bot-skill').hidden = !botOn;
@@ -2997,9 +3029,13 @@
     if (suspended) { return; }
     if (ev.key === 'Enter') { $('join-code').click(); }
   });
-  $('start').addEventListener('click', function () { hostStart(false); });
+  $('start').addEventListener('click', function () {
+    if (role === 'guest') { guestAsk('start'); } else if (role !== 'watch') { hostStart(false); }
+  });
   $('start-bot').addEventListener('click', function () { hostStart(true); });
-  $('again').addEventListener('click', function () { hostStart(botOn); });
+  $('again').addEventListener('click', function () {
+    if (role === 'guest') { guestAsk('again'); } else if (role !== 'watch') { hostStart(botOn); }
+  });
   $('bot-take').addEventListener('click', botSit);
   $('ov-quit').addEventListener('click', function () { const back = $('back-world'); if (back) { back.click(); } });
   $('find').addEventListener('click', findStart);
@@ -3068,8 +3104,8 @@
     if (box.offsetHeight > room) { box.style.maxHeight = Math.max(120, room) + 'px'; }
   }
   window.addEventListener('resize', fitHelp);
-  $('diff').addEventListener('click', function () {
-    gameDiff = (gameDiff + 1) % 3;
+  function setGameDiff(d) {
+    gameDiff = d;
     store('idkname-diff', String(gameDiff));
     chipWords($('diff'), DIFF_WORD[gameDiff]);
     if (role === 'host' && state) {
@@ -3078,6 +3114,11 @@
       dirty = true;
     }
     renderHelp();
+  }
+  $('diff').addEventListener('click', function () {
+    // a guest asks; the host's board answers and the chip follows it.
+    if (role === 'guest') { guestAsk('diff', { d: ((view ? view.diff : gameDiff) + 1) % 3 }); }
+    else if (role !== 'watch') { setGameDiff((gameDiff + 1) % 3); }
     $('diff').blur();
   });
   $('bot-skill').addEventListener('click', function () {

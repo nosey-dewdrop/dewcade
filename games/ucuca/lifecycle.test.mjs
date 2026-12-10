@@ -223,3 +223,34 @@ test('vs tick: turns alternate, tick answers with a canonical word, a timeout pa
   assert.equal(game.state().turn, 1, 'and the turn passed to tick');
   game.destroy();
 });
+
+test('room: the guest can start, pause, resume and finish a round; the host checks every request', async () => {
+  const { root: hostRoot } = environment();
+  const guestRoot = new Node();
+  const net = relay();
+  const wait = () => new Promise(resolve => setTimeout(resolve, 220));
+  const host = mount(hostRoot, { session: net.host, manualClock: true });
+  const guest = mount(guestRoot, { lang: 'en', session: net.guest });
+  assert.equal(host.state().phase, 'title');
+  net.guest.send({ type: 'ucuca-start', mode: 'bot', words: 'tr' });
+  assert.equal(host.state().phase, 'title', 'vs tick is not a room mode');
+  await wait();
+  net.guest.send({ type: 'ucuca-start', mode: 'free', words: 'tr' });
+  assert.equal(host.state().phase, 'play', 'guest start begins the round on the host');
+  assert.equal(host.state().mode, 'free');
+  await dictionaryReady(guestRoot);
+  await wait();
+  net.guest.send({ type: 'ucuca-start', mode: 'fuse', words: 'tr' });
+  assert.equal(host.state().mode, 'free', 'a start request never restarts a running round');
+  await wait();
+  find(guestRoot, 'ucuca-pause').onclick();
+  assert.equal(host.state().paused, true, 'guest pause freezes the shared round');
+  await wait();
+  net.guest.send({ type: 'ucuca-pause', paused: false });
+  assert.equal(host.state().paused, false, 'guest resume restarts it');
+  await wait();
+  assert.equal(find(guestRoot, 'ucuca-finish').hidden, false, 'the guest sees finish in a free round');
+  find(guestRoot, 'ucuca-finish').onclick();
+  assert.equal(host.state().phase, 'over', 'guest finish ends the round for both');
+  host.destroy(); guest.destroy();
+});

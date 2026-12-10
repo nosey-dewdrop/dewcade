@@ -14,12 +14,12 @@ const WORDS = {
     tagline: 'two little worms, one cottage garden. eat together, bloom together.',
     note: 'bite close together for a bonus. new bushes sprout as the garden blooms.',
     you: 'you', friend: 'friend', bot: 'bot gardener', away: 'away', keys: 'arrows or wasd to wiggle, p to pause', resumeKeys: 'p or esc to come back',
-    keysTouch: 'swipe on the garden or use the pad', waiting: 'waiting for the host…',
+    keysTouch: 'swipe on the garden or use the pad', watching: 'you are watching',
     stages: ['seeds', 'sprouts', 'buds', 'blossoms', 'meadow'], grows: 'the garden grows!',
     together: 'together!', bonk: 'bonk!', boop: 'boop!', go: 'go!',
     bloomed: 'full bloom!', rested: 'the garden rests', full: 'not a leaf left', points: 'points',
     reached: 'garden reached', bites: 'bites', togetherN: 'together', heartsLeft: n => `${n} ${n === 1 ? 'heart' : 'hearts'} left`, ending: ['full bloom!', 'the garden rests', 'not a leaf left'],
-    again: 'plant again', hostPaused: 'the host paused the garden.', paused: 'paused', waitAgain: 'the host can plant a new garden.',
+    again: 'plant again', paused: 'paused',
     pad: 'direction pad', dirs: ['up', 'left', 'down', 'right'], canvas: 'wiggle garden: two worms share fruit and grow the garden together',
     heartsLabel: n => `${n} of 3 hearts left`, lens: (a, b) => `pip ${a} long, fern ${b} long`
   },
@@ -28,12 +28,12 @@ const WORDS = {
     tagline: 'iki küçük tırtıl, bir bahçe. birlikte ye, birlikte çiçeklen.',
     note: 'arka arkaya yiyin, bonus kazanın. bahçe çiçeklendikçe yeni çalılar çıkar.',
     you: 'sen', friend: 'arkadaş', bot: 'bahçıvan bot', away: 'uzakta', keys: 'oklar ya da wasd ile kıvrıl, p ile mola', resumeKeys: 'dönmek için p ya da esc',
-    keysTouch: 'bahçeyi kaydır ya da tuşları kullan', waiting: 'oda sahibi bekleniyor…',
+    keysTouch: 'bahçeyi kaydır ya da tuşları kullan', watching: 'izliyorsun',
     stages: ['tohum', 'filiz', 'gonca', 'çiçek', 'çayır'], grows: 'bahçe büyüyor!',
     together: 'birlikte!', bonk: 'tonk!', boop: 'bup!', go: 'başla!',
     bloomed: 'bahçe çiçek açtı!', rested: 'bahçe dinleniyor', full: 'yer kalmadı', points: 'puan',
     reached: 'bahçe evresi', bites: 'lokma', togetherN: 'birlikte', heartsLabel: n => `3 candan ${n} kaldı`, heartsLeft: n => `${n} can kaldı`, ending: ['çiçek açtı!', 'bahçe dinleniyor', 'yer kalmadı'],
-    again: 'yeniden ek', hostPaused: 'oda sahibi molaya aldı.', paused: 'mola', waitAgain: 'oda sahibi yeni bir bahçe ekebilir.',
+    again: 'yeniden ek', paused: 'mola',
     pad: 'yön tuşları', dirs: ['yukarı', 'sol', 'aşağı', 'sağ'], canvas: 'wiggle bahçesi: iki tırtıl meyveleri paylaşıp bahçeyi birlikte büyütür',
     lens: (a, b) => `pip ${a}, fern ${b} boyunda`
   }
@@ -234,6 +234,21 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
         lastInput[1] = clock;
         push(1, [payload.d[0], payload.d[1]]);
       }
+      // The guest's start and pause are requests; the host checks them and carries them out.
+      if (player === 1 && info().connected && (payload.kind === 'start-ask' || payload.kind === 'pause-ask')) {
+        const plant = payload.kind === 'start-ask' && s && (!s.on || s.over || s.paused);
+        const hold = payload.kind === 'pause-ask' && typeof payload.paused === 'boolean' && s?.on && !s.over;
+        const now = typeof performance !== 'undefined' ? performance.now() : clock;
+        if ((!plant && !hold) || now - (askAt[payload.kind] ?? -1e9) < 150) {
+          return;
+        }
+        askAt[payload.kind] = now;
+        if (plant) {
+          start();
+        } else {
+          setPaused(payload.paused);
+        }
+      }
       return;
     }
     if (payload.kind === 'state') {
@@ -244,6 +259,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     }
   });
   let helloKey = '';
+  const askAt = {};
+  const ask = payload => {
+    if (info().role === 'guest') {
+      session?.send(payload);
+    }
+  };
   function hello() {
     if (!session) {
       return;
@@ -293,9 +314,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
         ended();
       }
     } else if (s.paused) {
-      if (shown !== 'hostpause') {
-        shown = 'hostpause';
-        screen.message(L.paused, L.hostPaused, [], cast('sleep', 2, false));
+      if (shown !== 'pause') {
+        showPause();
       }
     } else if (shown) {
       screen.hide();
@@ -343,7 +363,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       }
       return;
     }
-    if ((k === 'p' || k === 'Escape') && !guest() && s?.on && !s.over) {
+    if ((k === 'p' || k === 'Escape') && s?.on && !s.over) {
       e.preventDefault();
       setPaused(!s.paused);
     }
@@ -372,7 +392,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     }, opt);
   }
   pauseBtn.addEventListener('click', () => {
-    if (!guest() && s?.on && !s.over) {
+    if (!watching() && s?.on && !s.over) {
       sfx.click();
       setPaused(!s.paused);
     }
@@ -380,7 +400,11 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
 
   // *-*-*-*-*-*-*-*-*-*-*-* flow *-*-*-*-*-*-*-*-*-*-*-*
   function start() {
+    if (watching()) {
+      return;
+    }
     if (guest()) {
+      ask({ kind: 'start-ask' });
       return;
     }
     s = fresh();
@@ -402,20 +426,31 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     cv.focus?.({ preventScroll: true });
   }
   function setPaused(p) {
-    if (guest() || !s?.on || s.over || s.paused === p) {
+    if (watching() || !s?.on || s.over || s.paused === p) {
+      return;
+    }
+    if (guest()) {
+      ask({ kind: 'pause-ask', paused: p });
       return;
     }
     s.paused = p;
     broadcast();
     if (p) {
-      shown = 'pause';
-      screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: coarse() ? null : L.resumeKeys, art: cast('sleep', 2, false) });
+      showPause();
     } else {
       screen.hide();
       shown = null;
       last = clock;
       cv.focus?.({ preventScroll: true });
     }
+  }
+  function showPause() {
+    shown = 'pause';
+    if (watching()) {
+      screen.message(L.paused, '', [], cast('sleep', 2, false));
+      return;
+    }
+    screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: coarse() ? null : L.resumeKeys, art: cast('sleep', 2, false) });
   }
   function markStart() {
     const b = screen.el.querySelector('.primary');
@@ -438,11 +473,11 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     shown = 'title';
     screen.title({ title: L.heading, tagline: L.tagline, note: L.note, keys: coarse() ? L.keysTouch : L.keys, onStart: start, art: cast('happy', 3) });
     markStart();
-    // Guests and watchers see the same start key, resting until the host plants the garden.
+    // Either player plants the garden; a watcher sees the same key, resting.
     const key = screen.el.querySelector('#wiggle-start');
-    if (key && guest()) {
+    if (key && watching()) {
       key.disabled = true;
-      key.textContent = L.waiting;
+      key.textContent = L.watching;
     }
   }
   function ended() {
@@ -452,7 +487,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     }
     fx.endAt = clock;
     fx.resultAt = fx.endAt + 1500;
-    if (shown === 'title' || shown === 'hostpause' || shown === 'pause') {
+    if (shown === 'title' || shown === 'pause') {
       screen.hide();
       shown = null;
     }
@@ -463,8 +498,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     shown = 'result';
     screen.result({
       title, score: s.score, label: L.points, best: record.prev, isBest: record.isBest,
-      lines: [`${L.reached} ${s.stage + 1}/5 ${L.stages[s.stage]}`, `${s.bites} ${L.bites}, ${s.together} ${L.togetherN}, ${L.heartsLeft(s.hearts)}`].concat(guest() ? [L.waitAgain] : []),
-      onAgain: guest() ? null : start, onQuit: quit, againLabel: L.again,
+      lines: [`${L.reached} ${s.stage + 1}/5 ${L.stages[s.stage]}`, `${s.bites} ${L.bites}, ${s.together} ${L.togetherN}, ${L.heartsLeft(s.hearts)}`],
+      onAgain: watching() ? null : start, onQuit: quit, againLabel: L.again,
       art: cast(s.result === 'bloomed' ? 'cheer' : s.result === 'rested' ? 'dizzy' : 'idle', 2, false)
     });
     markStart();
@@ -815,7 +850,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     lenB[0].textContent = String(lens[0]);
     lenB[1].textContent = String(lens[1]);
     lensPlate.setAttribute('aria-label', L.lens(lens[0], lens[1]));
-    pauseBtn.disabled = guest() || !s.on || s.over;
+    pauseBtn.disabled = watching() || !s.on || s.over;
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* loop *-*-*-*-*-*-*-*-*-*-*-*
@@ -845,8 +880,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     s.paused = true;
     lastEv = s.evn;
     relayout(true);
-    shown = 'pause';
-    screen.pause({ onResume: () => setPaused(false), onRestart: start, onQuit: quit, note: L.resumeKeys, art: cast('sleep', 2, false) });
+    showPause();
   } else if (guest()) {
     s = G.newGame(24, 16, () => 0.5);
     relayout(true);

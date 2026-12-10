@@ -28,7 +28,7 @@ async function consistent(game){
   const media=await page.evaluate(()=>{const v=window.__idkname.voice();return {same:v.pc===window.__originalRoomPC,state:v.state,mic:v.mic,cam:v.cam,them:v.them,themCam:v.themCam};});
   assert.deepEqual(media,{same:true,state:'connected',mic:true,cam:true,them:true,themCam:true},`${game}: media/PC identity retained`);
  }
- assert(await guest.locator('#game-switch').isDisabled(),'guest cannot choose room game');
+ assert(!(await guest.locator('#game-switch').isDisabled()),'the guest is an equal player and can choose the room game');
  pass(`${game}: same room, participants and connected microphone/camera peer connection`);
 }
 async function startUcuca(page,mode='free'){const card=page.locator('.ucuca-game .px-overlay');try{await card.locator('.px-mode').first().waitFor({timeout:8000});}catch{return;}await card.locator(`.px-mode[data-mode="${mode}"]`).click();await card.locator('.px-actions .primary').click();await page.waitForFunction(()=>!document.querySelector('.ucuca-game .px-overlay:not([hidden])'));}

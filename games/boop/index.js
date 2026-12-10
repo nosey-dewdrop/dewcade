@@ -11,30 +11,30 @@ const STR = {
   en: {
     who: "who's playing?", coop: 'co-op rally', coopDesc: 'one rally, shared hearts. the pond gets darker as you go.',
     versus: 'versus', versusDesc: 'first to 7. a turtle drifts in the middle.', bot: 'bot', diffs: { easy: 'easy', normal: 'normal', hard: 'hard' },
-    partner: 'moss the frog plays with you.', withFriend: n => `playing with ${n}`, start: 'start', hostPicks: 'the host picks',
+    partner: 'moss the frog plays with you.', withFriend: n => `playing with ${n}`, start: 'start', watching: 'you are watching',
     resumeKeys: 'p or esc to come back', keysL: 'w s or ↑ ↓ to move, boop off-centre to angle, p to pause', keysP: 'a d or ← → to move, boop off-centre to angle, p to pause',
     keysTouch: 'drag along the dock to move, boop off-centre to angle', rally: 'rally', level: n => `lv ${n}`,
     stages: ['golden hour', 'dusk', 'evening', 'night', 'lantern night'], levelUp: n => `level ${n}`,
     gateIn: 'the reeds drift in', gateNarrow: 'the gap narrows', gateHop: 'watch the lanterns', heartUp: '+1 ♥',
-    pausedBy: 'the host paused the rally.', paused: 'paused', pause: 'pause', you: 'you', host: 'host', friend: 'friend',
+    paused: 'paused', pause: 'pause', you: 'you', host: 'host', friend: 'friend',
     restTitle: 'the rally rests', restLabel: 'returns together', reached: (s, n) => `reached ${s}, longest clean streak ${n}`, newBadges: 'new badges',
     win: 'you win!', lose: n => `${n} wins`, firstTo: 'first to 7, and it was you', nextTime: 'one more match?', longRally: n => `longest rally ${n}`, newBestRally: 'new best rally!', bestRally: n => `best rally ${n}`,
-    again: 'play again', waitAgain: 'the host starts the next one', dock: 'drag here', newAch: a => `★ ${a} (new)`,
+    again: 'play again', dock: 'drag here', newAch: a => `★ ${a} (new)`,
     ach: { ten: 'ten together', night: 'night swim', fifty: 'fifty boops', clean: 'no splash for 20', win: 'first win', shutout: 'clean sheet', long: 'long rally (20+)' },
     aria: 'boop: lily pond rally'
   },
   tr: {
     who: 'kim oynuyor?', coop: 'ortak ralli', coopDesc: 'tek ralli, ortak kalpler. oynadıkça göl kararır.',
     versus: 'karşılıklı', versusDesc: "7'ye ilk varan kazanır. ortada bir kaplumbağa süzülür.", bot: 'bot', diffs: { easy: 'kolay', normal: 'normal', hard: 'zor' },
-    partner: 'kurbağa moss seninle oynar.', withFriend: n => `${n} ile oynuyorsun`, start: 'başla', hostPicks: 'oda sahibi seçer',
+    partner: 'kurbağa moss seninle oynar.', withFriend: n => `${n} ile oynuyorsun`, start: 'başla', watching: 'izliyorsun',
     resumeKeys: 'dönmek için p ya da esc', keysL: 'w s veya ↑ ↓ ile hareket, açı için kenarla dokun, p ile mola', keysP: 'a d veya ← → ile hareket, açı için kenarla dokun, p ile mola',
     keysTouch: 'iskelede sürükle, açı için kenarla dokun', rally: 'ralli', level: n => `sv ${n}`,
     stages: ['altın saat', 'alacakaranlık', 'akşam', 'gece', 'fener gecesi'], levelUp: n => `seviye ${n}`,
     gateIn: 'sazlar süzülüyor', gateNarrow: 'aralık daralıyor', gateHop: 'fenerlere bak', heartUp: '+1 ♥',
-    pausedBy: 'oda sahibi ralliyi durdurdu.', paused: 'mola', pause: 'mola', you: 'sen', host: 'oda sahibi', friend: 'arkadaş',
+    paused: 'mola', pause: 'mola', you: 'sen', host: 'oda sahibi', friend: 'arkadaş',
     restTitle: 'ralli dinleniyor', restLabel: 'birlikte vuruş', reached: (s, n) => `${s} vaktine vardınız, en uzun temiz seri ${n}`, newBadges: 'yeni rozetler',
     win: 'kazandın!', lose: n => `${n} kazandı`, firstTo: '7 sayıya ilk sen vardın', nextTime: 'bir maç daha?', longRally: n => `en uzun ralli ${n}`, newBestRally: 'yeni ralli rekoru!', bestRally: n => `ralli rekoru ${n}`,
-    again: 'tekrar', waitAgain: 'sıradakini oda sahibi başlatır', dock: 'buradan sürükle', newAch: a => `★ ${a} (yeni)`,
+    again: 'tekrar', dock: 'buradan sürükle', newAch: a => `★ ${a} (yeni)`,
     ach: { ten: 'birlikte on', night: 'gece yüzüşü', fifty: 'elli boop', clean: '20 vuruş sıçramasız', win: 'ilk galibiyet', shutout: 'gol yemeden', long: 'uzun ralli (20+)' },
     aria: 'boop: nilüfer gölü rallisi'
   }
@@ -218,7 +218,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const AXIS = { l: { ArrowUp: -1, w: -1, W: -1, ArrowDown: 1, s: 1, S: 1 }, p: { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 } };
   window.addEventListener('keydown', e => {
     if (typing(e) || watching()) return;
-    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (!guest() && (s.phase === 'play' || s.phase === 'serve')) { e.preventDefault(); togglePause(); } return; }
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (s.phase === 'play' || s.phase === 'serve') { e.preventDefault(); togglePause(); } return; }
     if (e.key in AXIS.l || e.key in AXIS.p) { e.preventDefault(); keys.add(e.key); }
   }, opt);
   window.addEventListener('keyup', e => keys.delete(e.key), opt);
@@ -252,13 +252,24 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
 
   // ---- network -------------------------------------------------------------------------------------
   function broadcast() { if (!guest()) session?.send({ kind: 'state', state: s }); }
+  // Both players are equal at the controls: a guest's start, pick or pause is a small
+  // request the host checks and carries out, then broadcasts as usual.
+  const ask = payload => { if (info().role === 'guest') session?.send(payload); };
+  const between = () => s.phase === 'title' || s.phase === 'over' || ((s.phase === 'play' || s.phase === 'serve') && s.paused);
+  const askAt = {};
   const off = session?.onData(({ payload, player }) => {
     if (!payload || typeof payload !== 'object') return;
     if (!guest()) {
       if (player === 1 && payload.kind === 'paddle' && Number.isFinite(payload.y) && !s.paused) s.p[1] = C.clampP(payload.y);
-      if (payload.kind === 'ready') broadcast();
+      if (payload.kind === 'ready') { broadcast(); session?.send({ kind: 'pick', mode: pick.mode }); }
+      if (player !== 1 || !online() || !['start-ask', 'pick-ask', 'pause-ask'].includes(payload.kind)) return;
+      const now = performance.now(); if (now - (askAt[payload.kind] ?? -1e9) < 150) return; askAt[payload.kind] = now;
+      if (payload.kind === 'start-ask' && C.MODES.includes(payload.mode) && between()) { sfx.start(); begin(payload.mode, pick.diff); }
+      else if (payload.kind === 'pick-ask' && C.MODES.includes(payload.mode) && (s.phase === 'title' || s.phase === 'over')) choose(payload.mode);
+      else if (payload.kind === 'pause-ask' && typeof payload.paused === 'boolean' && (s.phase === 'play' || s.phase === 'serve') && s.paused !== payload.paused) togglePause();
       return;
     }
+    if (payload.kind === 'pick' && player === 0 && C.MODES.includes(payload.mode)) { if (pick.mode !== payload.mode) { pick.mode = payload.mode; titleRender?.(); } return; }
     if (payload.kind === 'state' && C.valid(payload.state)) {
       const v = payload.state, was = s.phase;
       if (v.n < seen) seen = Math.max(0, v.n - v.ev.length);
@@ -269,7 +280,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
 
   // ---- flow ---------------------------------------------------------------------------------------
   function begin(mode = pick.mode, diff = pick.diff) {
-    if (guest()) return;
+    if (watching()) return;
+    if (guest()) { ask({ kind: 'start-ask', mode }); return; }
     pick = { mode, diff };
     C.start(s, mode, diff);
     bot = C.makeBot(mode === 'rally' ? 'partner' : diff, 1);
@@ -278,12 +290,20 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     broadcast();
   }
   function togglePause() {
-    if (guest() || !(s.phase === 'play' || s.phase === 'serve')) return;
+    if (watching() || !(s.phase === 'play' || s.phase === 'serve')) return;
+    if (guest()) { keys.clear(); ask({ kind: 'pause-ask', paused: !s.paused }); return; }
     s.paused = !s.paused; sysPaused = false; keys.clear(); broadcast();
     if (!s.paused) last = performance.now();
   }
   pauseBtn.addEventListener('click', () => togglePause(), opt);
-  pauseBtn.disabled = guest();
+  pauseBtn.disabled = watching();
+  // The mode on the title card is one shared choice: either player can move it.
+  let titleRender = null;
+  function choose(mode) {
+    if (watching() || !C.MODES.includes(mode)) return;
+    pick.mode = mode; titleRender?.();
+    if (guest()) ask({ kind: 'pick-ask', mode }); else session?.send({ kind: 'pick', mode });
+  }
   const quit = () => { if (onQuit) onQuit(); else document.getElementById?.('back-world')?.click?.(); };
 
   function report() {
@@ -324,34 +344,35 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   }
   const pairArt = (m0, m1, splash = -1) => [critterArt(0, m0, splash === 0), critterArt(1, m1, splash === 1)];
   function showTitle() {
-    const conn = online(), isGuest = guest(), friend = info().names?.[seat() ? 0 : 1] || T.friend;
-    let mode = pick.mode, diff = pick.diff;
+    const conn = online(), isGuest = guest(), watcher = watching(), friend = info().names?.[seat() ? 0 : 1] || T.friend;
+    let diff = pick.diff;
     const modes = [{ id: 'rally', label: T.coop, desc: T.coopDesc, icon: '♥' }, { id: 'versus', label: T.versus, desc: T.versusDesc, icon: '★' }];
     const list = h('div', { class: 'px-modes', role: 'radiogroup', 'aria-label': 'mode' });
     const seg = h('div', { class: 'px-seg', role: 'radiogroup', 'aria-label': T.bot });
     const botRow = h('div', { class: 'boop-bot' }, h('span', {}, T.bot), seg);
     const note = h('p', { class: 'px-keys' });
     const render = () => {
-      list.replaceChildren(...modes.map(m => h('button', { class: 'px-btn px-mode' + (m.id === mode ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(m.id === mode), disabled: isGuest, onclick: () => { mode = m.id; sfx.tick(); render(); list.querySelector?.('[aria-checked="true"]')?.focus?.(); } }, h('span', { 'aria-hidden': 'true' }, m.icon), h('span', {}, m.label, h('small', {}, m.desc)))));
+      const mode = pick.mode;
+      list.replaceChildren(...modes.map(m => h('button', { class: 'px-btn px-mode' + (m.id === mode ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(m.id === mode), disabled: watcher, onclick: () => { sfx.tick(); choose(m.id); list.querySelector?.('[aria-checked="true"]')?.focus?.(); } }, h('span', { 'aria-hidden': 'true' }, m.icon), h('span', {}, m.label, h('small', {}, m.desc)))));
       seg.replaceChildren(...C.DIFFS.map(d => h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), onclick: () => { diff = d; sfx.tick(); render(); } }, T.diffs[d])));
       botRow.hidden = conn || isGuest || mode !== 'versus';
-      note.textContent = conn ? T.withFriend(friend) : mode === 'rally' ? T.partner : '';
+      note.textContent = watcher ? T.watching : conn ? T.withFriend(friend) : mode === 'rally' ? T.partner : '';
     };
+    titleRender = render;
     render();
-    const startBtn = h('button', { class: 'px-btn primary', type: 'button', id: 'boop-start', disabled: isGuest, onclick: () => { if (guest()) return; sfx.start(); begin(mode, diff); } }, isGuest ? T.hostPicks : T.start);
+    const startBtn = h('button', { class: 'px-btn primary', type: 'button', id: 'boop-start', disabled: watcher, onclick: () => { if (watching()) return; sfx.start(); if (!guest()) pick.diff = diff; begin(pick.mode, diff); } }, T.start);
     const panel = h('div', { class: 'px-panel dark' }, h('div', { class: 'px-art' }, pairArt('happy', 'idle')), h('h2', {}, T.who), list, botRow, note,
       h('div', { class: 'px-actions' }, startBtn), h('p', { class: 'px-keys' }, coarse ? T.keysTouch : lay.port ? T.keysP : T.keysL));
     ov.el.replaceChildren(panel); ov.el.hidden = false;
-    requestAnimationFrame(() => (isGuest ? null : startBtn)?.focus?.({ preventScroll: true }));
+    requestAnimationFrame(() => (watcher ? null : startBtn)?.focus?.({ preventScroll: true }));
   }
   function showPause() {
-    if (guest()) { ov.message(T.paused, T.pausedBy, [], pairArt('sleep', 'sleep')); return; }
+    if (watching()) { ov.message(T.paused, '', [], pairArt('sleep', 'sleep')); return; }
     ov.pause({ art: pairArt('sleep', 'sleep'), note: coarse ? T.keysTouch : lay.port ? T.keysP : T.keysL, onResume: () => togglePause(), onRestart: () => begin(s.mode, s.diff), onQuit: quit });
   }
   function showResult() {
     const me = seat(), fresh = achievements(), lines = [];
-    const again = guest() ? null : () => begin(s.mode, s.diff);
-    if (!again) lines.push(T.waitAgain);
+    const again = watching() ? null : () => begin(s.mode, s.diff);
     if (s.mode === 'rally') {
       const b = best('boop', 'rally', s.score);
       lines.unshift(T.reached(T.stages[A.stageFor('rally', s.level)], s.stats.bestStreak));
@@ -377,7 +398,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     else if (s.phase === 'over') want = overAt >= 0 && anim - overAt > 1.4 ? 'result' : 'none';
     else if (s.paused) want = 'pause';
     if (want === shown) return;
-    shown = want;
+    shown = want; if (!want.startsWith('title')) titleRender = null;
     if (want === 'none') ov.hide(); else if (want.startsWith('title')) showTitle(); else if (want === 'pause') showPause(); else showResult();
   }
 

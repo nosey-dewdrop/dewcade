@@ -43,7 +43,7 @@ const copy = {
     modes: { fuse: ['fitil', 'fitil yanarken yaz. 3 can, her kelimede fitil kısalır'], bot: ['tıkıra karşı', 'sırayla oyna, canı önce biten kaybeder'], free: ['serbest zincir', 'süre yok, istediğin kadar uzat'] },
     room: { free: ['birlikte serbest', 'süre yok, ikiniz de yazabilirsiniz'], fuse: ['birlikte fitil', 'ortak fitil, ortak 3 can'] },
     wordsLabel: 'kelimeler', level: 'tıkır', levels: { easy: 'kolay', normal: 'orta', hard: 'zor' }, keys: 'enter koy, esc mola',
-    waiting: 'oda sahibi oyunu seçiyor', waitingNext: 'oda sahibi yeni turu başlatacak', fizzled: 'fitil söndü!', botName: 'tıkır', botTurn: 'tıkır düşünüyor',
+    fizzled: 'fitil söndü!', botName: 'tıkır', botTurn: 'tıkır düşünüyor',
     yourTurn: 'sıra sende', botMissed: 'tıkır yetişemedi!', roomKeeps: 'oda oynamaya devam ediyor', seats: 'oda 2 oyunculu, diğerleri izler',
     over: { fuse: 'fitil bitti', win: 'kazandın!', lose: 'tıkır kazandı', free: 'zincir tamam', capped: 'zincir doldu' },
     longest: w => 'en uzun ' + w, botWords: n => 'tıkır ' + n + ' kelime koydu', hintsUsed: n => n + ' ipucuyla', mode: { fuse: 'fitil', bot: 'tıkır', free: 'serbest' },
@@ -57,7 +57,7 @@ const copy = {
     modes: { fuse: ['fuse', 'type before the fuse burns. 3 hearts, it gets shorter every word'], bot: ['vs tick', 'take turns, first to lose all hearts loses'], free: ['free chain', 'no clock, go as long as you like'] },
     room: { free: ['free together', 'no clock, you both can type'], fuse: ['fuse together', 'one shared fuse, 3 shared hearts'] },
     wordsLabel: 'words', level: 'tick', levels: { easy: 'easy', normal: 'normal', hard: 'hard' }, keys: 'enter adds, esc pauses',
-    waiting: 'the host is choosing a game', waitingNext: 'the host starts the next round', fizzled: 'the fuse burnt out!', botName: 'tick', botTurn: 'tick is thinking',
+    fizzled: 'the fuse burnt out!', botName: 'tick', botTurn: 'tick is thinking',
     yourTurn: 'your turn', botMissed: 'tick ran out of time!', roomKeeps: 'the room keeps playing', seats: 'rooms seat 2 players, others watch',
     over: { fuse: 'fuse burnt out', win: 'you win!', lose: 'tick wins', free: 'chain complete', capped: 'chain full' },
     longest: w => 'longest ' + w, botWords: n => 'tick placed ' + n + ' words', hintsUsed: n => 'with ' + n + ' hints', mode: { fuse: 'fuse', bot: 'tick', free: 'free' },
@@ -160,6 +160,9 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const roundFields = () => ({ mode, phase, hearts, fuse: timed() && phase === 'play' ? Math.max(0, Math.min(FUSE_MAX, Math.round(fuseLeft))) : null, paused });
   const sendState = () => { if (role() === 'host') { send(stateMessage({ language, words, by, offset, rights, hinted, hintStep, hintWord, recordId, ...roundFields() })); } };
   const sendMeta = () => { if (role() === 'host') { send({ type: 'ucuca-meta', recordId, total: total(), rights, hintStep, hintWord, ...roundFields() }); } };
+  // Both seated players are equal at the controls: a guest's start, finish or pause is a
+  // small request the host checks and carries out, then broadcasts as usual.
+  const ask = payload => { if (role() === 'guest') { send(payload); } };
 
   // *-*-*-*-*-*-*-*-*-*-*-* scene *-*-*-*-*-*-*-*-*-*-*-*
   const root = document.createElement('section');
@@ -450,7 +453,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     myHearts.hidden = !timed();
     setHearts(myHearts, hearts);
     finishButton.textContent = c.finish;
-    finishButton.hidden = !(mode === 'free' && host() && phase === 'play');
+    finishButton.hidden = !(mode === 'free' && role() !== 'watch' && phase === 'play');
     pauseLabel.textContent = c.pause;
     pauseButton.setAttribute('aria-label', c.pause + ' (esc)');
     pauseButton.disabled = phase !== 'play';
@@ -752,7 +755,11 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     focus();
     sendMeta();
   }
-  finishButton.onclick = () => { if (mode === 'free' && host() && phase === 'play') { sfx.click(); endRound(); } };
+  finishButton.onclick = () => {
+    if (mode !== 'free' || phase !== 'play' || role() === 'watch') { return; }
+    sfx.click();
+    if (host()) { endRound(); } else { ask({ type: 'ucuca-finish' }); }
+  };
   pauseButton.onclick = () => { if (phase === 'play') { sfx.click(); pause(true); } };
   retry.onclick = () => loadDictionary();
 
@@ -801,8 +808,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     paused = false;
     stopClock();
     refresh();
-    if (!host()) {
-      openScreen('title').title({ art: critters('ucuca'), title: c.heading, tagline: c.tagline, waiting: c.waiting });
+    if (role() === 'watch') {
+      openScreen('title').title({ art: critters('ucuca'), title: c.heading, tagline: c.tagline, waiting: c.watching });
       return;
     }
     const list = role() ? ['fuse', 'free'] : MODES;
@@ -814,12 +821,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       art: critters('ucuca'), title: c.heading, tagline: c.tagline, keys: c.keys,
       modes: list.map(id => ({ id, icon: icons[id], label: names[id][0], desc: names[id][1] })),
       selected: list.includes(mode) ? mode : list[0],
-      onStart: id => { sfx.start(); startRound(id, pickWords, pickLevel); },
+      onStart: id => { sfx.start(); if (host()) { startRound(id, pickWords, pickLevel); } else { ask({ type: 'ucuca-start', mode: id, words: pickWords }); } },
     });
     const panel = card.el.firstChild;
     const actions = panel?.querySelector?.('.px-actions');
     if (!actions) { return; }
-    const wordsRow = choice(c.wordsLabel, [['tr', 'tr'], ['en', 'en']], pickWords, v => { pickWords = v; useWords(v); }, 'ucuca-words');
+    const wordsRow = choice(c.wordsLabel, [['tr', 'tr'], ['en', 'en']], pickWords, v => { pickWords = v; if (host()) { useWords(v); } }, 'ucuca-words');
     const levelRow = choice(c.level, LEVELS.map(id => [id, c.levels[id]]), pickLevel, v => { pickLevel = v; }, 'ucuca-levels');
     actions.before(wordsRow, levelRow);
     // tick's level only matters when vs tick is picked.
@@ -844,12 +851,11 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const lines = [c.longest(longest)];
     if (mode === 'bot') { lines.push(c.botWords(by.filter((p, i) => i > 0 && p === 1).length)); }
     if (IPUCU_HAKKI - rights) { lines.push(c.hintsUsed(IPUCU_HAKKI - rights)); }
-    if (!host()) { lines.push(c.waitingNext); }
     const mood = mode === 'bot' && !won ? 'is-sad' : 'is-happy';
     openScreen('result').result({
       art: critters(mode === 'bot' && !won ? c.botName : longest, mood), title, score: n, label: c.words,
       best: record.prev, isBest: record.isBest, lines,
-      onAgain: host() ? () => { sfx.start(); startRound(); } : null, onQuit: onQuit || null,
+      onAgain: role() === 'watch' ? null : () => { sfx.start(); if (host()) { startRound(); } else { ask({ type: 'ucuca-start', mode, words: language }); } }, onQuit: onQuit || null,
     });
     if (won) { sfx.win(); } else if (mode !== 'free') { sfx.lose(); }
   }
@@ -857,25 +863,31 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (frameId && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(frameId); }
     frameId = 0;
   }
-  // Pause freezes the fuse and tick. In a room the host's pause freezes the shared fuse;
-  // a guest's pause is only their own break, the room keeps playing.
+  // Pause freezes the fuse and tick. In a room either player's pause freezes the shared
+  // fuse for both; a watcher's pause is only their own break, the room keeps playing.
   function pause(byPlayer = false) {
     if (dead || phase !== 'play') { if (!byPlayer) { sysPaused = true; } return; }
     if (screenKind === 'pause') { return; }
-    if (host()) { paused = true; stopClock(); sendMeta(); }
+    if (host()) { paused = true; stopClock(); sendMeta(); } else { ask({ type: 'ucuca-pause', paused: true }); }
     sysPaused = !byPlayer;
     refresh();
+    pauseCard();
+  }
+  function pauseCard() {
     openScreen('pause').pause({
-      art: critters('zz', 'is-sleepy'), note: host() ? '' : t().roomKeeps,
-      onResume: () => resume(true), onRestart: host() ? () => { finish(); showTitle(); sendState(); } : null, onQuit: onQuit || null,
+      art: critters('zz', 'is-sleepy'), note: role() === 'watch' ? t().roomKeeps : '',
+      onResume: () => resume(true), onRestart: role() === 'watch' ? null : () => toTitle(), onQuit: onQuit || null,
     });
+  }
+  function toTitle() {
+    if (host()) { finish(); showTitle(); sendState(); } else { ask({ type: 'ucuca-title' }); }
   }
   function resume(byPlayer = false) {
     if (dead) { return; }
     // Coming back to the tab never restarts a fuse by itself; the player presses resume.
     if (!byPlayer && timed() && screenKind === 'pause') { return; }
     if (screenKind === 'pause') { closeScreen(); }
-    if (host() && phase === 'play') { paused = false; lastFrame = now(); sendMeta(); }
+    if (host() && phase === 'play') { paused = false; lastFrame = now(); sendMeta(); } else if (phase === 'play') { ask({ type: 'ucuca-pause', paused: false }); }
     sysPaused = false;
     refresh();
     focus();
@@ -911,8 +923,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (Number.isInteger(p.fuse)) { fuseLeft = p.fuse; fuseTotal = Math.max(fuseMs(score()), p.fuse); }
     if (before.phase !== phase) {
       if (phase === 'title') { showTitle(); }
-      if (phase === 'play') { closeScreen(); }
+      if (phase === 'play') { if (paused && role() === 'guest') { pauseCard(); } else { closeScreen(); } }
       if (phase === 'over') { showResult(); }
+    } else if (phase === 'play' && before.paused !== paused && role() !== 'watch') {
+      // the other player paused or resumed the shared fuse
+      if (paused && screenKind !== 'pause') { pauseCard(); }
+      if (!paused && screenKind === 'pause') { closeScreen(); focus(); }
     }
     if (Number.isInteger(p.hearts) && p.hearts < before.hearts) { loseHeart('you'); }
     kick();
@@ -997,6 +1013,18 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (revealedMore) { sfx.pop(hintStep * 2); }
   }
 
+  // Host: carry out a seated guest's request when it fits the round right now.
+  const askAt = {};
+  function guestAsks(p) {
+    const at = now();
+    if (at - (askAt[p.type] ?? -Infinity) < 150) { return; }
+    askAt[p.type] = at;
+    if (p.type === 'ucuca-start' && phase !== 'play' && ['fuse', 'free'].includes(p.mode) && ['tr', 'en'].includes(p.words)) { sfx.start(); startRound(p.mode, p.words, level); }
+    else if (p.type === 'ucuca-finish' && mode === 'free' && phase === 'play') { endRound(); }
+    else if (p.type === 'ucuca-pause' && typeof p.paused === 'boolean' && phase === 'play') { if (p.paused) { pause(true); } else if (paused) { resume(true); } }
+    else if (p.type === 'ucuca-title' && phase === 'play' && paused) { toTitle(); }
+  }
+
   // *-*-*-*-*-*-*-*-*-*-*-* start *-*-*-*-*-*-*-*-*-*-*-*
   newChain();
   if (host() && validSnapshot(initialState)) {
@@ -1032,6 +1060,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       if (payload.type === 'ucuca-ready') { sendState(); }
       if (player === 1 && payload.type === 'ucuca-word') { submit(payload.word, { remote: true, player: 1 }); }
       if (player === 1 && payload.type === 'ucuca-hint') { takeHint(); }
+      if (player === 1 && role() === 'host' && session.info().connected && ['ucuca-start', 'ucuca-finish', 'ucuca-pause', 'ucuca-title'].includes(payload.type)) { guestAsks(payload); }
       return;
     }
     if (player !== 0) { return; }

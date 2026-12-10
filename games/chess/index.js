@@ -13,40 +13,40 @@ import { think, hint as hintFor } from './bot.js';
 const WORDS = {
   en: {
     title: 'chess', tagline: 'the board from the tea table. one quiet move at a time.',
-    bot: 'with the bot', botDesc: 'rookie, easy, normal or hard', friend: 'with your friend', friendDesc: 'you play white unless you pick',
+    bot: 'with the bot', botDesc: 'rookie, easy, normal or hard', friend: 'with your friend', friendDesc: 'you play white, your friend black',
     level: 'bot', levels: { rookie: 'rookie', easy: 'easy', normal: 'normal', hard: 'hard' }, side: 'you play', sides: { w: 'white', b: 'black', r: 'random' },
     phrases: { rookie: 'plays almost at random, made for learning', easy: 'looks one move ahead and slips a lot', normal: 'plays with care, a fair match', hard: 'thinks deep, rarely gives anything away' },
     help: 'help', assists: { threats: 'threats', hint: 'hints', arrow: 'bot arrow' }, hintKey: 'hint', hinted: 'played with a hint',
     keys: 'click or drag a piece. arrows and enter work too. p to pause, u to undo, h for a hint',
     keysTouch: 'tap a piece, then tap where it goes. drag works too',
-    waiting: 'waiting for the host…', hostPicks: 'the host sets up the board',
+    vsHost: n => `you play black against ${n}`, startFriend: 'start', playHost: n => `play ${n}`,
     you: 'you', botName: 'bot', friendName: 'friend', white: 'white', black: 'black',
     yourMove: 'your move', theirMove: n => `${n} to move`, thinking: 'thinking…', check: 'check!', watching: 'watching',
     undo: 'undo', pause: 'pause', moves: 'moves', canvas: 'chess board', status: 'status',
-    paused: 'paused', hostPaused: 'the host paused the game.',
+    paused: 'paused', hostPaused: 'the game is paused.',
     win: 'checkmate, you win!', lose: 'checkmate', loseLabel: n => `${n} wins this one`, winLabel: 'the king is cornered',
     whiteWins: 'white wins', blackWins: 'black wins',
     draw: 'draw', reasons: { stalemate: 'stalemate: no legal move, no check', threefold: 'the same position three times', fifty: 'fifty moves with no capture or pawn move', material: 'not enough pieces left to mate', length: 'a very long game' },
-    stalemate: 'stalemate', again: 'play again', waitAgain: 'the host starts the next game', nMoves: n => `${n} ${n === 1 ? 'move' : 'moves'}`, vs: l => `bot on ${l}`,
+    stalemate: 'stalemate', again: 'play again', rematch: 'rematch', accept: 'accept rematch', wantsRematch: n => `${n} wants a rematch`, waitRematch: n => `waiting for ${n}…`, nMoves: n => `${n} ${n === 1 ? 'move' : 'moves'}`, vs: l => `bot on ${l}`,
     promote: 'promote to', pieceNames: { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }
   },
   tr: {
     title: 'satranç', tagline: 'çay masasındaki tahta. sakin sakin, hamle hamle.',
-    bot: 'botla', botDesc: 'çaylak, kolay, normal ya da zor', friend: 'arkadaşınla', friendDesc: 'seçmezsen beyazla sen başlarsın',
+    bot: 'botla', botDesc: 'çaylak, kolay, normal ya da zor', friend: 'arkadaşınla', friendDesc: 'sen beyaz, arkadaşın siyah',
     level: 'bot', levels: { rookie: 'çaylak', easy: 'kolay', normal: 'normal', hard: 'zor' }, side: 'sen', sides: { w: 'beyaz', b: 'siyah', r: 'rastgele' },
     phrases: { rookie: 'neredeyse rastgele oynar, öğrenmek için', easy: 'bir hamle ileriyi görür, sık sık şaşırır', normal: 'dikkatli oynar, dengeli bir maç', hard: 'derin düşünür, kolay kolay açık vermez' },
     help: 'yardım', assists: { threats: 'tehdit', hint: 'ipuçları', arrow: 'bot oku' }, hintKey: 'ipucu', hinted: 'ipucuyla oynandı',
     keys: 'taşa tıkla ya da sürükle. oklar ve enter da olur. p ile mola, u ile geri al, h ile ipucu',
     keysTouch: 'taşa dokun, sonra gideceği kareye dokun. sürüklemek de olur',
-    waiting: 'oda sahibi bekleniyor…', hostPicks: 'tahtayı oda sahibi kurar',
+    vsHost: n => `${n} ile siyahla oynarsın`, startFriend: 'başla', playHost: n => `${n} ile oyna`,
     you: 'sen', botName: 'bot', friendName: 'arkadaş', white: 'beyaz', black: 'siyah',
     yourMove: 'sıra sende', theirMove: n => `sıra ${n}`, thinking: 'düşünüyor…', check: 'şah!', watching: 'izliyorsun',
     undo: 'geri al', pause: 'mola', moves: 'hamleler', canvas: 'satranç tahtası', status: 'durum',
-    paused: 'mola', hostPaused: 'oda sahibi oyunu durdurdu.',
+    paused: 'mola', hostPaused: 'oyun molada.',
     win: 'şah mat, kazandın!', lose: 'şah mat', loseLabel: n => `bu sefer ${n} kazandı`, winLabel: 'şah köşeye sıkıştı',
     whiteWins: 'beyaz kazandı', blackWins: 'siyah kazandı',
     draw: 'berabere', reasons: { stalemate: 'pat: şah yok ama oynanacak hamle de yok', threefold: 'aynı konum üç kez tekrarlandı', fifty: 'elli hamledir alış ya da piyon hamlesi yok', material: 'mat edecek taş kalmadı', length: 'çok uzun bir oyun' },
-    stalemate: 'pat', again: 'tekrar', waitAgain: 'sıradaki oyunu oda sahibi başlatır', nMoves: n => `${n} hamle`, vs: l => `${l} bot`,
+    stalemate: 'pat', again: 'tekrar', rematch: 'rövanş', accept: 'rövanşı kabul et', wantsRematch: n => `${n} rövanş istiyor`, waitRematch: n => `${n} bekleniyor…`, nMoves: n => `${n} hamle`, vs: l => `${l} bot`,
     promote: 'terfi', pieceNames: { q: 'vezir', r: 'kale', b: 'fil', n: 'at' }
   }
 };
@@ -574,7 +574,14 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const off = session?.onData?.(({ payload, player } = {}) => {
     if (!payload || typeof payload !== 'object') return;
     if (!isGuest()) {
-      if (payload.kind === 'ready') { broadcast(); return; }
+      if (payload.kind === 'ready') { broadcast(); if (st.phase === 'over' && st.mode === 'friend') session.send({ kind: 'rematch', want: [...rematch] }); return; }
+      // A seated guest is an equal player: it can start a friend game or answer a rematch.
+      if (player === 1 && online() && (payload.kind === 'start-ask' || payload.kind === 'rematch-ask')) {
+        const now = performance.now(); if (now - (askAt[payload.kind] ?? -1e9) < 150) return; askAt[payload.kind] = now;
+        if (payload.kind === 'start-ask' && (st.phase === 'title' || (st.phase === 'over' && st.mode === 'bot'))) begin({ mode: 'friend', level: st.level, color: 'w' });
+        else if (payload.kind === 'rematch-ask' && st.phase === 'over' && st.mode === 'friend') wantRematch(1);
+        return;
+      }
       if (payload.kind === 'move' && player === 1 && st.mode === 'friend' && st.phase === 'play') {
         const guestColor = st.hostColor === 'w' ? 'b' : 'w';
         const { from, to, promo } = payload;
@@ -589,13 +596,28 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       const clean = cleanState(payload.state, game);
       if (clean) receive(clean);
     }
+    if (payload.kind === 'rematch' && player === 0 && Array.isArray(payload.want) && payload.want.length === 2 && payload.want.every(v => typeof v === 'boolean') && st.phase === 'over' && st.mode === 'friend') {
+      rematch = [...payload.want];
+      if (shown === 'result') showResult();
+    }
   });
+  // Rematch in a friend game: each player offers; when both have, the host deals a new board.
+  let rematch = [false, false];
+  const askAt = {};
+  function wantRematch(i) {
+    if (st.phase !== 'over' || st.mode !== 'friend' || rematch[i]) return;
+    rematch[i] = true;
+    if (rematch[0] && rematch[1]) { begin({ mode: 'friend', level: st.level, color: 'w' }); return; }
+    session?.send({ kind: 'rematch', want: [...rematch] });
+    if (shown === 'result') showResult();
+  }
   // Guest/watcher: adopt a verified host state, animating a single new move.
   function receive({ state, game: g }) {
     const prevMoves = game.moves, wasPhase = st.phase;
     const oneMore = state.start === game.start && g.moves.length === prevMoves.length + 1 && prevMoves.every((m, i) => m === g.moves[i]);
     const same = state.start === game.start && g.moves.length === prevMoves.length && prevMoves.every((m, i) => m === g.moves[i]);
     st = state;
+    if (st.phase !== 'over') rematch = [false, false];
     if (oneMore) {
       applyMove(g.moves[g.moves.length - 1], { by: 'them' });
     } else if (!same) {
@@ -614,7 +636,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   function begin({ mode = 'bot', level = st.level, color = 'w' } = {}) {
     if (isGuest()) return;
     cancelBot();
-    const c = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+    const c = mode === 'friend' ? 'w' : color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+    rematch = [false, false];
     game = R.newGame();
     st = { v: 1, phase: 'play', mode, hostColor: c, level, n: st.n + 1, start: game.start, moves: [], fen: game.start };
     human = c; paused = false; reported = false; overAt = 0; mateAt = 0;
@@ -669,17 +692,19 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     render(current);
     return wrap;
   }
-  let pick = { mode: 'bot', level: prefs.level, color: prefs.color }, titleWatch = null;
+  let pick = { mode: 'bot', level: prefs.level, color: prefs.color }, titleWatch = null, pickedMode = false;
   function showTitle() {
     titleWatch?.abort();
     titleWatch = new AbortController();
     const conn = online(), guest = isGuest();
     const modes = [{ id: 'bot', label: L.bot, desc: L.botDesc, icon: '★' }];
     if (conn) modes.push({ id: 'friend', label: L.friend, desc: L.friendDesc, icon: '♥' });
+    // with a friend in the room a friend game is the first choice
+    if (conn && !pickedMode) pick.mode = 'friend';
     if (!modes.some(m => m.id === pick.mode)) pick.mode = 'bot';
     ov.title({
       title: L.title, tagline: L.tagline, modes: guest ? [] : modes, selected: pick.mode,
-      onStart: id => begin({ mode: id || 'bot', level: pick.level, color: pick.color }),
+      onStart: id => (isGuest() ? askStart() : begin({ mode: id || 'bot', level: pick.level, color: pick.color })),
       keys: coarse() ? L.keysTouch : L.keys,
       art: [portraitEl('win', 'w'), portraitEl('win', 'b')]
     });
@@ -687,9 +712,14 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const startBtn = ov.el.querySelector('.px-actions .px-btn');
     if (startBtn) startBtn.id = 'chess-start';
     if (guest) {
-      if (startBtn) { startBtn.disabled = true; startBtn.textContent = L.waiting; }
+      const hostName = String(info().names?.[0] || L.friendName).toLocaleLowerCase(lang === 'tr' ? 'tr' : 'en');
       const p = panel?.querySelector('p');
-      if (p) p.textContent = L.hostPicks;
+      if (watching()) {
+        if (startBtn) { startBtn.disabled = true; startBtn.textContent = L.watching; }
+        return;
+      }
+      if (p) p.textContent = L.vsHost(hostName);
+      if (startBtn) startBtn.textContent = L.startFriend;
       return;
     }
     // level, a one-phrase description of it, colour, and the assists for that level
@@ -704,13 +734,18 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const opts = h('div', { class: 'ch-opts' }, levelRow, phrase, colorRow, helpRow);
     const actions = panel?.querySelector('.px-actions');
     actions?.parentNode?.insertBefore(opts, actions);
-    const sync = () => { levelRow.hidden = phrase.hidden = helpRow.hidden = pick.mode !== 'bot'; };
+    const sync = () => { levelRow.hidden = phrase.hidden = helpRow.hidden = colorRow.hidden = pick.mode !== 'bot'; };
     sync();
     ov.el.addEventListener('click', () => {
       const list = [...ov.el.querySelectorAll('.px-modes [role="radio"]')];
       const i = list.findIndex(b => b.getAttribute('aria-checked') === 'true');
-      if (i >= 0 && modes[i]) { pick.mode = modes[i].id; sync(); }
+      if (i >= 0 && modes[i]) { if (pick.mode !== modes[i].id) pickedMode = true; pick.mode = modes[i].id; sync(); }
     }, { signal: titleWatch.signal });
+  }
+  function askStart() {
+    if (role() !== 'guest') return;
+    if (!online()) return;
+    session?.send({ kind: 'start-ask', mode: 'friend' });
   }
   function showPause() {
     ov.pause({ art: [portraitEl('draw')], note: coarse() ? null : (lang === 'tr' ? 'dönmek için p ya da esc' : 'p or esc to come back'), onResume: () => setPaused(false), onRestart: () => begin({ mode: 'bot', level: st.level, color: human }), onQuit: quit });
@@ -733,9 +768,17 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       title = status.reason === 'stalemate' ? L.stalemate : L.draw;
       label = L.reasons[status.reason] || '';
     }
-    const again = isGuest() ? null : () => begin({ mode: st.mode, level: st.level, color: st.mode === 'bot' ? human : st.hostColor });
-    if (!again) lines.push(L.waitAgain);
-    ov.result({ art, title, score, label, lines, onAgain: again, onQuit: quit, againLabel: L.again });
+    // a friend game ends in a rematch offer either player can make; a bot game restarts at once
+    const seat = role() === 'guest' ? 1 : 0, other = nameOf(mine() === 'w' ? 'b' : 'w');
+    const friendGame = st.mode === 'friend' && !watching() && online();
+    let again = null, againLabel = L.again;
+    if (friendGame) {
+      if (rematch[1 - seat]) { lines.push(L.wantsRematch(other)); againLabel = L.accept; }
+      else if (rematch[seat]) { lines.push(L.waitRematch(other)); }
+      if (!rematch[seat]) { again = () => (seat ? (sfx.tick(), session?.send({ kind: 'rematch-ask' })) : wantRematch(0)); againLabel = rematch[1 - seat] ? L.accept : L.rematch; }
+    } else if (!isGuest()) again = () => begin({ mode: st.mode, level: st.level, color: st.mode === 'bot' ? human : st.hostColor });
+    else if (role() === 'guest' && online()) { again = askStart; againLabel = L.playHost(nameOf(st.hostColor)); }
+    ov.result({ art, title, score, label, lines, onAgain: again, onQuit: quit, againLabel });
     const b = ov.el.querySelector('.px-actions .primary');
     if (b) b.id = 'chess-again';
   }
