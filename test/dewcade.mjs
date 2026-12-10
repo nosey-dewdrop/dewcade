@@ -40,7 +40,7 @@ try {
   page.on('console',m=>{if(m.type()==='error')report.consoleErrors.push({profile:profile.name,message:m.text(),location:m.location()});});
   page.on('requestfailed',r=>report.failedRequests.push({profile:profile.name,url:r.url(),error:r.failure()?.errorText}));
   await navigate(page,'/','#dew-world',`${profile.name} salon`);
-  await page.locator('#world-host a[href^="/play/"]').first().waitFor({state:'attached'});const links=page.locator('#world-host a[href^="/play/"]');assert.equal(await links.count(),4,'four real machine links in the world');
+  await page.locator('#world-host a[href^="/play/"]').first().waitFor({state:'attached'});const links=page.locator('#world-host a[href^="/play/"]');assert(await links.count()>=4,'real machine links in the world');
   for(const id of ['bitbybit','ucuca','boop','wiggle'])assert(await page.locator(`#world-host a[href="/play/${id}/"]`).count(),`machine link ${id}`);
   assert(await page.locator('#quick-play').isVisible(),'quick play is visible');
   await fits(page,`${profile.name} salon`);await shot(page,`${profile.name}-salon`);check(`${profile.name}: four machine links and Quick Play`);

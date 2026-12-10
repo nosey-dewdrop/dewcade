@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://idkname.vercel.app/sitemap.xml
+Sitemap: https://dewcade.vercel.app/sitemap.xml

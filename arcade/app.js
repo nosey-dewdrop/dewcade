@@ -43,7 +43,7 @@ function drawWordmark(){const cv=$('wordmark-sign');drawSign(cv,'dewcade');const
 function drawMarquee(){}
 
 // ---------- results -----------------------------------------------------------
-function result(r){count('result');const rec={...r,players:Array.isArray(r.players)?r.players:(session?.info().connected?session.info().names:['you']),gameVersion:1,timestamp:new Date().toISOString(),verification:'unverified',difficulty:r.difficulty||'normal'};try{const old=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');localStorage.setItem('dewcade-results-v1',JSON.stringify([rec,...(Array.isArray(old)?old:[])].slice(0,100)));}catch{} if(rec.score>0&&!navigator.webdriver&&!new URLSearchParams(location.search).has('test'))fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)}).catch(()=>{}); }
+function result(r){count('result');const rec={...r,players:Array.isArray(r.players)?r.players:(session?.info().connected?session.info().names:['you']),gameVersion:1,timestamp:new Date().toISOString(),verification:'unverified',difficulty:r.difficulty||'normal'};try{const old=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');localStorage.setItem('dewcade-results-v1',JSON.stringify([rec,...(Array.isArray(old)?old:[])].slice(0,100)));}catch{} if(findGame(rec.game)?.shared&&rec.score>0&&!navigator.webdriver&&!new URLSearchParams(location.search).has('test'))fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)}).catch(()=>{}); }
 window.addEventListener('dewcade:result',e=>result(e.detail));
 
 // ---------- bitbybit (inherited room owner) ----------------------------------
@@ -53,9 +53,9 @@ async function ensureLegacy(){
  legacyPromise=(async()=>{const response=await fetch('/bitbybit.html');if(!response.ok)throw Error('bitbybit unavailable');const doc=new DOMParser().parseFromString(await response.text(),'text/html');doc.querySelectorAll('script').forEach(s=>s.remove());$('legacy-root').append(...doc.body.children);
  const css=document.createElement('link');css.rel='stylesheet';css.href='/style.css';document.head.insertBefore(css,document.querySelector('link[href="/arcade/ui.css"]'));
  const skin=document.createElement('link');skin.rel='stylesheet';skin.href='/arcade/bitbybit-skin.css';document.head.append(skin);
- try{if(!localStorage.getItem('idkname-palette'))localStorage.setItem('idkname-palette','meadow');localStorage.setItem('idkname-lang',lang);}catch{}
+ try{if(!localStorage.getItem('idkname-palette'))localStorage.setItem('idkname-palette','plum');localStorage.setItem('idkname-lang',lang);}catch{}
  for(const src of ['vendor/qrcode.min.js','net.js','engine.js','bot.js','app.js'])await script(src);
- session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);if(info.code&&info.role==='host'&&!info.connected&&active==='bitbybit'&&$('lobby')&&!$('lobby').hidden&&ticketShown!==info.code){ticketShown=info.code;setTimeout(()=>{if(!$('invite-dialog'))invite();},150);}roomLabel(info);$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;activate(game,{...options,fromSession:true});});
+ session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);if(info.code&&info.role==='host'&&!info.connected&&active==='bitbybit'&&$('lobby')&&!$('lobby').hidden&&ticketShown!==info.code){ticketShown=info.code;setTimeout(()=>{if(!$('invite-dialog'))invite();},150);}roomLabel(info);$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;if(game==='arcade')goWorld(options.historyEntry!==false,{fromSession:true});else activate(game,{...options,fromSession:true});});
  for(const id of ['chat','face-0','face-1']){const el=$(id),anchor=document.createComment(id+' home');el.before(anchor);mediaHomes.set(el,anchor);}
  $('logo-link').addEventListener('click',e=>e.preventDefault());
  syncLegacySound();
@@ -66,7 +66,7 @@ async function ensureLegacy(){
 // bitbybit keeps its own sound switch; mirror the arcade-wide choice into it.
 function syncLegacySound(){const b=$('sound');if(!b)return;let muted=false;try{muted=localStorage.getItem('idkname-mute')==='1';}catch{}if(muted===sfxEnabled())b.click();}
 function roomLabel(info=session?.info()){const el=$('session-label');el.replaceChildren();if(info?.code){el.append(Object.assign(document.createElement('small'),{textContent:text('room','oda')}),Object.assign(document.createElement('b'),{textContent:info.code}));}el.hidden=!info?.code;}
-function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);$('invite-button').hidden=!!info?.connected;if(view!=='stage')$('dew-stage').hidden=!info?.code;}
+function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);if(view==='world')presence();$('invite-button').hidden=!!info?.connected;if(view!=='stage')$('dew-stage').hidden=!info?.code;}
 function roomMenuWords(){label('hud-more','menu',null);$('hud-more').ariaLabel=text('More','Diğer');for(const b of document.querySelectorAll('.hud-records'))b.replaceChildren(icon('trophy'),text('records','rekorlar'));label('room-more','menu',null);$('room-more').ariaLabel=text('More','Diğer');$('leave-room').textContent=text('leave room','odadan ayrıl');$('block-room').textContent=text('disconnect & block','bağlantıyı kes ve engelle');$('report-room').textContent=text('report','bildir');}
 const closeHudMenu=()=>{$('hud-menu').hidden=true;$('hud-more').setAttribute('aria-expanded','false');};
 $('hud-more').onclick=()=>{const m=$('hud-menu');m.hidden=!m.hidden;$('hud-more').setAttribute('aria-expanded',String(!m.hidden));sfx.click();};
@@ -102,7 +102,7 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
  if(token!==generation){document.body.classList.remove('entering');return;}
  if(active&&active!==id)count('switch');stop();active=id;status('');
  if(fromWorld&&transition&&!reduced()){document.body.classList.add('xfade');setTimeout(()=>document.body.classList.remove('xfade'),520);$('dew-stage').classList.remove('fade-in');void $('dew-stage').offsetWidth;$('dew-stage').classList.add('fade-in');}
- world?.pause?.();stopRoomTone();setView('stage');document.body.classList.remove('entering');$('dew-records').hidden=true;$('dew-world').hidden=true;$('dew-stage').hidden=false;themeStage(g);pickerLabel();drawMarquee();
+ presenceOff?.();presenceOff=null;world?.setPeers?.([]);world?.pause?.();stopRoomTone();setView('stage');document.body.classList.remove('entering');$('dew-records').hidden=true;$('dew-world').hidden=true;$('dew-stage').hidden=false;themeStage(g);pickerLabel();drawMarquee();
  const screen=document.querySelector('.screen-wrap');if(transition&&!reduced()){screen.classList.remove('power-on');void screen.offsetWidth;screen.classList.add('power-on');}
  if(historyEntry)updatePath(id);document.title=`${id} — dewcade`;
  try{
@@ -113,10 +113,19 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
 }
 async function ensureWorld(){
  if(worldPromise)return worldPromise;
- worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
+ worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,onMove:pos=>{if(sharedArcade())session.send({kind:'pos',pos});},onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
 }
-async function goWorld(historyEntry=true){const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');
- const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);}
+async function goWorld(historyEntry=true,{fromSession=false}={}){if(session&&!fromSession){const i=session.info();if(i.code&&i.role==='host'&&i.game!=='arcade'&&session.requestSwitch('arcade'))return;}const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');
+ const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);presence();}
+// Together in the arcade: both visitors walk the same room; chat shows as bubbles.
+const sharedArcade=()=>view==='world'&&!!session?.info().code&&session.info().game==='arcade';
+let presenceOff=null,chatWatch=null;
+function presence(){
+ presenceOff?.();presenceOff=null;world?.setPeers?.([]);
+ if(!session||!sharedArcade())return;
+ presenceOff=session.onData(({payload,player})=>{if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos}]);});
+ if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const [who,what]=[...li.querySelectorAll('span')].map(x=>x.textContent);if(!what)continue;const mine=who&&i.names&&who.replace(/[: ]+$/,'')===String(i.names[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
+}
 // Clicking a machine in the room: the world walks there and plays its own transition.
 async function enterFromWorld(id){if(world?.enter&&!reduced())await world.enter(id);activate(id);}
 
@@ -124,21 +133,22 @@ async function enterFromWorld(id){if(world?.enter&&!reduced())await world.enter(
 function records(){++generation;stop();active=null;world?.pause?.();setView('records');$('dew-world').hidden=true;$('dew-stage').hidden=!session?.info().code;media(true);$('dew-records').hidden=false;$('dew-records').style.setProperty('--stage-pattern',pattern('ucuca',['#2a1f2a','#3b2328','#3b2328']));$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
  const best=new Map();rows.filter(r=>r&&findGame(r.game)&&Number.isFinite(r.score)).forEach(r=>{const key=[r.game,r.mode,r.difficulty].join(' / ');if(!best.has(key)||best.get(key).score<r.score)best.set(key,r);});
  const shelf=document.createElement('div');shelf.className='trophy-shelf';shelf.style.setProperty('--trophy-ico',`url("${iconURL('trophy')}")`);
- for(const g of games){const card=document.createElement('article');card.className='trophy';card.style.setProperty('--game-color',g.color);const h=document.createElement('h2');h.textContent=g.name;card.append(h);const mine=[...best.values()].filter(r=>r.game===g.id).sort((a,b)=>b.score-a.score);
-  if(!mine.length){const p=document.createElement('p');p.className='empty';p.textContent=text('no record yet','henüz rekor yok');card.append(p);}
+ for(const g of games.filter(g=>g.kind!=='booth')){const card=document.createElement('article');card.className='trophy';card.style.setProperty('--game-color',g.color);const h=document.createElement('h2');h.textContent=g.name;card.append(h);const mine=[...best.values()].filter(r=>r.game===g.id).sort((a,b)=>b.score-a.score);
+  if(g.id==='chess'){const wins=rows.filter(r=>r&&r.game==='chess'&&r.result==='win').length,draws=rows.filter(r=>r&&r.game==='chess'&&r.result==='draw').length;const p=document.createElement('p');const b=document.createElement('b');b.textContent=String(wins);const sm=document.createElement('small');sm.textContent=text(`wins, ${draws} draws`,`galibiyet, ${draws} beraberlik`);p.append(b,sm);card.append(p);mine.length=0;}
+  else if(!mine.length){const p=document.createElement('p');p.className='empty';p.textContent=text('no record yet','henüz rekor yok');card.append(p);}
   else mine.slice(0,3).forEach((r,i)=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=String(r.score);const s=document.createElement('small');s.textContent=[r.mode,r.difficulty].filter(v=>v&&v!=='normal').map(word).join(' / ')||text('best','en iyi');p.append(b,s);card.append(p);});
   const play=document.createElement('a');play.href=`/play/${g.id}/`;play.dataset.game=g.id;play.className='px-btn small';play.append(icon('play'),Object.assign(document.createElement('span'),{textContent:text('play','oyna')}));card.append(play);shelf.append(card);}
  $('records-list').append(shelf);
  mountLeaderboard();
  $('records-back').focus({preventScroll:true});
 }
-const WORD={coop:['together','birlikte'],solo:['with the bot','botla'],fuse:['fuse','fitil'],bot:['vs bot','bota karşı'],rally:['rally','ralli'],versus:['versus','karşılıklı'],garden:['garden','bahçe'],normal:['normal','normal'],easy:['easy','kolay'],hard:['hard','zor'],mixed:['mixed','karışık'],tr:['türkçe','türkçe'],en:['english','ingilizce']};
+const WORD={friend:['with a friend','arkadaşla'],daily:['daily dive','günlük dalış'],practice:['practice','alıştırma'],coop:['together','birlikte'],solo:['with the bot','botla'],fuse:['fuse','fitil'],bot:['vs bot','bota karşı'],rally:['rally','ralli'],versus:['versus','karşılıklı'],garden:['garden','bahçe'],normal:['normal','normal'],easy:['easy','kolay'],hard:['hard','zor'],mixed:['mixed','karışık'],tr:['türkçe','türkçe'],en:['english','ingilizce']};
 const word=v=>WORD[v]?WORD[v][lang==='tr'?1:0]:v;
 function seg(labelText,values,current,onPick){const wrap=document.createElement('div');wrap.className='px-seg';wrap.role='radiogroup';wrap.ariaLabel=labelText;const render=v=>{wrap.replaceChildren(...values.map(([val,txt])=>{const b=document.createElement('button');b.type='button';b.role='radio';b.textContent=txt;b.setAttribute('aria-checked',String(val===v));b.dataset.value=val;b.onclick=()=>{sfx.tick();render(val);onPick(val);};return b;}));};render(current);wrap.value=()=>wrap.querySelector('[aria-checked="true"]')?.dataset.value;wrap.set=render;return wrap;}
 function mountLeaderboard(){
  const section=document.createElement('section'),heading=document.createElement('h2'),controls=document.createElement('div'),list=document.createElement('ol'),note=document.createElement('p');section.className='shared-board';heading.textContent=text('shared scoreboard','ortak skor tablosu');controls.className='board-filters';let gid=games[0].id,mode,diff;
  const modeSeg=document.createElement('div'),diffSeg=document.createElement('div');
- const gameSeg=seg(text('Game','Oyun'),games.map(g=>[g.id,g.name]),gid,v=>{gid=v;options();});
+ const gameSeg=seg(text('Game','Oyun'),games.filter(g=>g.shared).map(g=>[g.id,g.name]),gid,v=>{gid=v;options();});
  controls.append(gameSeg,modeSeg,diffSeg);section.append(heading,controls,note,list);$('records-list').append(section);let requestId=0;
  function options(){const g=findGame(gid);mode=g.modes[0];const diffs=g.id==='ucuca'?['tr','en']:g.id==='bitbybit'?['normal','easy','hard','mixed']:g.id==='boop'?['normal','easy','hard']:['normal'];diff=diffs[0];
   modeSeg.replaceWith(Object.assign(seg(text('Mode','Mod'),g.modes.map(v=>[v,word(v)]),mode,v=>{mode=v;load();}),{id:'board-mode'}));
@@ -162,7 +172,9 @@ function chooseForInvite(){
  const {d,panel}=dialogShell('invite-choose',text('Which machine together?','Hangi makinede oynayalım?'));
  const p=document.createElement('p');p.textContent=text('Pick a game. A room opens for it and you get a link and QR to send.','Bir oyun seç. Onun için bir oda açılır, gönderecek bağlantı ve QR gelir.');
  const grid=document.createElement('div');grid.className='invite-games';
- for(const g of games){const b=document.createElement('button');b.type='button';b.className='px-btn game-item';b.style.setProperty('--game-color',g.color);b.innerHTML='<i></i>';b.append(Object.assign(document.createElement('b'),{textContent:g.name}),Object.assign(document.createElement('small'),{textContent:g[lang]}));b.onclick=async()=>{d.close();await activate(g.id);invite();};grid.append(b);}
+ const hall=document.createElement('button');hall.type='button';hall.className='px-btn game-item primary invite-hall';hall.style.setProperty('--game-color','#f8e08a');hall.innerHTML='<i></i>';hall.append(Object.assign(document.createElement('b'),{textContent:text('the arcade','salona')}),Object.assign(document.createElement('small'),{textContent:text('walk around together, pick a machine later','birlikte dolaşın, makineyi sonra seçin')}));
+ hall.onclick=async()=>{d.close();try{await ensureLegacy();await session.createRoom();switchOptions={historyEntry:false};session.requestSwitch('arcade');invite();}catch(e){console.error(e);status(text('Could not open a room. Please try again.','Oda açılamadı. Lütfen tekrar dene.'));}};grid.append(hall);
+ for(const g of games.filter(g=>g.players[1]>1)){const b=document.createElement('button');b.type='button';b.className='px-btn game-item';b.style.setProperty('--game-color',g.color);b.innerHTML='<i></i>';b.append(Object.assign(document.createElement('b'),{textContent:g.name}),Object.assign(document.createElement('small'),{textContent:g[lang]}));b.onclick=async()=>{d.close();await activate(g.id);invite();};grid.append(b);}
  const close=document.createElement('button');close.className='px-btn ghost';close.textContent=text('not now','şimdi değil');close.onclick=()=>d.close();const actions=document.createElement('div');actions.className='px-actions';actions.append(close);
  panel.append(p,grid,actions);d.showModal();grid.querySelector('button')?.focus();
 }
@@ -172,7 +184,7 @@ async function invite(){
  try{
  const desired=active||'bitbybit';
  if(!session?.info().code){await ensureLegacy();await session.createRoom();if(session.info().game!==desired)session.requestSwitch(desired);else await activate(desired);}
- const url=new URL(`/play/${findGame(session.info().game)?session.info().game:(active||'bitbybit')}/`,location.origin);url.searchParams.set('room',session.info().code);
+ const roomGame=session.info().game;const url=new URL(roomGame==='arcade'?'/':`/play/${findGame(roomGame)?roomGame:(active||'bitbybit')}/`,location.origin);url.searchParams.set('room',session.info().code);
  const params=new URLSearchParams(location.search);for(const key of ['test','relay'])if(params.has(key))url.searchParams.set(key,params.get(key));
  const {d:dialog,panel}=dialogShell('invite-dialog',text('Come play with me','Birlikte oynayalım'));
  const ticket=document.createElement('div');ticket.className='ticket';
@@ -201,12 +213,12 @@ async function toggleMusic(){const p=$('music-panel');p.hidden=!p.hidden;if(!p.h
 
 // A friend's link: join on this game's cabinet, not on another game's form.
 async function arriveByLink(id){
- await activate(id,{historyEntry:false,transition:false});
+ if(id==='arcade')await goWorld(false,{fromSession:true});else await activate(id,{historyEntry:false,transition:false});
  try{await ensureLegacy();}catch(e){console.error(e);status(text('Could not reach the room. Please try again.','Odaya ulaşılamadı. Lütfen tekrar dene.'));return;}
  if(!$('join')||$('join-box').hidden)return;
- const code=$('join-room').textContent.trim();const g=findGame(id);
+ const code=$('join-room').textContent.trim();const g=findGame(id)||{name:text('the arcade','salon')};
  const {d,panel}=dialogShell('join-dialog',text(`join room ${code}`,`${code} odasına katıl`));
- const p=document.createElement('p');p.textContent=text(`A friend is waiting at the ${g.name} machine. Pick a name and step in.`,`Bir arkadaşın ${g.name} makinesinde bekliyor. Bir ad seç ve gir.`);
+ const p=document.createElement('p');p.textContent=id==='arcade'?text('A friend is waiting for you in the arcade. Pick a name and step in.','Bir arkadaşın seni salonda bekliyor. Bir ad seç ve gir.'):text(`A friend is waiting at the ${g.name} machine. Pick a name and step in.`,`Bir arkadaşın ${g.name} makinesinde bekliyor. Bir ad seç ve gir.`);
  const name=document.createElement('input');name.id='join-name';name.className='px-input';name.maxLength=12;name.autocomplete='off';name.spellcheck=false;name.value=$('name').value;name.ariaLabel=text('Your name','Adın');
  const go=document.createElement('button');go.id='join-go';go.className='px-btn primary';go.textContent=text('join','katıl');
  const later=document.createElement('button');later.className='px-btn ghost';later.textContent=text('play alone','tek oyna');later.onclick=()=>d.close();
@@ -226,4 +238,4 @@ document.addEventListener('pointerover',e=>{const b=e.target.closest?.('.px-btn,
 for(const el of [...document.querySelectorAll('.hud-actions > .px-btn'),$('hud-more-wrap')]){const hang=document.createElement('span');hang.className='hang';el.before(hang);hang.append(el);}
 words();
 const initial=location.pathname.split('/')[2];count(findGame(initial)?'direct':'world');
-if(new URLSearchParams(location.search).has('room')){if(findGame(initial)&&initial!=='bitbybit')arriveByLink(initial);else activate('bitbybit',{historyEntry:false,transition:false});}else if(findGame(initial))activate(initial,{historyEntry:false,transition:false});else goWorld(false);
+if(new URLSearchParams(location.search).has('room')){if(!findGame(initial))arriveByLink('arcade');else if(initial!=='bitbybit')arriveByLink(initial);else activate('bitbybit',{historyEntry:false,transition:false});}else if(findGame(initial))activate(initial,{historyEntry:false,transition:false});else goWorld(false);
