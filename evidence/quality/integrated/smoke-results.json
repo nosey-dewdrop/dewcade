@@ -1,0 +1,163 @@
+{
+  "started": "2026-12-10T14:32:13.040Z",
+  "base": "http://127.0.0.1:18765/",
+  "browser": "Chromium",
+  "physicalDevice": false,
+  "checks": [
+    "desktop salon: no horizontal overflow",
+    "desktop: four machine links and Quick Play",
+    "desktop: Quick Play enters bitbybit with bot",
+    "desktop: machine starts boop",
+    "desktop boop: no horizontal overflow",
+    "desktop: boop keyboard changes paddle",
+    "desktop wiggle: no horizontal overflow",
+    "desktop: wiggle keyboard changes trail direction",
+    "desktop: ucuca accepts dictionary word and rejects invalid word",
+    "desktop: ucuca language changes",
+    "desktop ucuca: no horizontal overflow",
+    "desktop: repeated game switches replace previous game surface",
+    "desktop: bitbybit solo drop locks a real piece",
+    "desktop bitbybit: no horizontal overflow",
+    "mobile salon: no horizontal overflow",
+    "mobile: four machine links and Quick Play",
+    "mobile: Quick Play enters bitbybit with bot",
+    "mobile: machine starts boop",
+    "mobile boop: no horizontal overflow",
+    "mobile: boop touch changes paddle",
+    "mobile wiggle: no horizontal overflow",
+    "mobile: wiggle touch changes trail direction",
+    "mobile: ucuca accepts dictionary word and rejects invalid word",
+    "mobile: ucuca language changes",
+    "mobile ucuca: no horizontal overflow",
+    "mobile: repeated game switches replace previous game surface",
+    "mobile bitbybit touch controls fit initial viewport",
+    "mobile: bitbybit solo drop locks a real piece",
+    "mobile bitbybit: no horizontal overflow",
+    "no uncaught JavaScript errors"
+  ],
+  "screenshots": [
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/desktop-salon.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/desktop-boop.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/desktop-wiggle.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/desktop-ucuca.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/desktop-bitbybit.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/mobile-salon.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/mobile-boop.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/mobile-wiggle.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/mobile-ucuca.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/integrated/mobile-bitbybit.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "profile": "desktop",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "profile": "desktop",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "profile": "mobile",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "profile": "mobile",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    }
+  ],
+  "failedRequests": [],
+  "timings": [
+    {
+      "name": "desktop salon",
+      "readyMs": 537,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "desktop return salon",
+      "readyMs": 470,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "desktop direct boop",
+      "readyMs": 324,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "desktop direct wiggle",
+      "readyMs": 198,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "desktop direct ucuca",
+      "readyMs": 452,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "desktop direct bitbybit",
+      "readyMs": 763,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "mobile salon",
+      "readyMs": 475,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "mobile return salon",
+      "readyMs": 183,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "mobile direct boop",
+      "readyMs": 71,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "mobile direct wiggle",
+      "readyMs": 274,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "mobile direct ucuca",
+      "readyMs": 515,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    },
+    {
+      "name": "mobile direct bitbybit",
+      "readyMs": 107,
+      "note": "local browser navigation to visible control; not a throttled real-device performance claim"
+    }
+  ],
+  "browserVersion": "158.0.8127.108",
+  "status": "passed",
+  "finished": "2026-12-10T14:32:41.559Z"
+}

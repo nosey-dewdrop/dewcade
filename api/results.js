@@ -17,12 +17,19 @@ function validPlayers(players, game, mode) {
   if (game === 'ucuca') return players.length === (mode === 'solo' ? 1 : 2);
   return mode === 'solo' || players.length === 2;
 }
-function parse(pathname, expectedCategory) {
+function version(value, query = false) {
+  const raw = value.gameVersion === undefined ? 1 : value.gameVersion;
+  const n = query && (raw === '1' || raw === '2') ? Number(raw) : raw;
+  return n === 1 || (n === 2 && ['boop', 'wiggle'].includes(value.game)) ? n : null;
+}
+function parse(pathname, expectedCategory, expectedVersion) {
   try {
     if (typeof pathname !== 'string' || pathname.length > 600) return null;
-    const match = /^results\/v1\/([^/]+)\/([^/]+)\/([^/]+)\/(\d{10})-(\d{1,13})-([A-Za-z0-9_-]+)\.json$/.exec(pathname);
+    const match = /^results\/v([12])\/([^/]+)\/([^/]+)\/([^/]+)\/(\d{10})-(\d{1,13})-([A-Za-z0-9_-]+)\.json$/.exec(pathname);
     if (!match) return null;
-    const [, game, mode, difficulty, inverse, time, encoded] = match;
+    const [, versionText, game, mode, difficulty, inverse, time, encoded] = match;
+    const gameVersion = version({ game, gameVersion: Number(versionText) });
+    if (!gameVersion || (expectedVersion !== undefined && gameVersion !== expectedVersion)) return null;
     const group = category({ game, mode, difficulty });
     if (!group || (expectedCategory && group !== expectedCategory) || encoded.length > 512) return null;
     const raw = Buffer.from(encoded, 'base64url');
@@ -30,8 +37,8 @@ function parse(pathname, expectedCategory) {
     const players = JSON.parse(raw.toString('utf8'));
     const score = 9999999999 - Number(inverse), timestamp = Number(time);
     if (!validPlayers(players, game, mode) || players.some(name => clean(name) !== name)) return null;
-    if (!Number.isSafeInteger(score) || score <= 0 || score > (game === 'ucuca' ? 100 : MAX_SCORE) || !Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > Date.now() + 300000) return null;
-    return { score, timestamp: new Date(timestamp).toISOString(), players, verification: 'unverified', gameVersion: 1 };
+    if (!Number.isSafeInteger(score) || score <= 0 || score > (game === 'ucuca' ? 1000 : MAX_SCORE) || !Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > Date.now() + 300000) return null;
+    return { score, timestamp: new Date(timestamp).toISOString(), players, verification: 'unverified', gameVersion };
   } catch { return null; }
 }
 function resultValue(value) {
@@ -59,13 +66,16 @@ module.exports = async (req, res) => {
   const input = req.method === 'GET' ? req.query : req.body;
   const group = category(input);
   if (!group) return res.status(400).json({ error: 'invalid category' });
+  const gameVersion = version(input, req.method === 'GET');
+  if (!gameVersion) return res.status(400).json({ error: 'invalid version' });
+  const storageGroup = `v${gameVersion}/${group}`;
   try {
     if (req.method === 'GET') {
-      const saved = cache.get(group);
+      const saved = cache.get(storageGroup);
       if (saved && Date.now() - saved.at < 15000) return res.status(200).json(saved.body);
-      const out = await list({ prefix: `results/v1/${group}/`, limit: 1000 });
+      const out = await list({ prefix: `results/${storageGroup}/`, limit: 1000 });
       const seen = new Set();
-      const top = (Array.isArray(out.blobs) ? out.blobs : []).map(blob => parse(blob?.pathname, group)).filter(Boolean)
+      const top = (Array.isArray(out.blobs) ? out.blobs : []).map(blob => parse(blob?.pathname, group, gameVersion)).filter(Boolean)
         .sort((a, b) => b.score - a.score || a.timestamp.localeCompare(b.timestamp))
         .filter(record => {
           // Delimited names are ambiguous: use a sorted JSON tuple for the team.
@@ -73,24 +83,24 @@ module.exports = async (req, res) => {
           if (seen.has(key)) return false;
           seen.add(key); return true;
         }).slice(0, 100);
-      const body = { game: input.game, mode: input.mode, difficulty: input.difficulty, verification: 'unverified', top, truncated: !!out.hasMore };
+      const body = { game: input.game, gameVersion, mode: input.mode, difficulty: input.difficulty, verification: 'unverified', top, truncated: !!out.hasMore };
       // Valid categories form a finite whitelist, so cache cannot grow arbitrarily.
-      cache.set(group, { at: Date.now(), body });
+      cache.set(storageGroup, { at: Date.now(), body });
       return res.status(200).json(body);
     }
     const body = input;
     const result = resultValue(body.result);
-    if (!Number.isSafeInteger(body.score) || body.score <= 0 || body.score > (body.game === 'ucuca' ? 100 : MAX_SCORE) || !validPlayers(body.players, body.game, body.mode) || result === null || (body.gameVersion !== undefined && body.gameVersion !== 1) || Buffer.byteLength(JSON.stringify(body), 'utf8') > 4096) return res.status(400).json({ error: 'invalid result' });
+    if (!Number.isSafeInteger(body.score) || body.score <= 0 || body.score > (body.game === 'ucuca' ? 1000 : MAX_SCORE) || !validPlayers(body.players, body.game, body.mode) || result === null || Buffer.byteLength(JSON.stringify(body), 'utf8') > 4096) return res.status(400).json({ error: 'invalid result' });
     const players = body.players.map(clean);
     const forwarded = req.headers?.['x-forwarded-for'];
     const ip = (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : 'unknown').slice(0, 128);
     const now = Date.now();
     if (!allowed(ip, now)) { res.setHeader('Retry-After', '3'); return res.status(429).json({ error: 'slow down' }); }
-    const record = { game: body.game, gameVersion: 1, mode: body.mode, difficulty: body.difficulty, players, result, score: body.score, timestamp: new Date(now).toISOString(), verification: 'unverified' };
-    const file = `results/v1/${group}/${String(9999999999 - body.score).padStart(10, '0')}-${now}-${Buffer.from(JSON.stringify(players)).toString('base64url')}.json`;
+    const record = { game: body.game, gameVersion, mode: body.mode, difficulty: body.difficulty, players, result, score: body.score, timestamp: new Date(now).toISOString(), verification: 'unverified' };
+    const file = `results/${storageGroup}/${String(9999999999 - body.score).padStart(10, '0')}-${now}-${Buffer.from(JSON.stringify(players)).toString('base64url')}.json`;
     await put(file, JSON.stringify(record), { access: 'private', addRandomSuffix: false, contentType: 'application/json' });
-    cache.delete(group);
-    return res.status(200).json({ ok: true, verification: 'unverified' });
+    cache.delete(storageGroup);
+    return res.status(200).json({ ok: true, gameVersion, verification: 'unverified' });
   } catch { return res.status(503).json({ error: 'scores unavailable' }); }
 };
 module.exports.category = category;

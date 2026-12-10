@@ -84,3 +84,17 @@ Final protected-deployment browser check (be1f235): root and ucuca/boop/bitbybit
 Follow-up source checkpoint 01e5052 stops archive/live score GET polling while bitbybit is suspended, while still sending the final withdrawal of an advertised live row. One focused production-function test passes (evidence/v0/suspended-polling.log), in addition to the54-test combined suite. The room heartbeat remains available for media/session continuity.
 
 Final preview for source01e5052: https://idkname-j3a0sh4hb-nosey-dewdrops-projects.vercel.app . Vercel READY; authenticated download of app.js returned200 and exactly matched the local source hash (evidence/v0/final-deployment.json). Protection remains enabled. Both original production URLs returned200 after all previews. No production promotion occurred.
+
+## Product-quality continuation — 2026-12-10 (from83ae00b)
+
+The previous checkpoint is a technical foundation, not a finished V0 product. Engineering completion, product review readiness and public release readiness are now tracked separately. No V1–V3 systems added; production domains/main unchanged.
+
+Implemented first quality pass: original generated attic shell + independently composited, physically distinct cabinet sprites; live attract displays; responsive two-row phone composition; optional world with inset HUD and reduced-motion support; one shared game dock; ucuca letter desk/feedback/long-chain bounds; boop felt arena/character paddles/serve breathing room/co-op gate vs open competitive court; wiggle original garden perimeter/fruit/connected character bodies; synthesized original effects with a separate volume control; scoped bitbybit cabinet/HUD/viewport fit.
+
+Actual inspection rejected initial sparse garden, crowded mobile navigation, tiny bitbybit board and website-like world toolbar. Iteration2 addresses those concrete faults. Evidence lives in `evidence/quality/` (before, world iterations, game iterations, word-studio, integrated). Art kit source/export/provenance and three distinct studies are in `art/quality/`; runtime manifest in `assets/dewcade/quality/manifest.json`. Generated artwork is not described as hand-drawn. No protected reference assets imported.
+
+Verified so far:59unit tests passed; engine random/bot tests passed; canonical ucuca digest/export check passed;64guide/69route sitemap check passed; integrated desktop+390px Chromium smoke30checks passed (real controls, actual pieces/word acceptance/paddle/snake movement, repeated switches, no overflow or uncaught JS errors). These browser profiles are not physical-device tests. Room/media regression, manual bitbybit pause, fresh performance and protected preview still being completed at this checkpoint.
+
+Scores for changed boop/wiggle rules use gameVersion2 with isolated `results/v2/` keys; old `results/v1/` remains readable and untouched. ucuca's100-word cap was adapter/API policy, not canonical rule; now up to1000 submitted words subject to12500UTF8-byte state bound, with latest100 rendered and full bounded chain retained. Both active-player limit and canonical dictionary coverage gaps remain explicit. Roots-only dictionary rejects some legitimate forms/modern words; no divergent hand-edited export was introduced.
+
+Environment rechecked: local8GB Apple Mac, not VM. Parallels Windows entry invalid; no usable VM verified. At most3 specialist production lines and one sequential browser process; no heavy local models installed. Existing user processes untouched.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dene, duzelt, sonHarf } from './core/kural.mjs';
 import { ipucuSec, ipucuGoster } from './core/ipucu.mjs';
-import { readRecords, validSnapshot } from './index.mjs';
+import { readRecords, validSnapshot, MAX_WORDS, MAX_STATE_BYTES } from './index.mjs';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { decodeDictionary } from './dictionary.mjs';
@@ -57,8 +57,18 @@ test('legacy records retained and malformed storage rejected',()=>{
 test('room snapshots bound word, chain and hint data',()=>{
   const snapshot={language:'tr',words:['elma','armut'],rights:3,hinted:[],hintStep:0,hintWord:null};
   assert.equal(validSnapshot(snapshot),true);
-  for(const patch of [{words:[]},{words:Array(102).fill('elma')},{words:['<script>']},{words:['a'.repeat(41)]},{rights:4},{hinted:[999]},{language:'fr'},{hintWord:{}}])assert.equal(validSnapshot({...snapshot,...patch}),false);
+  for(const patch of [{words:[]},{words:Array(MAX_WORDS+1).fill('elma')},{words:['<script>']},{words:['a'.repeat(41)]},{rights:4},{hinted:[999]},{language:'fr'},{hintWord:{}}])assert.equal(validSnapshot({...snapshot,...patch}),false);
   const maximum={...snapshot,words:Array(101).fill('ş'.repeat(40))};
   assert.equal(validSnapshot(maximum),true);
   assert.ok(new TextEncoder().encode(JSON.stringify(maximum)).length<14000);
+});
+
+
+test('long chains exceed the old 100-word cap but UTF-8 snapshots stay bounded',()=>{
+  const state={language:'tr',words:Array(1001).fill('elma'),rights:3,hinted:[],hintStep:0,hintWord:null};
+  assert.equal(validSnapshot(state),true);
+  const unicode={...state,words:Array(200).fill('ş'.repeat(40))};
+  assert.ok(JSON.stringify(unicode).length < MAX_STATE_BYTES);
+  assert.ok(new TextEncoder().encode(JSON.stringify(unicode)).length > MAX_STATE_BYTES);
+  assert.equal(validSnapshot(unicode),false);
 });

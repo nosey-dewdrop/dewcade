@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "room": {
+    "src": "/assets/dewcade/quality/room.webp",
+    "size": [
+      1536,
+      1024
+    ]
+  },
+  "sprites": {
+    "bitbybit": {
+      "src": "/assets/dewcade/quality/bitbybit.png",
+      "size": [
+        258,
+        292
+      ],
+      "screen": {
+        "x": 0.19767,
+        "y": 0.21955,
+        "w": 0.5969,
+        "h": 0.24871
+      },
+      "sourceCrop": [
+        55,
+        18,
+        571,
+        601
+      ]
+    },
+    "ucuca": {
+      "src": "/assets/dewcade/quality/ucuca.png",
+      "size": [
+        258,
+        280
+      ],
+      "screen": {
+        "x": 0.27138,
+        "y": 0.21269,
+        "w": 0.44052,
+        "h": 0.22298
+      },
+      "sourceCrop": [
+        672,
+        15,
+        1210,
+        598
+      ]
+    },
+    "boop": {
+      "src": "/assets/dewcade/quality/boop.png",
+      "size": [
+        258,
+        284
+      ],
+      "screen": {
+        "x": 0.19767,
+        "y": 0.20811,
+        "w": 0.5969,
+        "h": 0.28748
+      },
+      "sourceCrop": [
+        55,
+        660,
+        571,
+        1227
+      ]
+    },
+    "wiggle": {
+      "src": "/assets/dewcade/quality/wiggle.png",
+      "size": [
+        258,
+        293
+      ],
+      "screen": {
+        "x": 0.26087,
+        "y": 0.29833,
+        "w": 0.4896,
+        "h": 0.22
+      },
+      "sourceCrop": [
+        677,
+        636,
+        1206,
+        1236
+      ]
+    }
+  },
+  "ambient": {
+    "cat": {
+      "src": "/assets/dewcade/quality/cat.webp",
+      "size": [
+        192,
+        70
+      ],
+      "frames": 2,
+      "frameSize": [
+        96,
+        70
+      ],
+      "durationMs": 3000,
+      "decorative": true
+    }
+  },
+  "files": {
+    "bitbybit.png": {
+      "bytes": 122275,
+      "sha256": "393508524f0bcb342867f9274659df88a8cb0675fc7a865a92bcc26aba46c78b"
+    },
+    "room.webp": {
+      "bytes": 302068,
+      "sha256": "d7c35a2ded2fc784c4e68f2e8ca331ffaf0fa50bcb45be92010ccb37ff2f40ee"
+    },
+    "boop.webp": {
+      "bytes": 87964,
+      "sha256": "13c55649156b7fd37f80d002f97d0f467f294e420511cc54f90016eac11a0937"
+    },
+    "bitbybit.webp": {
+      "bytes": 93046,
+      "sha256": "355c33fd806df860c6a0b3ff09f09f10fbe470fc9ce8fee2dc6d61ef4d26ac93"
+    },
+    "cat.webp": {
+      "bytes": 20716,
+      "sha256": "ec83e22404ed445e8d2658171b7fb3c2b66bc8403a5a616c03f3ceea86672e64"
+    },
+    "ucuca.webp": {
+      "bytes": 89874,
+      "sha256": "20b92337b0b99e298f1693edb5334c52a9ba5e4aca5fbbd83d0ace1114da50ad"
+    },
+    "wiggle.webp": {
+      "bytes": 106620,
+      "sha256": "c914ce2e02fd8549761f8c72aa2e74e3d09ab9895c649510b5ed6b54082d4753"
+    },
+    "ucuca.png": {
+      "bytes": 118775,
+      "sha256": "b23ebaa31b662675034d09d5c734474a2e6bf639a233b8ab1ab8e437f568371c"
+    },
+    "wiggle.png": {
+      "bytes": 144620,
+      "sha256": "e88f232cdfbf365dac4a67142bd136fa43cb82c84969c863ad005dc6cc040738"
+    },
+    "boop.png": {
+      "bytes": 118160,
+      "sha256": "2bd1f6da68736fd49e71e26f0010b9dbf2a97333510c7ef90e248c23f1b7aa11"
+    }
+  },
+  "source": "Original built-in image generation, 2026-12-10; prompts and direction in art/quality/README.md; deterministic crop/export, retained source RGBA alpha.",
+  "license": "Project original generated artwork; no third-party game assets imported."
+}

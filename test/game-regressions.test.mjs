@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const modules = {};
 for (const id of ['boop','wiggle']) {
-  const code = await readFile(new URL(`../games/${id}/index.js`,import.meta.url),'utf8');
+  let code = await readFile(new URL(`../games/${id}/index.js`,import.meta.url),'utf8');
+  code=code.replace(/from '([^']+)'/g,(_,path)=>`from '${new URL(path,new URL(`../games/${id}/index.js`,import.meta.url)).href}'`);
   modules[id] = await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 }
 function harness(id,role='host') {

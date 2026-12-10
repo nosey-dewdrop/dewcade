@@ -1,0 +1,28 @@
+{
+  "scope": "boop and wiggle visual/gameplay iteration",
+  "browser": "Desktop Chromium, plus 390x844 viewport emulation",
+  "physicalDevice": false,
+  "before": "../game-iteration-1",
+  "observed": {
+    "boop": "Pointer-controlled co-op rally reached 4 returns with 3 lives in final recorded pass; prior pass reached 5 returns and rhythm 2. Versus selected and played on the open court. Pause inspected.",
+    "wiggle": "Keyboard turns played in all four directions; one bite observed in second pass. Pause inspected.",
+    "consolePageErrors": [],
+    "mobileHorizontalOverflow": false
+  },
+  "critiqueAndChanges": [
+    "First garden was an empty field. Added a noncolliding 48px perimeter with timber fence, planted troughs, flower beds, stone path, watering can, and seed tray.",
+    "Disconnected square segments read as blocks. Added continuous body joins, directional eyes and leaf sprouts.",
+    "Boop cooperative gate dominated rally timing. Widened its opening, slowed its sway, softened speed progression. Versus now has an open court.",
+    "Added short serve recovery beats, original synthesized effects, impact trails, harvest bursts, and descriptive result/pause panels.",
+    "Removed duplicate local effects slider after the final screenshots; the shared sound panel owns volume. Early screenshots captured the enter animation; final second-pass captures wait 500ms for it to settle."
+  ],
+  "checks": "node --test test/game-regressions.test.mjs: 6 passed",
+  "limitations": [
+    "Brief browser play does not establish long-session balance or enjoyment.",
+    "Garden characters remain small on narrow displays; further player testing is appropriate.",
+    "Game-end and rematch browser script prepared separately; its outcome is recorded in game-endings/play-through.json only after execution.",
+    "Soundtrack still depends on real supplied recordings; synthesized effects are not a soundtrack."
+  ],
+  "artSource": "Original canvas-native renderers in games/boop/art.mjs and games/wiggle/art.mjs; no external assets used.",
+  "audioSource": "Original synthesized triangle-wave effects in games/common/feedback.mjs; no audio files or third-party recordings."
+}

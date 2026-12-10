@@ -1,0 +1,63 @@
+{
+  "started": "2026-12-10T14:32:52.997Z",
+  "base": "http://127.0.0.1:18765",
+  "physicalDevice": false,
+  "crossNetwork": false,
+  "fakeMedia": true,
+  "checks": [
+    "two browser contexts join and start cooperative bitbybit",
+    "fake microphone energy and both camera streams arrive on both peers",
+    "boop: same room, participants and connected microphone/camera peer connection",
+    "boop guest touch reaches host and authoritative paddle snapshot returns",
+    "chat works outside bitbybit",
+    "wiggle: same room, participants and connected microphone/camera peer connection",
+    "wiggle guest touch moves its trail on host and shared snapshot",
+    "ucuca: same room, participants and connected microphone/camera peer connection",
+    "ucuca guest submits a valid word into identical shared chains",
+    "bitbybit simulation suspended throughout other games",
+    "bitbybit: same room, participants and connected microphone/camera peer connection",
+    "bitbybit resumes and chat survives round trip",
+    "no uncaught JavaScript errors"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "who": "host",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "who": "guest",
+      "message": "Failed to load resource: the server responded with a status of 404 (File not found)",
+      "location": {
+        "url": "http://127.0.0.1:18765/api/scores",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    }
+  ],
+  "screenshots": [
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-bitbybit-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-bitbybit-guest.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-boop-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-boop-guest.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-wiggle-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-ucuca-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-ucuca-guest.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-returned-host.png",
+    "/Users/damummyphus/damla_projects_2026/idkname/evidence/quality/together/room-returned-guest.png"
+  ],
+  "code": "QLQE",
+  "attemptedWord": "na",
+  "inputBeforeSubmit": "na",
+  "status": "passed",
+  "finished": "2026-12-10T14:33:25.312Z"
+}

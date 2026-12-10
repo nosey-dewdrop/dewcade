@@ -1,0 +1,72 @@
+/* Shared arcade cabinet finish. The original board, controls and media keep their DOM. */
+body.dew-bitbybit{background:#d3b187;color:#342b32}
+body.dew-bitbybit #legacy-root{--ink:#342b32;--mute:#725745;--panel:#e6c795;--panel-d:#80553f;--board:#e3d3b1;--accent:#e9b85f;--accent-d:#ad733c;--on-accent:#342b32;--bg:#d3b187;--bg2:#e7cd9f;--face:#342b32;padding-bottom:14px}
+body.dew-bitbybit #legacy-root>.bar{justify-content:flex-end;min-height:36px;padding:2px 22px 8px;background:#d3b187}
+body.dew-bitbybit #legacy-root>.bar .logo{display:none}
+body.dew-bitbybit #legacy-root .bar-tools{gap:12px}
+body.dew-bitbybit #legacy-root #sky{display:none}
+body.dew-bitbybit #legacy-root main{position:relative;background:#d3b187}
+body.dew-bitbybit #legacy-root .screen{padding-left:clamp(14px,3vw,40px);padding-right:clamp(14px,3vw,40px)}
+body.dew-bitbybit #legacy-root .frame{background:#9b624d;border:3px solid #624535;box-shadow:inset 0 3px 0 #d89a6d,inset 0 -4px 0 #734736,0 7px 0 #624535}
+body.dew-bitbybit #legacy-root .frame::before,body.dew-bitbybit #legacy-root .frame::after{content:'';position:absolute;top:3px;width:3px;height:3px;background:#f3dfb0;pointer-events:none}
+body.dew-bitbybit #legacy-root .frame::before{left:3px}body.dew-bitbybit #legacy-root .frame::after{right:3px}
+body.dew-bitbybit #legacy-root .frame canvas{box-shadow:0 0 0 2px #624535}
+body.dew-bitbybit #legacy-root .hud{background:#624535;box-shadow:0 3px 0 #342b32;padding:5px 12px;align-items:center}
+body.dew-bitbybit #legacy-root .hud div{color:#e4c493}body.dew-bitbybit #legacy-root .hud b{color:#fff0cc}
+body.dew-bitbybit #legacy-root .card{border:2px solid #9b624d;background:#f3dfb0;box-shadow:inset 0 3px 0 #fff0cc,0 5px 0 #9b624d}
+body.dew-bitbybit #legacy-root .card.p1{border-top:5px solid #c87578}body.dew-bitbybit #legacy-root .card.p2{border-top:5px solid #739565}
+body.dew-bitbybit #legacy-root .card.mine{box-shadow:inset 0 3px 0 #fff0cc,0 5px 0 #9b624d,0 8px 0 #e9b85f}
+body.dew-bitbybit #legacy-root .next{background:#e6c795;box-shadow:0 0 0 2px #b58a63}
+body.dew-bitbybit #legacy-root .face{border:3px solid #f3dfb0;box-shadow:0 0 0 2px #9b624d}
+body.dew-bitbybit #legacy-root .btn{border:2px solid #80553f;box-shadow:inset 0 2px 0 #ffe5a2,0 4px 0 #80553f}
+body.dew-bitbybit #legacy-root .btn.ghost{background:#f3dfb0;box-shadow:0 4px 0 #9b624d}
+body.dew-bitbybit #legacy-root .btn:hover{transform:translateY(-1px)}body.dew-bitbybit #legacy-root .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #80553f}
+body.dew-bitbybit #legacy-root .field input{background:#fff0cc;border:2px solid #9b624d;box-shadow:inset 0 2px 0 #dfbf8d;color:#342b32}
+body.dew-bitbybit #legacy-root .field input::placeholder{color:#725745;opacity:1}
+body.dew-bitbybit #legacy-root .tool,body.dew-bitbybit #legacy-root kbd{border:1px solid #9b624d;background:#f3dfb0;box-shadow:0 3px 0 #9b624d}
+body.dew-bitbybit #legacy-root .tool.speed:hover{color:#7d3d36;background:#ffe5a2}
+body.dew-bitbybit #legacy-root .chat{background:#e6c795;border:2px solid #9b624d;padding:12px;box-shadow:0 4px 0 #9b624d;gap:8px}
+body.dew-bitbybit #legacy-root .chat input{background:#fff0cc;color:#342b32;box-shadow:inset 0 2px 0 #d5b98b;border:1px solid #9b624d}
+body.dew-bitbybit #legacy-root .chatlog{max-height:160px;overflow-y:auto;line-height:1.25;color:#624535}
+body.dew-bitbybit #legacy-root .chatlog b{color:#342b32}
+body.dew-bitbybit #legacy-root .tool.mic.on{background:#739565;color:#fff0cc}
+body.dew-bitbybit #legacy-root .helpbox{background:#fff0cc;border:2px solid #9b624d;box-shadow:0 5px 0 #80553f;color:#624535}
+body.dew-bitbybit #legacy-root .overlay{background:#f3dfb0;border:3px double #9b624d;box-shadow:inset 0 0 0 5px #e4c493;padding:18px;gap:12px;color:#342b32}
+body.dew-bitbybit #legacy-root .overlay .code{color:#7b483b;text-shadow:2px 2px #fff0cc}
+body.dew-bitbybit #legacy-root .overlay .label{color:#624535;font-size:28px}
+body.dew-bitbybit #legacy-root .overlay .hint{color:#624535}
+body.dew-bitbybit #legacy-root .overlay .btn{max-width:100%}
+body.dew-bitbybit #legacy-root .lobby-info{padding:20px;background:#f3dfb0;border:3px solid #9b624d;box-shadow:0 6px 0 #80553f}
+body.dew-bitbybit #legacy-root .slot{background:#e5cb9f;border-bottom:2px solid #b58a63;box-shadow:none}
+body.dew-bitbybit #legacy-root .lobby-qr{border:8px solid #9b624d;box-shadow:0 6px 0 #624535;background:#fff}
+body.dew-bitbybit #legacy-root #home .home-menu{gap:18px;padding:20px;background:#f3dfb0;border:3px solid #9b624d;box-shadow:0 6px 0 #80553f}
+body.dew-bitbybit #legacy-root .home-menu #logo-big{max-width:100%;height:auto}
+body.dew-bitbybit #legacy-root .home-menu .menu{gap:16px}
+body.dew-bitbybit #legacy-root .pad button{border:1px solid #9b624d;box-shadow:0 4px 0 #80553f;background:#f3dfb0}
+body.dew-bitbybit #legacy-root .pad .wide{background:#e9b85f}
+body.dew-bitbybit #legacy-root .reacts button{border:2px solid #9b624d;background:#f3dfb0;box-shadow:0 4px 0 #80553f}
+body.dew-bitbybit #legacy-root :is(button,input,a):focus-visible{outline:3px solid #387e73;outline-offset:3px}
+@media(max-width:760px),(pointer:coarse){
+ body.dew-bitbybit #legacy-root>.bar{padding:2px 12px 6px;min-height:30px}
+ body.dew-bitbybit #legacy-root .screen{padding-left:10px;padding-right:10px}
+ body.dew-bitbybit #legacy-root #game{row-gap:8px}
+ body.dew-bitbybit #legacy-root .hud{padding:3px 8px;gap:20px}
+ body.dew-bitbybit #legacy-root .card{padding:5px 8px;gap:1px 6px;border-top-width:3px}
+ body.dew-bitbybit #legacy-root .frame{padding:5px;border-width:2px}
+ body.dew-bitbybit #legacy-root .chat{padding:7px;box-shadow:none}
+ body.dew-bitbybit #legacy-root .lobby-info{padding:14px;width:100%}
+ body.dew-bitbybit #legacy-root #home .home-menu{padding:16px;gap:14px}
+ body.dew-bitbybit #legacy-root .overlay{padding:10px;gap:8px}
+ body.dew-bitbybit #legacy-root .overlay .label{font-size:24px}
+ body.dew-bitbybit #legacy-root .overlay .btn{padding:8px 12px;font-size:20px}
+}
+/* Give the existing fitBoard() a real viewport-sized grid track to measure. */
+body.dew-bitbybit{height:100dvh;min-height:620px;display:flex;flex-direction:column}
+body.dew-bitbybit #legacy-root{display:flex;flex-direction:column;flex:1;min-height:0}
+body.dew-bitbybit #legacy-root main{flex:1;min-height:0}
+body.dew-bitbybit #legacy-root #game{min-height:0}
+@media(max-width:760px),(pointer:coarse){body.dew-bitbybit #legacy-root .botset{gap:5px}body.dew-bitbybit #legacy-root .botset .tool{font-size:16px;min-height:32px;padding:0 6px}}
+body.dew-bitbybit #legacy-root #game-pause{min-height:32px;height:32px;padding:2px 8px;font-size:18px;background:#f3dfb0;color:#342b32;flex:none}
+body.dew-bitbybit #legacy-root .hud{gap:12px}
+body.dew-bitbybit #legacy-root #game-pause[aria-pressed=true]{background:#e9b85f}
+@media(max-width:760px),(pointer:coarse){body.dew-bitbybit #legacy-root .hud{gap:10px}body.dew-bitbybit #legacy-root .hud div{gap:5px}body.dew-bitbybit #legacy-root #game-pause{font-size:16px;padding:2px 7px}}

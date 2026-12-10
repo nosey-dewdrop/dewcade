@@ -51,7 +51,7 @@ test('POST preserves results under isolated prefix and overrides trust claims', 
 });
 test('POST rejects malformed scores, players, versions and oversized UTF-8 bodies', async () => {
   const h=harness();
-  for (const patch of [{score:0},{score:Infinity},{score:2.5},{score:101},{score:5000001},{players:[]},{players:[{}]},{players:['']},{players:['Ada','Bora']},{mode:'coop',players:['Ada']},{players:Array(6).fill('Ada')},{gameVersion:2},{result:{html:'x'}},{extra:'ş'.repeat(2100)}])assert.equal((await h.request('POST',{...valid,...patch})).code,400);
+  for (const patch of [{score:0},{score:Infinity},{score:2.5},{score:1001},{score:5000001},{players:[]},{players:[{}]},{players:['']},{players:['Ada','Bora']},{mode:'coop',players:['Ada']},{players:Array(6).fill('Ada')},{gameVersion:2},{result:{html:'x'}},{extra:'ş'.repeat(2100)}])assert.equal((await h.request('POST',{...valid,...patch})).code,400);
   assert.equal(h.writes.length,0);
 });
 test('GET sorts before team deduplication, avoids delimiter collisions and isolates category',async()=>{
@@ -85,4 +85,32 @@ test('rate tracking has a hard key bound and throttles repeat requests',async()=
 test('storage errors do not disclose backend details',async()=>{
   const h=harness();h.fail();
   const response=await h.request('GET',valid);assert.equal(response.code,503);assert.deepEqual(response.body,{error:'scores unavailable'});
+});
+
+test('long ucuca scores remain bounded and retained in version one',async()=>{
+  const h=harness();
+  const response=await h.request('POST',{...valid,score:1000});
+  assert.equal(response.code,200);assert.match(h.writes[0][0],/^results\/v1\/ucuca\//);
+  assert.equal(h.handler.parse(h.writes[0][0]).score,1000);
+});
+test('mechanic versions isolate storage, reads and caches without losing old scores',async()=>{
+  const h=harness();
+  const game={game:'boop',mode:'rally',difficulty:'normal',score:20,players:['Ada','Bora'],gameVersion:2};
+  assert.equal((await h.request('POST',game)).code,200);
+  const v2path=h.writes[0][0],v1path=v2path.replace('/v2/','/v1/');
+  assert.match(v2path,/^results\/v2\/boop\/rally\/normal\//);
+  assert.equal(JSON.parse(h.writes[0][1]).gameVersion,2);
+  assert.equal(h.handler.parse(v1path).gameVersion,1);
+  assert.equal(h.handler.parse(v2path).gameVersion,2);
+  assert.equal(h.handler.parse(v2path,'boop/rally/normal',1),null);
+  assert.equal(h.handler.parse(v2path.replace('/boop/rally/normal/','/ucuca/coop/tr/')),null);
+  h.setBlobs([{pathname:v1path},{pathname:v2path}]);
+  const current=await h.request('GET',{...game,gameVersion:'2'});
+  assert.equal(current.body.gameVersion,2);assert.deepEqual(current.body.top.map(r=>r.gameVersion),[2]);
+  const old=await h.request('GET',{game:'boop',mode:'rally',difficulty:'normal'});
+  assert.equal(old.body.gameVersion,1);assert.deepEqual(old.body.top.map(r=>r.gameVersion),[1]);
+  assert.deepEqual(h.reads.map(r=>r.prefix),['results/v2/boop/rally/normal/','results/v1/boop/rally/normal/']);
+  await h.request('GET',{...game,gameVersion:'2'});assert.equal(h.reads.length,2);
+  for(const value of ['02',[],3,null,true])assert.equal((await h.request('GET',{...game,gameVersion:value})).code,400);
+  assert.equal((await h.request('POST',{...game,gameVersion:'2'})).code,400);
 });

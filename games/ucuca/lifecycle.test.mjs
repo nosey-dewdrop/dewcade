@@ -94,3 +94,20 @@ test('guest trusts only host snapshots and unsubscribes when destroyed',()=>{
   assert.equal(adapter.snapshot().language,'tr');
   adapter.destroy();assert.equal(unsubscribed,1);
 });
+
+test('a real dictionary chain continues beyond 100 submitted words and renders a bounded window',async()=>{
+  const {root}=environment();
+  const {load}=await import('./core/en.mjs');const {KELIMELER}=await load();
+  const vocabulary=KELIMELER.split('\n').filter(w=>w.length<12),words=['apple'];
+  for(let i=0;i<101;i++){
+    const candidate=vocabulary.find(w=>w.startsWith(words.at(-1).at(-1))&&!words.includes(w));
+    assert.ok(candidate);words.push(candidate);
+  }
+  const adapter=mount(root,{lang:'en',initialState:{...initial,language:'en',words:words.slice(0,101),rights:3,hinted:[]}});
+  await dictionaryReady(root);const input=find(root,'ucuca-input');
+  assert.equal(input.disabled,false);input.value=words[101];find(root,'ucuca-form').onsubmit({preventDefault(){}});
+  assert.deepEqual(adapter.snapshot().words,words);
+  assert.equal(find(root,'ucuca-chain').children.length,100);
+  assert.match(find(root,'ucuca-history-note').textContent,/full chain/);
+  adapter.destroy();
+});
