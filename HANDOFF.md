@@ -14,4 +14,4 @@ Where things are:
 
 Checks: `node --test test/*.test.* games/ucuca/*.test.mjs`; `node test/engine.test.js`; `node tools/build-routes.mjs --check`; `node seo/build.js --check`; `UCUCA_SOURCE=~/damla_projects_2026/kelimezinciri node tools/sync-ucuca.mjs --check`. Browser (NODE_PATH with playwright-core from `../vocalprint/node_modules`, jsQR from `/tmp/dewcade-qa/node_modules`): `test/dewcade.mjs <base>`, `test/room-switch.mjs <base>`, `test/report-flow.mjs <base>`, `test/invite-preservation.mjs <base>`, `test/performance.mjs <base> <out.json>`, `test/e2e.js <base>/play/bitbybit/` (the root is now the room, not bitbybit).
 
-Open next: the second independent critique's remaining defects (REPORTS.md), physical phone and separate-network checks, TURN, real soundtrack files. Production is untouched.
+Open next: the friend's visitor in the shared room (presence), the stage bar into the cabinet (both from critique round 2 in REPORTS.md), physical phone and separate-network checks, TURN, real soundtrack files. Production is untouched.

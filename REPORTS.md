@@ -95,9 +95,21 @@ What changed:
 - **Shell:** in the room, keys are wooden signs hanging from the ceiling. On the stage there is one bar (back, game menu, room code, invite, sound, language) and the game runs inside its cabinet screen under a marquee. Native selects are replaced by a pixel game menu and segmented choices. The room bar and chat stay in the room while you are in a room. Records are a chalkboard wall. Invite from the room asks which machine first. Opening the game menu pauses play.
 - **Games:** boop is a lily-pond rally with two critters, separate co-op (shared hearts, levels) and versus (turtle, bot difficulty), and the gate reworked from measured misses. wiggle is a cottage garden with two caterpillars, fruit, blooming stages, a together bonus and idle-partner steering. ucuca is a game now: fuse, vs-bot and free-chain modes, hearts, pause and results. Its 100-word cap is removed (per-move deltas of 143 bytes or less, chains up to 5,000), and keyboard-safe normalization plus an everyday-word allowlist cut false rejections (EN 11/251 → 0; TR 30/303 → 26, the rest need an upstream rule decision). bitbybit has pause with the bot, mode-card start screen, a room-aware lobby, a board that fills the screen in a small room, and no developer text.
 
-Independent critique, round 1 (fresh agent, played every surface): PASS for room phone, boop and wiggle; FAIL for the rest. Every listed defect was assigned and fixed. Round 2 results follow below when available.
+Independent critique, round 1 (fresh agent, played every surface): PASS for room phone, boop and wiggle; FAIL for the rest. Every listed defect was assigned and fixed.
 
-Verification at `689f812`: unit/contract/security 72/72; engine and bot test; routes, SEO (64 guides, 69 sitemap URLs) and pinned ucuca core checks; browser smoke 30/30 (desktop and phone, real inputs, no page errors); room switch 13/13 (two contexts, fake media); report flow 9/9; invite preservation 6/6 (QR pixels decode); original two-browser e2e passes; throttled performance (4x CPU, 10 Mbps): first action room 0.7 s, bitbybit 1.5 s, ucuca 0.8 to 1.6 s, boop 1.6 s, wiggle 3.4 s (including the 2.2 s countdown); 12 switch cycles keep one engine. Before and after screenshots: `evidence/world/`. Preview (Vercel account protection): https://idkname-egnqqyc4f-nosey-dewdrops-projects.vercel.app . Production and `main` untouched.
+Round 2 (a new fresh agent): PASS for room desktop, room phone, the transition, all four games, and the pause and result screens. FAIL for records and invite/room. Fixed after round 2:
+- Invite links now open the room's own game, and guests join through an arcade join card instead of bitbybit's form. There is one invite ticket.
+- The chat is restyled as the room's walkie-talkie.
+- Records show modes and levels in the player's language.
+- There is one way to the jukebox.
+- Nicknames no longer reuse character names.
+- Bot and pause wording is clearer.
+- The camera follows the visitor.
+- A real defect found while checking: the CRT power-on scaled the game box, so a game mounted during it (e.g. boop entered in a room) measured a 3px box and kept a sliver canvas. The effect is now an overlay; the games are never transformed.
+
+Still open from round 2: the friend's visitor does not appear in the shared room (needs a presence message), and the stage bar is still a bar rather than part of the cabinet.
+
+Verification at `689f812`, rerun green at `57b6e4e`: unit/contract/security 72/72; engine and bot test; routes, SEO (64 guides, 69 sitemap URLs) and pinned ucuca core checks; browser smoke 30/30 (desktop and phone, real inputs, no page errors); room switch 13/13 (two contexts, fake media); report flow 9/9; invite preservation 6/6 (QR pixels decode); original two-browser e2e passes; throttled performance (4x CPU, 10 Mbps): first action room 0.7 s, bitbybit 1.5 s, ucuca 0.8 to 1.6 s, boop 1.6 s, wiggle 3.4 s (including the 2.2 s countdown); 12 switch cycles keep one engine. Before and after screenshots: `evidence/world/`. Preview (Vercel account protection): https://idkname-b4x5sqx5r-nosey-dewdrops-projects.vercel.app (source 57b6e4e). Production and `main` untouched.
 
 Status, tracked separately:
 - **Engineering completion:** the correction is implemented and all automated suites pass. It is not yet merged into `dewcade/v0`.
