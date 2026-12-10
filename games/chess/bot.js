@@ -1,8 +1,9 @@
 // chess bot: a pure alpha-beta searcher on the rules engine. Material plus
 // tapered piece-square tables, quiescence, a transposition table, killer and
-// history ordering, iterative deepening under a hard time cap. Three levels:
-// easy (shallow, noisy, greedy like a beginner), normal (short and a little
-// loose), hard (as deep as the clock allows). In a browser it can run as a
+// history ordering, iterative deepening under a hard time cap. Four levels:
+// rookie (almost random, never the quick mate), easy (one move deep, often
+// blind to captures), normal (short and a little loose), hard (as deep as the
+// clock allows). In a browser it can run as a
 // module Worker (new Worker(url_of_this_file, {type:'module'})) so the board
 // never freezes while it thinks.
 import * as R from './rules.js';
@@ -243,7 +244,8 @@ function makeSearch(pos, { deadline, quiesce = true, maxDepth = 64 }) {
 
 // *-*-*-*-*-*-*-*-*-*-*-* levels *-*-*-*-*-*-*-*-*-*-*-*
 export const LEVELS = {
-  easy: { maxDepth: 2, timeMs: 140, noise: 70, slip: 0.22, slipRange: 220, quiesce: false },
+  rookie: { maxDepth: 0, timeMs: 20, grab: 0.2 },
+  easy: { maxDepth: 1, timeMs: 120, noise: 60, slip: 0.25, slipRange: 250, quiesce: false, blind: 0.4 },
   normal: { maxDepth: 4, timeMs: 240, noise: 18, slip: 0.07, slipRange: 60, quiesce: true },
   hard: { maxDepth: 64, timeMs: 270, noise: 0, slip: 0, slipRange: 0, quiesce: true }
 };
@@ -258,12 +260,11 @@ export function think(input, { level = 'normal', timeMs, random = Math.random, m
   pos.stack.length = 0;
   const legal = R.legalMoves(pos);
   if (!legal.length) return null;
+  if (level === 'rookie') return { uci: R.uciOf(rookie(pos, legal, random, L.grab)), score: 0, depth: 0, nodes: 0, ms: Math.round(performance.now() - t0) };
   const budget = timeMs ?? L.timeMs;
   const deadline = t0 + budget;
-  const capDepth = maxDepth ?? L.maxDepth;
+  const depthCap = maxDepth ?? L.maxDepth;
   history.fill(0); killers.fill(0);
-  // the easiest level sometimes looks only one move ahead, like a beginner
-  const depthCap = level === 'easy' && random() < 0.4 ? 1 : capDepth;
   const S = makeSearch(pos, { deadline, quiesce: L.quiesce, maxDepth: depthCap });
   let scored = legal.map(m => [m, 0]), done = 0, best = legal[0];
   if (legal.length === 1) return finish(legal[0], 0, 0);
@@ -285,13 +286,16 @@ export function think(input, { level = 'normal', timeMs, random = Math.random, m
   }
   let pick = best, pickScore = scored[0][1];
   if (L.noise || L.slip) {
+    // easy does not notice captures about four moves in ten
+    const quietOnly = L.blind && random() < L.blind ? scored.filter(([m]) => !((m >> 17) & R.F_CAPTURE)) : [];
+    const pool = quietOnly.length ? quietOnly : scored;
     // opening variety for every level, human slips for the softer ones
-    const noisy = scored.map(([m, s]) => [m, s + (random() * 2 - 1) * (L.noise + (game.moves.length < 8 ? 12 : 0))]);
+    const noisy = pool.map(([m, s]) => [m, s + (random() * 2 - 1) * (L.noise + (game.moves.length < 8 ? 12 : 0))]);
     noisy.sort((a, b) => b[1] - a[1]);
     pick = noisy[0][0];
     const top = scored[0][1];
     if (L.slip && random() < L.slip && Math.abs(top) < MATE - 200) {
-      const near = scored.filter(([, s]) => s < top && s >= top - L.slipRange);
+      const near = pool.filter(([, s]) => s < top && s >= top - L.slipRange);
       if (near.length) pick = near[Math.floor(random() * near.length)][0];
     }
     // never throw away a found mate, never walk into a mate in one when it was avoidable
@@ -313,12 +317,39 @@ export function think(input, { level = 'normal', timeMs, random = Math.random, m
   }
 }
 
+// Rookie: a random legal move, now and then a grab at the biggest piece in
+// reach (without looking back), and never the mate in one.
+function rookie(pos, legal, random, grab) {
+  const calm = legal.filter(m => {
+    R.make(pos, m);
+    const mate = R.inCheck(pos) && !R.legalMoves(pos).length;
+    R.unmake(pos);
+    return !mate;
+  });
+  const pool = calm.length ? calm : legal;
+  if (random() < grab) {
+    let best = 0, bv = 0;
+    for (const m of pool) {
+      if (!((m >> 17) & R.F_CAPTURE)) continue;
+      const v = (m >> 17) & R.F_EP ? VAL[PAWN] : VAL[pos.b[(m >> 7) & 127] & 7];
+      if (v > bv) { bv = v; best = m; }
+    }
+    if (best) return best;
+  }
+  return pool[Math.floor(random() * pool.length)];
+}
+
+// Hint: one good move for the player, at normal strength without the noise.
+export function hint(input) {
+  return think(input, { level: 'normal', random: () => 0.5 });
+}
+
 // *-*-*-*-*-*-*-*-*-*-*-* worker entry *-*-*-*-*-*-*-*-*-*-*-*
 if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = e => {
-    const { id, start, moves, level, timeMs } = e.data || {};
+    const { id, start, moves, level, timeMs, kind } = e.data || {};
     let res = null;
-    try { res = think({ start, moves }, { level, timeMs }); } catch (err) { res = { error: String(err && err.message || err) }; }
-    self.postMessage({ id, ...res });
+    try { res = kind === 'hint' ? hint({ start, moves }) : think({ start, moves }, { level, timeMs }); } catch (err) { res = { error: String(err && err.message || err) }; }
+    self.postMessage({ id, kind, ...res });
   };
 }

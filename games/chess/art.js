@@ -2,7 +2,7 @@
 // the board with its warm wooden table edge, the rug it sits on, small icons
 // and the effects helpers. Everything is drawn at art resolution; the adapter
 // scales the canvas by whole device pixels.
-import { col, sprite, canvas, rect, rng, recolor } from '../common/pixel.js';
+import { col, sprite, canvas, rect, rng, recolor, outline } from '../common/pixel.js';
 
 // *-*-*-*-*-*-*-*-*-*-*-* piece set *-*-*-*-*-*-*-*-*-*-*-*
 // o outline, h lit edge, a body, b shade, c deep shade, r back rim, e detail, g gold
@@ -187,7 +187,8 @@ const TINTS = {
   last: { cr1: 'go4', cr2: 'go3', wd5: 'go3', lf2: 'lf4', lf1: 'lf3', lf3: 'lf5' },
   sel: { cr1: 'te5', cr2: 'te4', wd5: 'te4', lf2: 'te3', lf1: 'te2', lf3: 'te4' },
   check: { cr1: 'co4', cr2: 'co3', wd5: 'co3', lf2: 'co2', lf1: 'co1', lf3: 'co3' },
-  flash: { cr1: 'ro4', cr2: 'co4', wd5: 'co4', lf2: 'co3', lf1: 'co2', lf3: 'co4' }
+  flash: { cr1: 'ro4', cr2: 'co4', wd5: 'co4', lf2: 'co3', lf1: 'co2', lf3: 'co4' },
+  hint: { cr1: 'pu4', cr2: 'pu3', wd5: 'pu3', lf2: 'pu2', lf1: 'pu1', lf3: 'pu3' }
 };
 export function boardTints(b) {
   const out = {};
@@ -262,6 +263,17 @@ export function shadow(ctx, cx, cy, rx, c = 'ink0') {
 
 // *-*-*-*-*-*-*-*-*-*-*-* icons *-*-*-*-*-*-*-*-*-*-*-*
 const ICON_ROWS = {
+  bulb: [
+    '..ooo..',
+    '.occco.',
+    'occhcco',
+    'occccco',
+    'occccco',
+    '.occco.',
+    '..ogo..',
+    '..ogo..',
+    '...o...'
+  ],
   undo: [
     '...oo.....',
     '..oco.....',
@@ -290,8 +302,40 @@ const ICON_ROWS = {
 // icon('undo') sprites are built on first use so the module loads without a DOM.
 export function iconSprite(name) {
   const k = 'icon' + name;
-  if (!cache.has(k)) cache.set(k, sprite(ICON_ROWS[name], { o: 'ink1', c: 'cr0' }));
+  if (!cache.has(k)) cache.set(k, sprite(ICON_ROWS[name], name === 'bulb' ? { o: 'ink1', c: 'go4', h: 'cr0', g: 'mt3' } : { o: 'ink1', c: 'cr0' }));
   return cache.get(k);
+}
+
+// A soft red ring around a piece that stands attacked and undefended.
+export function threatRing(color, type) {
+  const k = 'ring' + color + type;
+  if (!cache.has(k)) cache.set(k, outline(piece(color, type), 'co2'));
+  return cache.get(k);
+}
+
+// A pixel arrow from (x0,y0) to (x1,y1): a two-pixel shaft with a dark edge
+// and a solid head, rasterised by hand so it never blurs.
+export function arrow(ctx, x0, y0, x1, y1, fill = 'go4', edge = 'ink0') {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+  if (len < 4) return;
+  const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, head = 6;
+  const shaftEnd = len - head;
+  for (const [c, r] of [[edge, 2], [fill, 1]]) {
+    ctx.fillStyle = col(c);
+    for (let t = 0; t <= shaftEnd; t += 0.5) {
+      const px = Math.round(x0 + ux * t), py = Math.round(y0 + uy * t);
+      ctx.fillRect(px - r + 1, py - r + 1, r * 2 - (r === 1 ? 0 : 1), r * 2 - (r === 1 ? 0 : 1));
+    }
+    // head: a filled triangle, widest at its base
+    const grow = r === 2 ? 1.2 : 0;
+    for (let t = 0; t <= head + grow; t += 0.5) {
+      const w = (head + grow - t) * 0.75 + (r === 2 ? 0.6 : 0);
+      for (let q = -w; q <= w; q += 0.5) {
+        const px = Math.round(x0 + ux * (shaftEnd - (r === 2 ? 1 : 0) + t) + nx * q), py = Math.round(y0 + uy * (shaftEnd - (r === 2 ? 1 : 0) + t) + ny * q);
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+  }
 }
 
 // Canvas element for DOM use (HUD, overlay art), scaled by CSS.

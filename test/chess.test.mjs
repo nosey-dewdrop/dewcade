@@ -158,7 +158,7 @@ test('undo rebuilds the game with its repetition history', () => {
 const SAMPLES = [R.START, KIWIPETE, 'r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10',
   '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', 'r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R2QKB1R w KQ - 0 8', '8/5k2/8/3K4/8/8/8/4Q3 w - - 0 1'];
 test('every level answers with a legal move within about 300 ms', () => {
-  for (const level of ['easy', 'normal', 'hard']) {
+  for (const level of ['rookie', 'easy', 'normal', 'hard']) {
     for (const fen of SAMPLES) {
       const t = performance.now(), r = B.think({ fen }, { level }), ms = performance.now() - t;
       assert.ok(R.findMove(R.parseFEN(fen), r.uci.slice(0, 2), r.uci.slice(2, 4), r.uci[4]), `${level} ${r.uci}`);
@@ -199,6 +199,70 @@ test('the bot replays the game history and steps away from a repetition when win
   assert.notEqual(R.status(g).reason, 'threefold');
 });
 
+// *-*-*-*-*-*-*-*-*-*-*-* the gentle levels against a simple greedy player *-*-*-*-*-*-*-*-*-*-*-*
+const seeded = seed => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const PV = [0, 1, 3, 3, 5, 9, 0];
+// Greedy: mate in one if there is one, else the biggest material gain that is
+// not handed straight back, a small nudge for checks, random ties.
+function greedy(pos, rand) {
+  let best = 0, bs = -1e9;
+  for (const m of R.legalMoves(pos)) {
+    const to = R.mTo(m), piece = R.mPromo(m) || (pos.b[R.mFrom(m)] & 7);
+    const gain = (R.mFlags(m) & R.F_EP ? 1 : PV[pos.b[to] & 7]) + (R.mPromo(m) ? PV[R.mPromo(m)] - 1 : 0);
+    R.make(pos, m);
+    const them = pos.side, check = R.inCheck(pos), mate = check && !R.legalMoves(pos).length;
+    const hit = R.attacked(pos, to, them), guard = R.attacked(pos, to, them ^ R.BLACK);
+    R.unmake(pos);
+    if (mate) return m;
+    const loss = hit && !guard ? PV[piece] : hit && PV[piece] > gain ? PV[piece] - gain : 0;
+    const sc = gain - loss + (check ? 0.3 : 0) + rand() * 0.2;
+    if (sc > bs) { bs = sc; best = m; }
+  }
+  return best;
+}
+function versusGreedy(level, seed, greedyWhite) {
+  const g = R.newGame(), rand = seeded(seed), botRand = seeded(seed * 7 + 1);
+  while (g.moves.length < 400) {
+    const st = R.status(g);
+    if (st.over) return st.winner ? (st.winner === (greedyWhite ? 'w' : 'b') ? 'greedy' : 'bot') : 'draw';
+    const mine = (g.pos.side === R.WHITE) === greedyWhite;
+    const u = mine ? R.uciOf(greedy(g.pos, rand)) : B.think({ start: g.start, moves: g.moves }, { level, random: botRand }).uci;
+    assert.ok(R.play(g, u), `${level} played an illegal move ${u}`);
+  }
+  return 'draw';
+}
+test('rookie loses to a simple greedy player in most seeded games', () => {
+  const tally = { greedy: 0, bot: 0, draw: 0 };
+  for (let i = 1; i <= 16; i++) tally[versusGreedy('rookie', i, i % 2 === 1)]++;
+  assert.ok(tally.greedy >= 12, JSON.stringify(tally));
+  assert.equal(tally.bot, 0, JSON.stringify(tally));
+});
+test('easy loses to the greedy player at least sometimes', () => {
+  const tally = { greedy: 0, bot: 0, draw: 0 };
+  for (let i = 1; i <= 16; i++) tally[versusGreedy('easy', i, i % 2 === 1)]++;
+  assert.ok(tally.greedy >= 4, JSON.stringify(tally));
+});
+test('rookie never takes a mate in one when anything else is legal', () => {
+  const fen = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+  const random = seeded(5);
+  for (let i = 1; i <= 40; i++) assert.notEqual(B.think({ fen }, { level: 'rookie', random }).uci, 'd1d8');
+});
+test('easy sometimes misses a free capture, normal never does', () => {
+  const fen = '4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1';
+  let missed = 0;
+  const random = seeded(11);
+  for (let i = 1; i <= 40; i++) if (B.think({ fen }, { level: 'easy', random }).uci !== 'd2d5') missed++;
+  assert.ok(missed >= 6 && missed <= 30, `easy missed the free queen ${missed} of 40 times`);
+  for (let i = 1; i <= 5; i++) assert.equal(B.think({ fen }, { level: 'normal', random: seeded(i) }).uci, 'd2d5');
+});
+test('the hint is a legal, deterministic, normal-strength move', () => {
+  const fen = 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1';
+  assert.equal(B.hint({ fen }).uci, 'b5c7');
+  const a = B.hint({ start: R.START, moves: ['e2e4', 'e7e5'] }).uci, b = B.hint({ start: R.START, moves: ['e2e4', 'e7e5'] }).uci;
+  assert.equal(a, b);
+  assert.ok(R.play(R.replay(R.START, ['e2e4', 'e7e5']), a));
+});
+
 // *-*-*-*-*-*-*-*-*-*-*-* network state *-*-*-*-*-*-*-*-*-*-*-*
 const stateOf = (moves, extra = {}) => {
   const g = R.replay(R.START, moves);
@@ -211,6 +275,8 @@ test('cleanState accepts a verified game and rejects anything off', () => {
   assert.equal(cleanState({ ...stateOf(['e2e4']), fen: R.START }), null, 'fen does not match the moves');
   assert.equal(cleanState({ ...stateOf([]), phase: 'over' }), null, 'claims an ending that is not there');
   assert.equal(cleanState({ ...stateOf([]), mode: 'chaos' }), null);
+  assert.ok(cleanState({ ...stateOf([]), mode: 'bot', level: 'rookie' }), 'rookie is a level');
+  assert.equal(cleanState({ ...stateOf([]), level: 'godlike' }), null);
   assert.equal(cleanState({ ...stateOf([]), hostColor: 'x' }), null);
   assert.equal(cleanState({ ...stateOf([]), moves: ['e2e4'.repeat(3)] }), null);
   assert.equal(cleanState({ ...stateOf([]), moves: new Array(R.MAX_PLIES + 1).fill('g1f3') }), null, 'too long');

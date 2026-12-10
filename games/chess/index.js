@@ -7,15 +7,17 @@ import { sfx } from '../common/sfx.js';
 import { overlay, theme, h } from '../common/screens.js';
 import * as R from './rules.js';
 import * as A from './art.js';
-import { think } from './bot.js';
+import { think, hint as hintFor } from './bot.js';
 
 // *-*-*-*-*-*-*-*-*-*-*-* words *-*-*-*-*-*-*-*-*-*-*-*
 const WORDS = {
   en: {
     title: 'chess', tagline: 'the board from the tea table. one quiet move at a time.',
-    bot: 'with the bot', botDesc: 'easy, normal or hard', friend: 'with your friend', friendDesc: 'you play white unless you pick',
-    level: 'bot', levels: { easy: 'easy', normal: 'normal', hard: 'hard' }, side: 'you play', sides: { w: 'white', b: 'black', r: 'random' },
-    keys: 'click or drag a piece. arrows and enter work too. p to pause, u to undo',
+    bot: 'with the bot', botDesc: 'rookie, easy, normal or hard', friend: 'with your friend', friendDesc: 'you play white unless you pick',
+    level: 'bot', levels: { rookie: 'rookie', easy: 'easy', normal: 'normal', hard: 'hard' }, side: 'you play', sides: { w: 'white', b: 'black', r: 'random' },
+    phrases: { rookie: 'plays almost at random, made for learning', easy: 'looks one move ahead and slips a lot', normal: 'plays with care, a fair match', hard: 'thinks deep, rarely gives anything away' },
+    help: 'help', assists: { threats: 'threats', hint: 'hints', arrow: 'bot arrow' }, hintKey: 'hint', hinted: 'played with a hint',
+    keys: 'click or drag a piece. arrows and enter work too. p to pause, u to undo, h for a hint',
     keysTouch: 'tap a piece, then tap where it goes. drag works too',
     waiting: 'waiting for the host…', hostPicks: 'the host sets up the board',
     you: 'you', botName: 'bot', friendName: 'friend', white: 'white', black: 'black',
@@ -30,9 +32,11 @@ const WORDS = {
   },
   tr: {
     title: 'satranç', tagline: 'çay masasındaki tahta. sakin sakin, hamle hamle.',
-    bot: 'botla', botDesc: 'kolay, normal ya da zor', friend: 'arkadaşınla', friendDesc: 'seçmezsen beyazla sen başlarsın',
-    level: 'bot', levels: { easy: 'kolay', normal: 'normal', hard: 'zor' }, side: 'sen', sides: { w: 'beyaz', b: 'siyah', r: 'rastgele' },
-    keys: 'taşa tıkla ya da sürükle. oklar ve enter da olur. p ile mola, u ile geri al',
+    bot: 'botla', botDesc: 'çaylak, kolay, normal ya da zor', friend: 'arkadaşınla', friendDesc: 'seçmezsen beyazla sen başlarsın',
+    level: 'bot', levels: { rookie: 'çaylak', easy: 'kolay', normal: 'normal', hard: 'zor' }, side: 'sen', sides: { w: 'beyaz', b: 'siyah', r: 'rastgele' },
+    phrases: { rookie: 'neredeyse rastgele oynar, öğrenmek için', easy: 'bir hamle ileriyi görür, sık sık şaşırır', normal: 'dikkatli oynar, dengeli bir maç', hard: 'derin düşünür, kolay kolay açık vermez' },
+    help: 'yardım', assists: { threats: 'tehdit', hint: 'ipuçları', arrow: 'bot oku' }, hintKey: 'ipucu', hinted: 'ipucuyla oynandı',
+    keys: 'taşa tıkla ya da sürükle. oklar ve enter da olur. p ile mola, u ile geri al, h ile ipucu',
     keysTouch: 'taşa dokun, sonra gideceği kareye dokun. sürüklemek de olur',
     waiting: 'oda sahibi bekleniyor…', hostPicks: 'tahtayı oda sahibi kurar',
     you: 'sen', botName: 'bot', friendName: 'arkadaş', white: 'beyaz', black: 'siyah',
@@ -85,10 +89,20 @@ const CSS = `
 .ch-keys .px-btn{min-height:48px;font-size:22px;gap:8px;padding-left:12px;padding-right:12px}
 .ch-keys .px-btn canvas{display:block}
 .ch-keys .px-btn[hidden]{display:none}
+.ch-assist{display:flex;gap:6px;flex:none;align-items:stretch}
+.ch-assist .px-btn{min-height:40px;font-size:18px;padding-left:8px;padding-right:8px;gap:6px;flex:1 1 auto}
+.ch-tog{color:var(--cr2)!important;background:var(--ink1)!important;box-shadow:inset 0 0 0 var(--u) var(--ink0),inset 0 calc(var(--u)*-2) 0 var(--u) var(--ink0)!important}
+.ch-tog::before{content:'';width:8px;height:8px;flex:none;background:var(--ink2);box-shadow:inset 0 0 0 2px var(--cr2)}
+.ch-tog[aria-pressed="true"]{color:var(--ink1)!important;background:var(--g3)!important;transform:none;box-shadow:inset 0 0 0 var(--u) var(--ink1),inset 0 calc(var(--u)*-3) 0 var(--u) var(--g1)!important}
+.ch-tog[aria-pressed="true"]::before{background:var(--ink1);box-shadow:none}
+.ch-tog:focus-visible{outline:2px solid var(--go3);outline-offset:-4px}
+.ch-moves .bulb{display:inline-block;width:14px;height:18px;margin-left:6px;vertical-align:-2px;image-rendering:pixelated}
+.ch-phrase{font-size:17px;color:var(--cr2);margin:-2px 0 2px;min-height:1em}
+.ch-opt .ch-assist .px-btn{flex:0 1 auto;min-height:38px;font-size:17px}
 .ch-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ch .px-overlay{background:rgba(23,19,31,.5);overflow:auto}
 .ch-opts{display:grid;gap:8px;margin:4px 0 6px;justify-items:center}
-.ch-opt{display:flex;align-items:center;gap:10px;font-size:18px;color:var(--cr2)}
+.ch-opt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;font-size:18px;color:var(--cr2)}
 .ch-opt[hidden]{display:none}
 .ch .px-art canvas.ch-portrait{width:120px;height:90px;image-rendering:pixelated}
 .ch .px-art canvas.ch-portrait.big{width:160px;height:120px}
@@ -99,11 +113,31 @@ const CSS = `
   .ch-keys .px-btn{font-size:0;padding-left:8px;padding-right:8px;gap:0;min-width:46px;min-height:44px}
   .ch .px-art canvas.ch-portrait,.ch .px-art canvas.ch-portrait.big{width:80px;height:60px}
   .ch-opt{font-size:16px}
+  .ch-opt>span:first-child{flex-basis:100%;text-align:center}
+  .ch-opts .px-seg button{font-size:18px;padding-left:calc(var(--u)*3);padding-right:calc(var(--u)*3)}
+  .ch-assist .px-btn{font-size:16px;min-height:38px;padding-left:6px;padding-right:6px}
+  .ch-phrase{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){.ch-card.turn .ch-king{animation:none}}
 `;
 
-const LEVELS = ['easy', 'normal', 'hard'];
+const LEVELS = ['rookie', 'easy', 'normal', 'hard'];
+const ASSISTS = ['threats', 'hint', 'arrow'];
+// Device-local choices: last level and colour, and assists per level
+// (on by default for the two gentle levels).
+const PREF_KEY = 'dewcade-chess-v1';
+function loadPrefs() {
+  const out = { level: 'rookie', color: 'w', assists: {} };
+  for (const l of LEVELS) out.assists[l] = { threats: l === 'rookie' || l === 'easy', hint: l === 'rookie' || l === 'easy', arrow: l === 'rookie' || l === 'easy' };
+  try {
+    const v = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
+    if (v && LEVELS.includes(v.level)) out.level = v.level;
+    if (v && ['w', 'b', 'r'].includes(v.color)) out.color = v.color;
+    for (const l of LEVELS) for (const a of ASSISTS) if (typeof v?.assists?.[l]?.[a] === 'boolean') out.assists[l][a] = v.assists[l][a];
+  } catch {}
+  return out;
+}
+const savePrefs = p => { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch {} };
 const PROMOS = ['q', 'r', 'b', 'n'];
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const F = A.FRAME;
@@ -158,15 +192,26 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const statusEl = h('div', { class: 'ch-status', role: 'status', 'aria-live': 'polite' });
   const undoBtn = h('button', { class: 'px-btn small', type: 'button', id: 'chess-undo', 'aria-label': L.undo, title: L.undo }, A.icon(A.iconSprite('undo'), 2), h('span', {}, L.undo));
   const pauseBtn = h('button', { class: 'px-btn small', type: 'button', id: 'chess-pause', 'aria-label': L.pause, title: L.pause }, A.icon(A.iconSprite('pause'), 2), h('span', {}, L.pause));
-  const keysRow = h('div', { class: 'ch-keys' }, undoBtn, pauseBtn);
+  const hintBtn = h('button', { class: 'px-btn small', type: 'button', id: 'chess-hint', 'aria-label': L.hintKey, title: L.hintKey }, A.icon(A.iconSprite('bulb'), 2), h('span', {}, L.hintKey));
+  const keysRow = h('div', { class: 'ch-keys' }, undoBtn, hintBtn, pauseBtn);
+  // assist toggles: one pressed-state key per assist, bound to a getter and setter
+  const togButton = (key, get, set) => {
+    const b = h('button', { class: 'px-btn small ch-tog', type: 'button', 'aria-pressed': String(!!get()), 'data-a': key });
+    b.textContent = L.assists[key];
+    b.addEventListener('click', () => { set(!get()); b.setAttribute('aria-pressed', String(!!get())); sfx.tick(); });
+    return b;
+  };
+  const togs = {};
+  const assistBar = h('div', { class: 'ch-assist', role: 'group', 'aria-label': L.help });
   const cv = h('canvas', { class: 'ch-cv', width: 320, height: 200, tabindex: '0', role: 'img', 'aria-label': L.canvas });
   const side = h('div', { class: 'ch-pane ch-side' });
   const top = h('div', { class: 'ch-pane ch-row' });
   const bottom = h('div', { class: 'ch-pane ch-row' });
   const below = h('div', { class: 'ch-pane ch-side' });
+  const helpPane = h('div', { class: 'ch-pane ch-row' });
   const sr = h('div', { class: 'ch-sr', 'aria-live': 'polite' });
   statusEl.className = 'ch-sr';
-  const root = h('div', { class: 'ch' }, h('style', {}, CSS), cv, side, top, bottom, below, sr, statusEl);
+  const root = h('div', { class: 'ch' }, h('style', {}, CSS), cv, side, top, bottom, helpPane, below, sr, statusEl);
   theme(root, th || [PAL.wd0, PAL.wd2, PAL.wd4, PAL.go3, PAL.go4]);
   container.replaceChildren(root);
   const ctx = crisp(cv.getContext('2d'));
@@ -181,6 +226,19 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   let sel = -1, legalFrom = [], hover = -1, cursor = -1, cursorOn = false, drag = null, picker = null;
   let anim = null, parts = [], checkAt = -1e9, lastMove = null, mateAt = 0;
   let botReq = 0, botBusy = false, botHeld = null, worker = null, workerOk = true;
+  const prefs = loadPrefs();
+  st.level = prefs.level;
+  let assist = { threats: false, hint: false, arrow: false };
+  let hintMove = null, hintReq = 0, hintBusy = false, pendingHint = null, hinted = new Set();
+  for (const a of ASSISTS) {
+    togs[a] = togButton(a, () => assist[a], v => {
+      assist[a] = v;
+      if (LEVELS.includes(st.level)) { prefs.assists[st.level][a] = v; savePrefs(prefs); }
+      if (a === 'hint' && !v) { hintMove = null; hintReq++; hintBusy = false; }
+      hudKey = '';
+    });
+    assistBar.append(togs[a]);
+  }
   let raf = 0, clock = 0, lastSend = 0;
 
   const turn = () => (game.pos.side === R.WHITE ? 'w' : 'b');
@@ -193,6 +251,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const flip = () => viewColor() === 'b';
   const botColor = () => (human === 'w' ? 'b' : 'w');
   const vsBot = () => st.mode === 'bot';
+  const showAssist = () => vsBot() && !isGuest();
   const myTurn = () => st.phase === 'play' && !paused && mine() === turn() && !(vsBot() && botBusy);
   const nameOf = c => {
     if (st.mode === 'bot') {
@@ -216,6 +275,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const land = W >= H * 1.12 && W >= 560;
     const sideW = land ? Math.round(Math.max(200, Math.min(290, W * 0.26))) : 0;
     const topH = land ? 0 : (W <= 640 ? 54 : 68), botH = topH;
+    const helpH = !land && showAssist() ? (W <= 640 ? 42 : 46) : 0;
     const availW = land ? W - sideW - GAP - PAD * 2 : W - PAD * 2;
     const availH = land ? H - PAD * 2 : H - topH - botH - GAP * 2 - PAD * 2;
     let best = null;
@@ -240,7 +300,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       bx = Math.max(PAD, (W - gw) / 2); by = (H - boardCss) / 2;
     } else {
       // a tall phone has room under the board: the move list lives there
-      const base = topH + GAP + boardCss + GAP + botH;
+      const base = topH + GAP + boardCss + GAP + botH + (helpH ? GAP + helpH : 0);
       movesH = Math.min(170, H - PAD * 2 - base - GAP);
       if (movesH < 84) movesH = 0;
       const gh = base + (movesH ? GAP + movesH : 0);
@@ -252,17 +312,23 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     cv.style.width = cw * css + 'px'; cv.style.height = ch * css + 'px';
     crisp(ctx);
     const bxc = ox * css, byc = oy * css;
-    side.hidden = !land; top.hidden = land; bottom.hidden = land; below.hidden = land || !movesH;
+    side.hidden = !land; top.hidden = land; bottom.hidden = land; below.hidden = land || !movesH; helpPane.hidden = land || !helpH;
     if (land) {
       Object.assign(side.style, { left: bxc + boardCss + GAP + 'px', top: byc + 'px', width: sideW + 'px', height: boardCss + 'px' });
-      if (side.firstChild !== cards.top.el || side.childNodes.length !== 4) side.replaceChildren(cards.top.el, moveList, cards.bottom.el, keysRow);
+      if (hintBtn.parentNode !== keysRow) keysRow.insertBefore(hintBtn, pauseBtn);
+      if (side.firstChild !== cards.top.el || side.childNodes.length !== 5) side.replaceChildren(cards.top.el, moveList, assistBar, cards.bottom.el, keysRow);
     } else {
+      if (hintBtn.parentNode !== assistBar) assistBar.prepend(hintBtn);
+      if (helpH) {
+        Object.assign(helpPane.style, { left: bxc + 'px', top: byc + boardCss + GAP + botH + GAP + 'px', width: boardCss + 'px', height: helpH + 'px' });
+        if (helpPane.firstChild !== assistBar) helpPane.replaceChildren(assistBar);
+      }
       Object.assign(top.style, { left: bxc + 'px', top: byc - GAP - topH + 'px', width: boardCss + 'px', height: topH + 'px' });
       Object.assign(bottom.style, { left: bxc + 'px', top: byc + boardCss + GAP + 'px', width: boardCss + 'px', height: botH + 'px' });
       if (top.firstChild !== cards.top.el) top.replaceChildren(cards.top.el);
       if (bottom.firstChild !== cards.bottom.el) bottom.replaceChildren(cards.bottom.el, keysRow);
       if (movesH) {
-        Object.assign(below.style, { left: bxc + 'px', top: byc + boardCss + GAP + botH + GAP + 'px', width: boardCss + 'px', height: movesH + 'px' });
+        Object.assign(below.style, { left: bxc + 'px', top: byc + boardCss + GAP + botH + GAP + (helpH ? helpH + GAP : 0) + 'px', width: boardCss + 'px', height: movesH + 'px' });
         if (below.firstChild !== moveList) below.replaceChildren(moveList);
       } else if (moveList.parentNode === below) below.replaceChildren();
     }
@@ -298,8 +364,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (worker || !workerOk || typeof Worker !== 'function') return worker;
     try {
       worker = new Worker(new URL('./bot.js', import.meta.url), { type: 'module' });
-      worker.onmessage = e => botReply(e.data);
-      worker.onerror = () => { workerOk = false; worker?.terminate(); worker = null; if (botBusy) { const id = botReq; botBusy = false; askBot(id); } };
+      worker.onmessage = e => (e.data?.kind === 'hint' ? hintReply(e.data) : botReply(e.data));
+      worker.onerror = () => {
+        workerOk = false; worker?.terminate(); worker = null;
+        if (botBusy) { const id = botReq; botBusy = false; askBot(id); }
+        if (hintBusy) { hintBusy = false; pendingHint = null; askHint(); }
+      };
     } catch { workerOk = false; worker = null; }
     return worker;
   }
@@ -329,6 +399,29 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     setTimeout(go, wait);
   }
   let lastBotMs = 0;
+  // Hint: one good move for you, worked out in the worker at normal strength.
+  function askHint() {
+    if (!showAssist() || !assist.hint || !myTurn() || hintBusy || picker) return;
+    const id = ++hintReq, ply = game.moves.length, ask = { start: game.start, moves: game.moves.slice() };
+    hintBusy = true; hudKey = '';
+    pendingHint = {
+      id, done: res => {
+        hintBusy = false; hudKey = '';
+        if (dead || id !== hintReq || game.moves.length !== ply || !res?.uci) return;
+        hintMove = { from: R.sqParse(res.uci.slice(0, 2)), to: R.sqParse(res.uci.slice(2, 4)), ply, at: clock };
+        sr.textContent = L.hintKey + ': ' + res.uci.slice(0, 2) + ' ' + res.uci.slice(2, 4);
+        sfx.good(7);
+      }
+    };
+    const w = ensureWorker();
+    if (w) w.postMessage({ id, kind: 'hint', start: ask.start, moves: ask.moves });
+    else setTimeout(() => hintReply({ id, kind: 'hint', ...hintFor(ask) }), 30);
+  }
+  function hintReply(res) {
+    if (!pendingHint || !res || res.id !== pendingHint.id) return;
+    const done = pendingHint.done; pendingHint = null; done(res);
+  }
+  const dropHint = () => { hintMove = null; hintReq++; hintBusy = false; pendingHint = null; };
   function cancelBot() { botReq++; botBusy = false; botHeld = null; pendingAsk = null; }
 
   // *-*-*-*-*-*-*-*-*-*-*-* moves *-*-*-*-*-*-*-*-*-*-*-*
@@ -354,6 +447,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   }
   function commitHuman(uci, dropped) {
     sel = -1; legalFrom = []; picker = null;
+    if (hintMove && hintMove.ply === game.moves.length) hinted.add(game.moves.length);
     if (role() === 'guest' && st.mode === 'friend') {
       // optimistic: show it now, the host's state confirms or corrects it
       applyMove(uci, { by: 'me', dropped, local: true });
@@ -367,6 +461,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const before = R.clonePos(game.pos);
     const mv = R.play(game, uci);
     if (!mv) return null;
+    dropHint();
     if (!isGuest() || local) { st.moves = game.moves.slice(); st.fen = R.toFEN(game.pos); }
     animate(mv, before, dropped);
     lastMove = { from: mv.from, to: mv.to };
@@ -506,9 +601,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     game = R.newGame();
     st = { v: 1, phase: 'play', mode, hostColor: c, level, n: st.n + 1, start: game.start, moves: [], fen: game.start };
     human = c; paused = false; reported = false; overAt = 0; mateAt = 0;
+    assist = mode === 'bot' && LEVELS.includes(level) ? { ...prefs.assists[level] } : { threats: false, hint: false, arrow: false };
+    hinted = new Set(); dropHint();
     sel = -1; legalFrom = []; picker = null; drag = null; anim = null; parts = []; lastMove = null; checkAt = -1e9;
     cursor = R.sq(4, c === 'w' ? 1 : 6);
     boardKey = ''; hudKey = '';
+    layout();
     broadcast();
     syncOverlay();
     cv.focus?.({ preventScroll: true });
@@ -530,6 +628,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     cancelBot();
     R.undo(game, plies);
     st.moves = game.moves.slice(); st.n++;
+    dropHint();
+    for (const i of [...hinted]) if (i >= game.moves.length) hinted.delete(i);
     anim = null; sel = -1; legalFrom = []; picker = null; drag = null;
     const u = game.moves[game.moves.length - 1];
     lastMove = u ? { from: R.sqParse(u.slice(0, 2)), to: R.sqParse(u.slice(2, 4)) } : null;
@@ -540,6 +640,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (turn() === botColor()) askBot();
   }
   undoBtn.addEventListener('click', () => { undo(); cv.focus?.({ preventScroll: true }); }, opt);
+  hintBtn.addEventListener('click', () => { askHint(); cv.focus?.({ preventScroll: true }); }, opt);
   pauseBtn.addEventListener('click', () => setPaused(!paused), opt);
 
   // *-*-*-*-*-*-*-*-*-*-*-* overlays *-*-*-*-*-*-*-*-*-*-*-*
@@ -550,7 +651,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     render(current);
     return wrap;
   }
-  let pick = { mode: 'bot', level: 'normal', color: 'w' }, titleWatch = null;
+  let pick = { mode: 'bot', level: prefs.level, color: prefs.color }, titleWatch = null;
   function showTitle() {
     titleWatch?.abort();
     titleWatch = new AbortController();
@@ -573,13 +674,19 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       if (p) p.textContent = L.hostPicks;
       return;
     }
-    const levelRow = h('div', { class: 'ch-opt' }, h('span', {}, L.level), seg(L.level, LEVELS.map(l => [l, L.levels[l]]), pick.level, v => { pick.level = v; }));
-    const colorRow = h('div', { class: 'ch-opt' }, h('span', {}, L.side), seg(L.side, ['w', 'b', 'r'].map(c => [c, L.sides[c]]), pick.color, v => { pick.color = v; }));
-    levelRow.id = 'chess-level'; colorRow.id = 'chess-color';
-    const opts = h('div', { class: 'ch-opts' }, levelRow, colorRow);
+    // level, a one-phrase description of it, colour, and the assists for that level
+    const phrase = h('p', { class: 'ch-phrase', id: 'chess-phrase', 'aria-live': 'polite' }, L.phrases[pick.level]);
+    const titleAssist = h('div', { class: 'ch-assist', role: 'group', 'aria-label': L.help });
+    const renderHelp = () => titleAssist.replaceChildren(...ASSISTS.map(a => togButton(a, () => prefs.assists[pick.level][a], v => { prefs.assists[pick.level][a] = v; savePrefs(prefs); })));
+    renderHelp();
+    const levelRow = h('div', { class: 'ch-opt' }, h('span', {}, L.level), seg(L.level, LEVELS.map(l => [l, L.levels[l]]), pick.level, v => { pick.level = v; prefs.level = v; savePrefs(prefs); phrase.textContent = L.phrases[v]; renderHelp(); }));
+    const colorRow = h('div', { class: 'ch-opt' }, h('span', {}, L.side), seg(L.side, ['w', 'b', 'r'].map(c => [c, L.sides[c]]), pick.color, v => { pick.color = v; prefs.color = v; savePrefs(prefs); }));
+    const helpRow = h('div', { class: 'ch-opt' }, h('span', {}, L.help), titleAssist);
+    levelRow.id = 'chess-level'; colorRow.id = 'chess-color'; helpRow.id = 'chess-help';
+    const opts = h('div', { class: 'ch-opts' }, levelRow, phrase, colorRow, helpRow);
     const actions = panel?.querySelector('.px-actions');
     actions?.parentNode?.insertBefore(opts, actions);
-    const sync = () => { levelRow.hidden = pick.mode !== 'bot'; };
+    const sync = () => { levelRow.hidden = phrase.hidden = helpRow.hidden = pick.mode !== 'bot'; };
     sync();
     ov.el.addEventListener('click', () => {
       const list = [...ov.el.querySelectorAll('.px-modes [role="radio"]')];
@@ -706,6 +813,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (ov.open || st.phase !== 'play' || watching()) return;
     if (k === 'Escape') { picker = null; sel = -1; legalFrom = []; return; }
     if ((k === 'u' || k === 'U') && vsBot()) { e.preventDefault(); undo(); return; }
+    if ((k === 'h' || k === 'H') && vsBot()) { e.preventDefault(); askHint(); return; }
     const dirs = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     if (picker) {
       if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); const r = pickerRect(); const step = (k === 'ArrowDown') === r.down ? 1 : -1; picker.hover = (picker.hover + step + 4) % 4; sfx.tick(); }
@@ -744,7 +852,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   function syncHud() {
     const status = st.phase === 'title' ? null : statusNow();
     const bottomColor = flip() ? 'b' : 'w', topColor = bottomColor === 'w' ? 'b' : 'w';
-    const key = [st.phase, st.mode, st.level, game.moves.length, turn(), botBusy, paused, bottomColor, online(), role(), human, lay.land, moveList.isConnected].join('|');
+    const key = [st.phase, st.mode, st.level, game.moves.length, turn(), botBusy, paused, bottomColor, online(), role(), human, lay.land, moveList.isConnected, assist.threats, assist.hint, assist.arrow, hintBusy, hinted.size].join('|');
     if (key === hudKey) return;
     hudKey = key;
     const mat = c => captured(c === 'w' ? 'b' : 'w').reduce((n, p) => n + VALUE[R.LETTERS[p & 7]], 0);
@@ -774,7 +882,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (moveList.isConnected) {
       const out = [];
       for (let i = 0; i < game.sans.length; i += 2) {
-        out.push(h('i', {}, (i / 2 + 1) + '.'), h('span', { class: i === game.sans.length - 1 ? 'last' : '' }, game.sans[i]), h('span', { class: i + 1 === game.sans.length - 1 ? 'last' : '' }, game.sans[i + 1] || ''));
+        const cell = j => {
+          const el = h('span', { class: j === game.sans.length - 1 ? 'last' : '' }, game.sans[j] || '');
+          if (hinted.has(j)) { const b = A.icon(A.iconSprite('bulb'), 2, 'bulb'); b.setAttribute('aria-hidden', 'false'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', L.hinted); el.append(b); }
+          return el;
+        };
+        out.push(h('i', {}, (i / 2 + 1) + '.'), cell(i), cell(i + 1));
       }
       moveList.replaceChildren(...out);
       moveList.scrollTop = moveList.scrollHeight;
@@ -794,15 +907,38 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     undoBtn.disabled = !canUndo || paused;
     pauseBtn.hidden = !vsBot() || isGuest();
     pauseBtn.disabled = st.phase !== 'play';
+    assistBar.hidden = !showAssist() || st.phase === 'title';
+    for (const a of ASSISTS) togs[a].setAttribute('aria-pressed', String(!!assist[a]));
+    hintBtn.hidden = !showAssist() || !assist.hint;
+    hintBtn.disabled = st.phase !== 'play' || paused || hintBusy || !(mine() === turn() && !botBusy);
+    hintBtn.setAttribute('aria-busy', String(hintBusy));
   }
 
   // *-*-*-*-*-*-*-*-*-*-*-* render *-*-*-*-*-*-*-*-*-*-*-*
-  function drawPiece(p, x, y, lift = 0, alpha = 1) {
+  function drawPiece(p, x, y, lift = 0, alpha = 1, ring = false) {
     const [c, t] = pieceKey(p), spr = A.piece(c, t), S = lay.S;
     const px = Math.round(x + (S - spr.width) / 2), py = Math.round(y + S - 1 - spr.height - lift);
     if (alpha < 1) ctx.globalAlpha = alpha;
+    if (ring) ctx.drawImage(A.threatRing(c, t), px - 1, py - 1);
     ctx.drawImage(spr, px, py);
     if (alpha < 1) ctx.globalAlpha = 1;
+  }
+  // Your pieces that stand attacked and undefended (kings show check instead).
+  let threatMemo = { g: null, n: -1, on: false, v: new Set() };
+  function threatSquares() {
+    const on = assist.threats && showAssist() && st.phase === 'play' && !!mine();
+    if (threatMemo.g === game && threatMemo.n === game.moves.length && threatMemo.on === on) return threatMemo.v;
+    const out = new Set();
+    if (on) {
+      const us = mine() === 'w' ? R.WHITE : R.BLACK, them = us ^ R.BLACK, pos = game.pos;
+      for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+        const s = R.sq(f, r), p = pos.b[s];
+        if (!p || (p & 8) !== us || (p & 7) === R.KING) continue;
+        if (R.attacked(pos, s, them) && !R.attacked(pos, s, us)) out.add(s);
+      }
+    }
+    threatMemo = { g: game, n: game.moves.length, on, v: out };
+    return out;
   }
   function drawShadow(x, y, wide = 5) {
     ctx.globalAlpha = 0.45;
@@ -833,7 +969,11 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     }
     // selection, hover, keyboard cursor
     if (sel >= 0) tintSq('sel', sel);
+    // hint: the suggested piece and its square glow lavender, framed in a slow pulse
+    const hintOn = hintMove && hintMove.ply === game.moves.length && myTurn();
+    if (hintOn) for (const s of [hintMove.from, hintMove.to]) { tintSq('hint', s); const [x, y] = sqXY(s); A.frameSq(ctx, x, y, S, Math.floor((clock - hintMove.at) / 420) % 2 ? 'pu4' : 'go4'); }
     const mineNow = mine();
+    const threats = threatSquares();
     // pieces
     const hide = new Set();
     let p0 = 0;
@@ -853,7 +993,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
         if (s === sel && !drag?.on) { lift = still ? 2 : 2 + (Math.floor(clock / 380) % 2); drawShadow(x, y, 4); }
         else if (s === hover && sel < 0 && myTurn() && mineNow && ((p & 8) ? 'b' : 'w') === mineNow) lift = 1;
         if (mateAt && status?.reason === 'checkmate' && s === game.pos.king[game.pos.side >> 3] && clock - mateAt > 350) { drawToppled(p, x, y); continue; }
-        drawPiece(p, x, y, lift);
+        drawPiece(p, x, y, lift, 1, threats.has(s));
       }
     }
     // captured piece waits on its square until the attacker arrives
@@ -895,6 +1035,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       const x = drag.x - S / 2, y = drag.y - S / 2;
       drawShadow(x, y + 3, 5);
       drawPiece(game.pos.b[drag.s], x, y, 3);
+    }
+    // the bot's last move as an arrow, while it is your turn to answer
+    if (assist.arrow && showAssist() && st.phase === 'play' && lastMove && game.moves.length && turn() === human && !anim) {
+      const [fx, fy] = sqXY(lastMove.from), [tx, ty] = sqXY(lastMove.to), h0 = S / 2;
+      const dx = tx - fx, dy = ty - fy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      A.arrow(ctx, fx + h0 + ux * 3, fy + h0 + uy * 3, tx + h0 - ux * S * 0.32, ty + h0 - uy * S * 0.32, 'go4', 'ink0');
     }
     if (picker) drawPicker();
     drawParts();
@@ -952,6 +1098,9 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const g = R.replay(snap.start, snap.moves);
     if (g && !R.status(g).over) {
       game = g; human = snap.human;
+      assist = { ...prefs.assists[snap.level] };
+      for (const a of ASSISTS) if (typeof snap.assist?.[a] === 'boolean') assist[a] = snap.assist[a];
+      if (Array.isArray(snap.hinted)) hinted = new Set(snap.hinted.filter(i => Number.isInteger(i) && i >= 0 && i < g.moves.length));
       st = { v: 1, phase: 'play', mode: 'bot', hostColor: human, level: snap.level, n: 1, start: g.start, moves: g.moves.slice(), fen: R.toFEN(g.pos) };
       const u = g.moves[g.moves.length - 1];
       lastMove = u ? { from: R.sqParse(u.slice(0, 2)), to: R.sqParse(u.slice(2, 4)) } : null;
@@ -964,7 +1113,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   // Automated browsers (playtests) can read the board and find squares; people never see this.
   if (typeof navigator !== 'undefined' && navigator.webdriver) {
     root.chess = {
-      state: () => ({ ...st, moves: game.moves.slice(), sans: game.sans.slice(), fen: R.toFEN(game.pos), turn: turn(), mine: mine(), botBusy, paused, anim: !!anim, picker: !!picker, status: R.status(game), lastBotMs, layout: { ...lay } }),
+      state: () => ({ ...st, moves: game.moves.slice(), sans: game.sans.slice(), fen: R.toFEN(game.pos), turn: turn(), mine: mine(), botBusy, paused, anim: !!anim, picker: !!picker, status: R.status(game), lastBotMs, layout: { ...lay }, assist: { ...assist }, hint: hintMove && hintMove.ply === game.moves.length ? R.sqName(hintMove.from) + R.sqName(hintMove.to) : null, hintBusy, hinted: [...hinted], threats: [...threatSquares()].map(R.sqName) }),
       square: name => { const s = R.sqParse(name), [x, y] = sqXY(s), r = cv.getBoundingClientRect(); return [r.left + (x + lay.S / 2) / lay.cw * r.width, r.top + (y + lay.S / 2) / lay.ch * r.height]; },
       pickerSquare: i => { const pr = pickerRect(); if (!pr) return null; const y = pr.down ? pr.y + i * pr.S : pr.y + (3 - i) * pr.S, r = cv.getBoundingClientRect(); return [r.left + (pr.x + pr.S / 2) / lay.cw * r.width, r.top + (y + pr.S / 2) / lay.ch * r.height]; }
     };
@@ -975,6 +1124,6 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     destroy() { dead = true; cancelAnimationFrame(raf); abort.abort(); titleWatch?.abort(); off?.(); ro?.disconnect(); worker?.terminate(); worker = null; ov.hide(); container.replaceChildren(); },
     pause() { drag = null; if (!isGuest() && vsBot() && st.phase === 'play' && !paused) { setPaused(true); sysPaused = true; } },
     resume() { if (sysPaused) { sysPaused = false; } },
-    snapshot() { return !isGuest() && vsBot() && st.phase === 'play' ? { v: 1, mode: 'bot', level: st.level, human, start: game.start, moves: game.moves.slice() } : null; }
+    snapshot() { return !isGuest() && vsBot() && st.phase === 'play' ? { v: 1, mode: 'bot', level: st.level, human, start: game.start, moves: game.moves.slice(), assist: { ...assist }, hinted: [...hinted] } : null; }
   };
 }
