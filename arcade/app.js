@@ -18,7 +18,7 @@ const reduced=()=>px.reducedMotion();
 function label(id,ico,words){const el=$(id);if(!el)return;el.replaceChildren(...(ico?[icon(ico)]:[]),...(words?[Object.assign(document.createElement('span'),{className:'lbl',textContent:words})]:[]));}
 function words(){document.documentElement.lang=lang;
  label('quick-play','play',text('quick play','hemen oyna'));label('records-button','trophy',text('records','rekorlar'));label('music-button','music',text('music','müzik'));
- for(const b of document.querySelectorAll('.js-lang')){b.replaceChildren(icon('globe'),Object.assign(document.createElement('span'),{className:'lbl',textContent:lang==='tr'?'EN':'TR'}));b.ariaLabel=text('Türkçe','English');}
+ for(const b of document.querySelectorAll('.js-lang')){b.replaceChildren(icon('globe'),Object.assign(document.createElement('span'),{className:b.classList.contains('menu-only')?'':'lbl',textContent:b.classList.contains('menu-only')?(lang==='tr'?'English':'Türkçe'):(lang==='tr'?'EN':'TR')}));b.ariaLabel=text('Türkçe','English');}
  sfxLabel();
  label('back-world','back',text('arcade','salon'));label('invite-button','invite',text('invite','davet et'));label('records-back','back',text('arcade','salon'));
  $('welcome-title').textContent=text('dewcade, a cozy arcade to play together','dewcade, birlikte oynamak için küçük bir salon');
@@ -27,9 +27,9 @@ function words(){document.documentElement.lang=lang;
  $('game-list').replaceChildren();$('game-menu').replaceChildren();
  games.forEach(g=>{const a=document.createElement('a');a.href=`/play/${g.id}/`;a.dataset.game=g.id;a.style.setProperty('--game-color',g.color);const strong=document.createElement('strong');strong.textContent=g.name;const p=document.createElement('span');p.textContent=g[lang];a.append(strong,p);$('game-list').append(a);
   const m=document.createElement('button');m.type='button';m.role='menuitemradio';m.className='px-btn small game-item';m.dataset.pick=g.id;m.style.setProperty('--game-color',g.color);m.innerHTML='<i></i>';m.append(Object.assign(document.createElement('b'),{textContent:g.name}),Object.assign(document.createElement('small'),{textContent:g[lang]}));m.onclick=()=>{closeMenu();sfx.click();activate(g.id);};$('game-menu').append(m);});
- pickerLabel();drawMarquee();drawWordmark();world?.setLang?.(lang);
+ roomMenuWords();pickerLabel();drawMarquee();drawWordmark();world?.setLang?.(lang);
 }
-function sfxLabel(){for(const b of document.querySelectorAll('.js-sfx')){const on=sfxEnabled();b.replaceChildren(icon(on?'sound':'mute'));b.setAttribute('aria-pressed',String(on));b.ariaLabel=on?text('Sound on','Ses açık'):text('Sound off','Ses kapalı');}}
+function sfxLabel(){for(const b of document.querySelectorAll('.js-sfx')){const on=sfxEnabled();b.replaceChildren(icon(on?'sound':'mute'));if(b.classList.contains('menu-only'))b.append(on?text('Sound on','Ses açık'):text('Sound off','Ses kapalı'));b.setAttribute('aria-pressed',String(on));b.ariaLabel=on?text('Sound on','Ses açık'):text('Sound off','Ses kapalı');}}
 function pickerLabel(){const g=findGame(active);const b=$('game-switch');b.replaceChildren(Object.assign(document.createElement('i'),{className:'dot'}),Object.assign(document.createElement('span'),{className:'lbl wide-only',textContent:text('games','oyunlar')}),Object.assign(document.createElement('span'),{className:'lbl narrow-only',textContent:g?g.name:text('games','oyunlar')}),Object.assign(document.createElement('span'),{className:'caret',textContent:'▾'}));b.ariaLabel=text('Game: ','Oyun: ')+(g?g.name:'');for(const m of $('game-menu').children)m.setAttribute('aria-checked',String(m.dataset.pick===active));}
 
 // ---------- pixel signs -------------------------------------------------------
@@ -70,8 +70,13 @@ async function ensureLegacy(){
 // bitbybit keeps its own sound switch; mirror the arcade-wide choice into it.
 function syncLegacySound(){const b=$('sound');if(!b)return;let muted=false;try{muted=localStorage.getItem('idkname-mute')==='1';}catch{}if(muted===sfxEnabled())b.click();}
 function roomLabel(info=session?.info()){const el=$('session-label');el.replaceChildren();if(info?.code){el.append(Object.assign(document.createElement('small'),{textContent:text('room','oda')}),Object.assign(document.createElement('b'),{textContent:info.code}));}el.hidden=!info?.code;}
-function updateRoomActions(info){let controls=$('room-actions');if(!controls){controls=document.createElement('span');controls.id='room-actions';const more=document.createElement('button');more.className='px-btn small';more.id='room-more';more.setAttribute('aria-expanded','false');more.append(icon('menu'));more.ariaLabel=text('Room options','Oda seçenekleri');const menu=document.createElement('div');menu.className='px-panel dark pop room-menu';menu.hidden=true;more.onclick=()=>{menu.hidden=!menu.hidden;more.setAttribute('aria-expanded',String(!menu.hidden));};
- const leave=document.createElement('button');leave.className='px-btn small';leave.textContent=text('Leave room','Odadan ayrıl');leave.onclick=()=>{menu.hidden=true;session.leave();goWorld();};const block=document.createElement('button');block.className='px-btn small';block.textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');block.onclick=()=>{menu.hidden=true;session.blockPeer();status(text('Peer disconnected. This room is closed to new arrivals.','Bağlantı kesildi. Bu oda yeni katılımlara kapalı.'));};const report=document.createElement('button');report.className='px-btn small';report.id='report-room';report.textContent=text('Report','Bildir');report.onclick=()=>{menu.hidden=true;reportRoom();};menu.append(leave,block,report);controls.append(more,menu);$('invite-button').after(controls);}controls.hidden=!info.code;}
+function updateRoomActions(info){document.body.classList.toggle('in-room',!!info?.code);}
+function roomMenuWords(){label('room-more','menu',null);$('room-more').ariaLabel=text('More','Diğer');$('leave-room').textContent=text('Leave room','Odadan ayrıl');$('block-room').textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');$('report-room').textContent=text('Report','Bildir');}
+$('room-more').onclick=()=>{const m=$('room-menu');m.hidden=!m.hidden;$('room-more').setAttribute('aria-expanded',String(!m.hidden));sfx.click();};
+const closeRoomMenu=()=>{$('room-menu').hidden=true;$('room-more').setAttribute('aria-expanded','false');};
+$('leave-room').onclick=()=>{closeRoomMenu();session?.leave();goWorld();};
+$('block-room').onclick=()=>{closeRoomMenu();session?.blockPeer();status(text('Peer disconnected. This room is closed to new arrivals.','Bağlantı kesildi. Bu oda yeni katılımlara kapalı.'));};
+$('report-room').onclick=()=>{closeRoomMenu();reportRoom();};
 function media(away){if(!session)return;for(const [el,anchor]of mediaHomes){if(away)$('session-media').append(el);else anchor.after(el);}$('session-media').hidden=!away||!session.info().connected;}
 
 // ---------- views ---------------------------------------------------------------
@@ -167,7 +172,7 @@ async function invite(){
 function closeMenu(){const m=$('game-menu');if(m&&!m.hidden){m.hidden=true;$('game-switch').setAttribute('aria-expanded','false');}}
 $('game-switch').onclick=()=>{const m=$('game-menu');m.hidden=!m.hidden;$('game-switch').setAttribute('aria-expanded',String(!m.hidden));sfx.click();if(!m.hidden)m.querySelector('[aria-checked="true"]')?.focus();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('game-menu').hidden){closeMenu();$('game-switch').focus();}if(!$('music-panel').hidden)toggleMusic();}});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.game-pick'))closeMenu();if(!e.target.closest('#music-panel,#music-button')&&!$('music-panel').hidden)toggleMusic();const rm=document.querySelector('.room-menu');if(rm&&!rm.hidden&&!e.target.closest('#room-actions'))rm.hidden=true;});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.game-pick'))closeMenu();if(!e.target.closest('#music-panel,#music-button')&&!$('music-panel').hidden)toggleMusic();if(!$('room-menu').hidden&&!e.target.closest('#room-actions'))closeRoomMenu();});
 for(const b of document.querySelectorAll('.js-sfx'))b.onclick=()=>{setSfx(!sfxEnabled());if(sfxEnabled())sfx.click();};
 onSfxChange(()=>{sfxLabel();syncLegacySound();});
 function toggleLang(){lang=lang==='en'?'tr':'en';try{localStorage.setItem('dewcade-lang',lang);}catch{}sfx.click();words();if(active==='bitbybit')$('lang')?.click();else if(active==='ucuca'&&adapter?.setLanguage)adapter.setLanguage(lang);else if(active)activate(active,{historyEntry:false,transition:false});if(view==='records')records();}

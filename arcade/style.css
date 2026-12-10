@@ -50,14 +50,17 @@ body.world-failed #game-list strong{font-size:30px;font-weight:400;color:var(--g
 .game-item[aria-checked="true"]{background:var(--g4)}
 #session-label{font-size:18px}
 #session-label b{font-size:22px;letter-spacing:2px}
-#room-actions{position:relative}
+#room-actions{position:relative;display:none}
+body.in-room #room-actions{display:block}
+.room-menu .menu-only{display:none}
+body:not(.in-room) .room-menu .room-only{display:none}
 .room-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;display:grid;gap:8px;width:260px;padding:calc(var(--u)*6)}
 .stage-body{display:flex;gap:16px;padding:14px 16px 16px;min-height:0}
 .cabinet{flex:1;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px 14px 14px;background:var(--g1);clip-path:var(--step2);
   box-shadow:inset 0 0 0 var(--u) var(--ink0),inset calc(var(--u)*3) 0 0 var(--u) var(--g2),inset calc(var(--u)*-3) 0 0 var(--u) var(--g0),inset 0 calc(var(--u)*-3) 0 var(--u) var(--g0)}
-.marquee{display:flex;justify-content:center;line-height:0}
+.marquee{grid-row:1;display:flex;justify-content:center;line-height:0}
 .marquee canvas{image-rendering:pixelated;filter:drop-shadow(0 0 0 var(--g4))}
-.screen-wrap{position:relative;min-height:0;background:var(--ink0);padding:calc(var(--u)*3);clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) #000,inset 0 0 0 calc(var(--u)*3) var(--ink1),inset 0 calc(var(--u)*4) 0 calc(var(--u)*3) var(--ink2)}
+.screen-wrap{grid-row:2;position:relative;min-height:0;background:var(--ink0);padding:calc(var(--u)*3);clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) #000,inset 0 0 0 calc(var(--u)*3) var(--ink1),inset 0 calc(var(--u)*4) 0 calc(var(--u)*3) var(--ink2)}
 #active-game{position:relative;width:100%;height:100%;overflow:hidden;color:var(--cr0)}
 #legacy-root{position:absolute;inset:calc(var(--u)*3);overflow:auto;overscroll-behavior:contain}
 .screen-wrap.power-on{animation:power-on .5s steps(8) both}
@@ -114,6 +117,9 @@ body.world-failed #game-list strong{font-size:30px;font-weight:400;color:var(--g
   .hud-actions .lbl,.stage-bar .lbl{display:none}
   #quick-play .lbl{display:inline}
   .stage-bar{gap:6px;padding:6px 8px 8px}
+  #stage-sfx,#stage-language{display:none}
+  #room-actions{display:block}
+  .room-menu .menu-only{display:inline-flex}
   #game-switch{min-width:0}
   #session-label small{display:none}
   .stage-body{flex-direction:column;padding:6px;gap:6px}
