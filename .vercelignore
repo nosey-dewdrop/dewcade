@@ -15,3 +15,5 @@ ART_DIRECTION.md
 ROADMAP.md
 REPORTS.md
 HANDOFF.md
+
+**/*.test.*

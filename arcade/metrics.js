@@ -1,0 +1,2 @@
+// Device-local aggregate counters only. No identifiers, network calls or user content.
+export function count(event){if(!['direct','world','invite','switch','result'].includes(event))return;try{const data=JSON.parse(localStorage.getItem('dewcade-measures-v1')||'{}');const safe={};for(const k of ['direct','world','invite','switch','result'])safe[k]=Number.isSafeInteger(data[k])&&data[k]>=0?data[k]:0;safe[event]++;localStorage.setItem('dewcade-measures-v1',JSON.stringify(safe));}catch{}}

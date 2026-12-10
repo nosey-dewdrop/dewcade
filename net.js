@@ -4,8 +4,8 @@
   'use strict';
   // on a developer machine ?relay=host:port points the page at a relay running there.
   const LOCAL = /^(localhost|127\.|10\.|192\.168\.|172\.)/.test(location.hostname) ? new URLSearchParams(location.search).get('relay') : null;
-  const BASE = LOCAL ? 'ws://' + LOCAL + '/r/' : 'wss://idkname-relay.damummyphus.workers.dev/r/';
-  const LIVE = LOCAL ? 'http://' + LOCAL + '/live' : 'https://idkname-relay.damummyphus.workers.dev/live';
+  const BASE = LOCAL ? 'ws://' + LOCAL + '/r/' : 'wss://dewcade-relay-preview.damummyphus.workers.dev/r/';
+  const LIVE = LOCAL ? 'http://' + LOCAL + '/live' : 'https://dewcade-relay-preview.damummyphus.workers.dev/live';
   const OPEN_WAIT_MS = 8000;
 
   function emitter(o) {

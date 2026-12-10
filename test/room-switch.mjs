@@ -62,7 +62,7 @@ try{
  await switchTo('ucuca');for(const page of [host,guest])await page.waitForFunction(()=>!document.querySelector('.ucuca-add').disabled);
  await guest.waitForFunction(()=>window.__roomMessages.some(m=>m.game==='ucuca'&&m.payload?.type==='ucuca-state'));
  const initial=await host.locator('.ucuca-chain').textContent();assert.equal(await guest.locator('.ucuca-chain').textContent(),initial,'initial shared chain');
- const valid=await guest.evaluate(async()=>{const l=document.querySelector('.ucuca-languages [aria-pressed="true"]').textContent;const {KELIMELER}=await import(`/games/ucuca/core/${l}.mjs`);const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
+ const valid=await guest.evaluate(async()=>{const l=document.querySelector('.ucuca-languages [aria-pressed="true"]').textContent;const {KELIMELER}=await (await import(`/games/ucuca/core/${l}.mjs`)).load();const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
  assert(valid);await guest.locator('.ucuca-input').fill(valid);await guest.locator('.ucuca-add').click();
  for(const page of [host,guest])await page.waitForFunction(word=>[...document.querySelectorAll('.ucuca-chain li')].some(el=>el.textContent===word),valid);
  assert.equal(await host.locator('.ucuca-chain').textContent(),await guest.locator('.ucuca-chain').textContent());pass('ucuca guest submits a valid word into identical shared chains');

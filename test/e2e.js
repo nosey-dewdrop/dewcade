@@ -367,15 +367,21 @@ function url(q) {
   // with a stranger nothing is heard or seen until you turn your own on.
   await one.waitForSelector('#mic:visible');
   await one.click('#mic');
-  await two.waitForFunction(function () { const v = window.__idkname.voice(); return v.them && v.state === 'connected'; }, null, { timeout: 20000 });
+  await two.waitForFunction(function () { return window.__idkname.voice().them; }, null, { timeout: 20000 });
+  // Mutual consent gates transmission itself, not only the receiver's speaker.
+  assert.strictEqual(await one.evaluate(function () { const pc = window.__idkname.voice().pc; return pc ? pc.getSenders().filter(function (s) { return s.track && s.track.kind === 'audio'; }).length : 0; }), 0, 'audio track attached before stranger opt-in');
+  assert.strictEqual(await two.evaluate(heardEnergy), 0, 'audio arrived before stranger opt-in');
   assert.strictEqual(await two.evaluate(function () { return window.__idkname.voice().muted; }), true, 'a stranger was heard without asking');
   assert(/ada/.test(await two.textContent('#mic-note')));
   await two.click('#mic');
-  await two.waitForFunction(function () { const v = window.__idkname.voice(); return v.mic && !v.muted; });
+  await two.waitForFunction(function () { const v = window.__idkname.voice(); return v.mic && !v.muted && v.state === 'connected'; }, null, { timeout: 20000 });
+  await one.waitForFunction(heardEnergy, null, { timeout: 20000 });
+  await two.waitForFunction(heardEnergy, null, { timeout: 20000 });
   await one.click('#cam');
   await two.waitForFunction(function () { return window.__idkname.voice().themCam; }, null, { timeout: 20000 });
   await two.waitForTimeout(1500);
   assert.strictEqual(await two.isVisible('#face-0'), false, 'a stranger was seen without asking');
+  assert.strictEqual(await one.evaluate(function () { const pc = window.__idkname.voice().pc; return pc ? pc.getSenders().filter(function (s) { return s.track && s.track.kind === 'video'; }).length : 0; }), 0, 'video track attached before stranger opt-in');
   await two.click('#cam');
   await two.waitForFunction(function () { return !document.getElementById('face-0').hidden && !document.getElementById('face-1').hidden; }, null, { timeout: 20000 });
   await two.screenshot({ path: shots + '/9-matched.png' });
