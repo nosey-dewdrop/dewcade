@@ -57,7 +57,8 @@ async function ensureLegacy(){
  const skin=document.createElement('link');skin.rel='stylesheet';skin.href='/arcade/bitbybit-skin.css';document.head.append(skin);
  try{if(!localStorage.getItem('idkname-palette'))localStorage.setItem('idkname-palette','plum');localStorage.setItem('idkname-lang',lang);}catch{}
  for(const src of ['vendor/qrcode.min.js','net.js','engine.js','bot.js','app.js'])await script(src);
- session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);if(info.code&&info.role==='host'&&!info.connected&&active==='bitbybit'&&$('lobby')&&!$('lobby').hidden&&ticketShown!==info.code){ticketShown=info.code;setTimeout(()=>{if(!$('invite-dialog'))invite();},150);}roomLabel(info);$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;if(game==='arcade')goWorld(options.historyEntry!==false,{fromSession:true});else activate(game,{...options,fromSession:true});});
+ session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);if(info.code&&info.role==='host'&&!info.connected&&active==='bitbybit'&&$('lobby')&&!$('lobby').hidden&&ticketShown!==info.code){ticketShown=info.code;setTimeout(()=>{if(!$('invite-dialog'))invite();},150);}roomLabel(info);$('game-switch').disabled=info.role==='watch';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;if(game==='arcade')goWorld(options.historyEntry!==false,{fromSession:true});else activate(game,{...options,fromSession:true});});
+ session.onData(({payload,player})=>{if(payload?.kind==='want'&&session.info().role==='host'&&player===1&&findGame(payload.game)&&payload.game!==active)activate(payload.game);});
  for(const id of ['chat','face-0','face-1']){const el=$(id),anchor=document.createComment(id+' home');el.before(anchor);mediaHomes.set(el,anchor);}
  $('logo-link').addEventListener('click',e=>e.preventDefault());
  try{if(!localStorage.getItem('idkname-name')&&!arrivingGuest&&$('name')){$('name').value='dew';$('name').dispatchEvent(new Event('input',{bubbles:true}));}}catch{}
@@ -97,7 +98,7 @@ function pattern(id,colors){const k=id+colors.join();if(patterns[k])return patte
 function themeStage(g){const st=$('dew-stage');['--g0','--g1','--g2','--g3','--g4'].forEach((k,i)=>st.style.setProperty(k,g.theme[i]));st.dataset.game=g.id;st.style.setProperty('--stage-pattern',pattern(g.id,['#261f33',g.theme[0],'#3a3047']));}
 async function activate(id,{fromSession=false,quick=false,historyEntry=true,transition=true}={}){
  const g=findGame(id);if(!g)return;
- if(session&&!fromSession&&session.info().game!==id){switchOptions={quick,historyEntry};if(!session.requestSwitch(id)){switchOptions=null;const i=session.info();if(view==='world'){world?.resume?.();world?.returnFrom?.(id);}if(i.role==='guest'){session.send({kind:'want',game:id});status(text(`asked the host to start ${g.name}`,`oda sahibine ${g.name} açmasını sordun`));}else status(text('The room host chooses the next game.','Sonraki oyunu oda sahibi seçer.'));return;}return;}
+ if(session&&!fromSession&&session.info().game!==id){switchOptions={quick,historyEntry};if(!session.requestSwitch(id)){switchOptions=null;const i=session.info();if(view==='world'){world?.resume?.();world?.returnFrom?.(id);}if(i.role==='guest'){session.send({kind:'want',game:id});status(text(`opening ${g.name} for both of you`,`${g.name} ikiniz için açılıyor`));}else status(text('The room host chooses the next game.','Sonraki oyunu oda sahibi seçer.'));return;}return;}
  const token=++generation;
  // Load first while the (zoomed) world is still on screen, so entering never cuts to an empty frame.
  const fromWorld=view==='world';let preload=null;if(fromWorld)document.body.classList.add('entering');
@@ -111,7 +112,7 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
  try{
  if(id==='bitbybit'){await ensureLegacy();if(token!==generation)return;document.body.classList.add('dew-bitbybit');$('active-game').hidden=true;$('legacy-root').hidden=false;$('legacy-root').scrollTop=0;session.resume();if(quick&&$('home')&&!$('home').hidden)$('solo').click();}
  else{const module=preload||await import(id==='ucuca'?'/games/ucuca/index.mjs':`/games/${id}/index.js`);if(token!==generation)return;$('active-game').replaceChildren();adapter=module.mount($('active-game'),{lang,onResult:result,session,initialState:snapshots.get(id),onQuit:()=>goWorld(),theme:g.theme});media(true);}
- if(session){const i=session.info();roomLabel(i);$('game-switch').disabled=!!i.role&&i.role!=='host';}else roomLabel(null);
+ if(session){const i=session.info();roomLabel(i);$('game-switch').disabled=i.role==='watch';}else roomLabel(null);
  }catch(e){status(text('The game could not load. Please try again.','Oyun yüklenemedi. Lütfen tekrar dene.'));console.error(e);}
 }
 async function ensureWorld(){
@@ -126,7 +127,7 @@ let presenceOff=null,chatWatch=null;
 function presence(){
  presenceOff?.();presenceOff=null;world?.setPeers?.([]);
  if(!session||!sharedArcade())return;
- presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='want'&&session.info().role==='host'&&player===1&&findGame(payload.game)){askHost(payload.game);return;}if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'}]);});
+ presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'}]);});
  {const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});session.send({kind:'pos-ask'});}
  if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const who=li.querySelector('b')?.textContent||'',what=li.querySelector('span')?.textContent||'';if(!what)continue;const mine=who===String(i.names?.[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
 }
