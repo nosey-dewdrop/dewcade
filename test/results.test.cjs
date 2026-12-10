@@ -51,8 +51,15 @@ test('POST preserves results under isolated prefix and overrides trust claims', 
 });
 test('POST rejects malformed scores, players, versions and oversized UTF-8 bodies', async () => {
   const h=harness();
-  for (const patch of [{score:0},{score:Infinity},{score:2.5},{score:101},{score:5000001},{players:[]},{players:[{}]},{players:['']},{players:['Ada','Bora']},{mode:'coop',players:['Ada']},{players:Array(6).fill('Ada')},{gameVersion:2},{result:{html:'x'}},{extra:'ş'.repeat(2100)}])assert.equal((await h.request('POST',{...valid,...patch})).code,400);
+  for (const patch of [{score:0},{score:Infinity},{score:2.5},{score:5001},{score:5000001},{players:[]},{players:[{}]},{players:['']},{players:['Ada','Bora']},{mode:'coop',players:['Ada']},{players:Array(6).fill('Ada')},{gameVersion:2},{result:{html:'x'}},{extra:'ş'.repeat(2100)}])assert.equal((await h.request('POST',{...valid,...patch})).code,400);
   assert.equal(h.writes.length,0);
+});
+test('ucuca accepts long chains up to the adapter cap', async () => {
+  const h=harness();
+  assert.equal((await h.request('POST',{...valid,score:150})).code,200);
+  assert.equal(h.handler.parse(h.writes[0][0]).score,150);
+  assert.equal(h.handler.parse(filename({score:5000})).score,5000);
+  assert.equal(h.handler.parse(filename({score:5001})),null);
 });
 test('GET sorts before team deduplication, avoids delimiter collisions and isolates category',async()=>{
   const h=harness();

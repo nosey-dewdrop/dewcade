@@ -2,7 +2,9 @@
 const { list, put } = require('@vercel/blob');
 const MODES = { bitbybit: ['solo', 'coop'], ucuca: ['solo', 'coop'], boop: ['rally', 'versus'], wiggle: ['garden'] };
 const LEVELS = ['normal', 'easy', 'hard', 'mixed'];
-const MAX_SCORE = 5000000, MAX_RATE_KEYS = 1000;
+// ucuca chains are bounded by the adapter's MAX_WORDS (games/ucuca/index.mjs), not by 100.
+const MAX_SCORE = 5000000, MAX_UCUCA_SCORE = 5000, MAX_RATE_KEYS = 1000;
+const maxScore = game => game === 'ucuca' ? MAX_UCUCA_SCORE : MAX_SCORE;
 const cache = new Map(), rates = new Map();
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const clean = value => typeof value === 'string' ? value.replace(/[^\p{L}\p{N} +_.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30) : '';
@@ -30,7 +32,7 @@ function parse(pathname, expectedCategory) {
     const players = JSON.parse(raw.toString('utf8'));
     const score = 9999999999 - Number(inverse), timestamp = Number(time);
     if (!validPlayers(players, game, mode) || players.some(name => clean(name) !== name)) return null;
-    if (!Number.isSafeInteger(score) || score <= 0 || score > (game === 'ucuca' ? 100 : MAX_SCORE) || !Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > Date.now() + 300000) return null;
+    if (!Number.isSafeInteger(score) || score <= 0 || score > maxScore(game) || !Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > Date.now() + 300000) return null;
     return { score, timestamp: new Date(timestamp).toISOString(), players, verification: 'unverified', gameVersion: 1 };
   } catch { return null; }
 }
@@ -80,7 +82,7 @@ module.exports = async (req, res) => {
     }
     const body = input;
     const result = resultValue(body.result);
-    if (!Number.isSafeInteger(body.score) || body.score <= 0 || body.score > (body.game === 'ucuca' ? 100 : MAX_SCORE) || !validPlayers(body.players, body.game, body.mode) || result === null || (body.gameVersion !== undefined && body.gameVersion !== 1) || Buffer.byteLength(JSON.stringify(body), 'utf8') > 4096) return res.status(400).json({ error: 'invalid result' });
+    if (!Number.isSafeInteger(body.score) || body.score <= 0 || body.score > maxScore(body.game) || !validPlayers(body.players, body.game, body.mode) || result === null || (body.gameVersion !== undefined && body.gameVersion !== 1) || Buffer.byteLength(JSON.stringify(body), 'utf8') > 4096) return res.status(400).json({ error: 'invalid result' });
     const players = body.players.map(clean);
     const forwarded = req.headers?.['x-forwarded-for'];
     const ip = (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : 'unknown').slice(0, 128);

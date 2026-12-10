@@ -6,8 +6,11 @@ import { readFile } from 'node:fs/promises';
 
 class Node {
   children=[];
-  style={};
-  append(...nodes){for(const node of nodes){this.children.push(node);node.parent=this;}}
+  style={setProperty(key,value){this[key]=value;}};
+  classList={add(){},remove(){},contains(){return false;}};
+  append(...nodes){for(const node of nodes){if(node.parent)node.parent.children=node.parent.children.filter(n=>n!==node);this.children.push(node);node.parent=this;}}
+  addEventListener(){}
+  querySelector(){return null;}
   replaceChildren(...nodes){this.children=[];this.append(...nodes);}
   setAttribute(name,value){this[name]=value;}
   focus(){}
@@ -15,7 +18,8 @@ class Node {
 }
 function environment() {
   const data=new Map();
-  globalThis.document={createElement:()=>new Node()};
+  globalThis.document={createElement:()=>new Node(),createTextNode:text=>Object.assign(new Node(),{textContent:text})};
+  globalThis.requestAnimationFrame=()=>0;
   globalThis.window={localStorage:{getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)}};
   globalThis.fetch=async url=>({ok:true,text:()=>readFile(url,'utf8')});
   return {root:new Node(),data};
@@ -26,7 +30,7 @@ test('snapshot, finish, remount and destroy preserve one legacy record',()=>{
   const {root,data}=environment();let results=0;
   let adapter=mount(root,{initialState:initial,onResult:()=>results++});
   const snapshot=adapter.snapshot();
-  assert.deepEqual(snapshot,initial);
+  assert.deepEqual(snapshot,{...initial,by:[0,0]});
   adapter.finish();adapter.finish();adapter.destroy();adapter.destroy();
   assert.equal(results,1);assert.equal(root.children.length,0);
   adapter=mount(root,{initialState:snapshot,onResult:()=>results++});
@@ -36,7 +40,7 @@ test('snapshot, finish, remount and destroy preserve one legacy record',()=>{
   assert.equal(saved.length,1);assert.deepEqual(saved[0].kelimeler,initial.words);
 });
 
-function find(node,cls){return node.className===cls?node:node.children.map(child=>find(child,cls)).find(Boolean);}
+function find(node,cls){return String(node.className||'').split(' ').includes(cls)?node:node.children.map(child=>find(child,cls)).find(Boolean);}
 async function dictionaryReady(root){for(let i=0;i<100;i++){if(!find(root,'ucuca-add').disabled)return;await new Promise(resolve=>setTimeout(resolve,2));}throw Error('dictionary not ready');}
 
 test('duplicate host state preserves typed guest draft; only own accepted input or reset clears it',async()=>{
@@ -93,4 +97,71 @@ test('guest trusts only host snapshots and unsubscribes when destroyed',()=>{
   assert.deepEqual(adapter.snapshot().words,initial.words);
   assert.equal(adapter.snapshot().language,'tr');
   adapter.destroy();assert.equal(unsubscribed,1);
+});
+
+// Two adapters joined by an in-memory relay that copies payloads like the network does.
+function relay() {
+  const listeners = { host: new Set(), guest: new Set() }, log = [];
+  const seat = (role, me) => ({
+    info: () => ({ role, me, names: ['ada', 'bora'], connected: true }),
+    send(payload) {
+      const text = JSON.stringify(payload);
+      log.push({ from: role, type: payload.type, bytes: new TextEncoder().encode(text).length });
+      for (const fn of listeners[role === 'host' ? 'guest' : 'host']) fn({ payload: JSON.parse(text), player: me });
+      return true;
+    },
+    onData(fn) { listeners[role].add(fn); return () => listeners[role].delete(fn); },
+  });
+  return { host: seat('host', 0), guest: seat('guest', 1), log };
+}
+async function realChain(start, length) {
+  const { load } = await import('./core/tr.mjs');
+  const { sonHarf } = await import('./core/kural.mjs');
+  const common = (await load()).IPUCU.split('\n');
+  const chain = [start];
+  while (chain.length < length) {
+    const letter = sonHarf(chain.at(-1));
+    const options = common.filter(w => w[0] === letter && !chain.includes(w));
+    const word = options.find(w => common.some(n => n[0] === sonHarf(w) && !chain.includes(n) && n !== w));
+    assert.ok(word, 'chain continues after ' + chain.at(-1));
+    chain.push(word);
+  }
+  return chain;
+}
+
+test('room chains grow past 100 words with one small message per move and a byte-capped catch-up', async () => {
+  const { root: hostRoot } = environment();
+  const guestRoot = new Node();
+  const net = relay();
+  const results = [];
+  const recordId = '2026-12-10T18:00:00.000Z';
+  const host = mount(hostRoot, { session: net.host, onResult: r => results.push(r), initialState: { language: 'tr', words: ['elma'], rights: 3, hinted: [], hintStep: 0, hintWord: null, recordId } });
+  await dictionaryReady(hostRoot);
+  const chain = await realChain('elma', 152);
+  const play = (root, word) => { find(root, 'ucuca-input').value = word; find(root, 'ucuca-form').onsubmit({ preventDefault() {} }); };
+  for (const word of chain.slice(1, 61)) play(hostRoot, word);
+  assert.equal(host.snapshot().words.length, 61);
+
+  const guest = mount(guestRoot, { lang: 'en', session: net.guest });
+  await dictionaryReady(guestRoot);
+  assert.deepEqual(find(guestRoot, 'ucuca-chain').children.map(li => li.children.map(t => t.textContent).join('')), chain.slice(0, 61), 'late guest receives the chain so far');
+  chain.slice(61).forEach((word, i) => play(i % 2 ? hostRoot : guestRoot, word));
+  assert.deepEqual(host.snapshot().words, chain, 'host keeps all 152 words; no 100-word cap');
+  assert.deepEqual(guest.snapshot().words, chain, 'guest stays in sync through per-move deltas');
+  assert.equal(find(guestRoot, 'ucuca-input').value, '', 'accepted guest word clears its own draft');
+
+  const moves = net.log.filter(m => m.type === 'ucuca-add'), states = net.log.filter(m => m.type === 'ucuca-state');
+  assert.equal(moves.length, 151);
+  assert.ok(Math.max(...moves.map(m => m.bytes)) < 160, 'each move is one small delta: ' + Math.max(...moves.map(m => m.bytes)));
+  assert.ok(states.length <= 2 && Math.max(...states.map(m => m.bytes)) <= 12000, 'full state only on join/ready');
+
+  const { sonHarf } = await import('./core/kural.mjs');
+  const twin = chain.find(w => w[0] === sonHarf(chain.at(-1)));
+  assert.ok(twin);
+  const before = net.log.length;
+  play(guestRoot, twin);
+  assert.equal(net.log.length, before, 'no message sent for a local duplicate');
+  assert.match(find(guestRoot, 'ucuca-status').textContent, /zincirde/, 'duplicate explained locally without a round trip');
+  host.destroy(); guest.destroy();
+  assert.equal(results.at(-1).score, 151);
 });
