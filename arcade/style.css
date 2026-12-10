@@ -25,7 +25,7 @@ body:not(.on-world) #world-host{visibility:hidden}
 #hud-menu{right:0;left:auto}
 #hud-menu .menu-only{display:inline-flex}
 .hud-actions .px-btn{white-space:nowrap}
-@media (min-width:761px){body.on-world .wordmark{visibility:hidden}}
+body.on-world .wordmark{visibility:hidden}
 .hud-actions .px-btn.small{font-size:22px;padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*4)}
 /* world keys are wooden signs hanging from the ceiling on two ropes */
 #dew-hud{padding-top:0}
