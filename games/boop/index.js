@@ -2,21 +2,21 @@
 // simulates (games/boop/core.js), the guest sends only its critter position and
 // renders validated snapshots. Solo play is with a bot partner or opponent.
 import { PAL, text, rect, crisp, reducedMotion } from '../common/pixel.js';
-import { sfx, sfxEnabled, setSfx, onSfxChange } from '../common/sfx.js';
+import { sfx } from '../common/sfx.js';
 import { overlay, best, theme, h } from '../common/screens.js';
 import * as C from './core.js';
 import * as A from './art.js';
 
 const STR = {
   en: {
-    tagline: 'A nose-boop rally on the lily pond.', coop: 'co-op rally', coopDesc: 'one rally, shared hearts. the pond gets darker as you go.',
+    who: "who's playing?", coop: 'co-op rally', coopDesc: 'one rally, shared hearts. the pond gets darker as you go.',
     versus: 'versus', versusDesc: 'first to 7. a turtle drifts in the middle.', bot: 'bot', diffs: { easy: 'easy', normal: 'normal', hard: 'hard' },
     partner: 'moss the frog plays with you.', withFriend: n => `playing with ${n}`, start: 'start', hostPicks: 'the host picks',
-    keysL: 'W S or ↑ ↓ to move, boop off-centre to angle, P to pause', keysP: 'A D or ← → to move, boop off-centre to angle, P to pause',
+    keysL: 'w s or ↑ ↓ to move, boop off-centre to angle, p to pause', keysP: 'a d or ← → to move, boop off-centre to angle, p to pause',
     keysTouch: 'drag along the dock to move, boop off-centre to angle', rally: 'rally', level: n => `lv ${n}`,
     stages: ['golden hour', 'dusk', 'evening', 'night', 'lantern night'], levelUp: n => `level ${n}`,
     gateIn: 'the reeds drift in', gateNarrow: 'the gap narrows', gateHop: 'watch the lanterns', heartUp: '+1 ♥',
-    pausedBy: 'The host paused the rally.', paused: 'Paused', pause: 'pause', sound: 'sound', you: 'you', host: 'host', friend: 'friend',
+    pausedBy: 'the host paused the rally.', paused: 'paused', pause: 'pause', you: 'you', host: 'host', friend: 'friend',
     restTitle: 'the rally rests', restLabel: 'returns together', reached: (s, n) => `reached ${s}, longest clean streak ${n}`, newBadges: 'new badges',
     win: 'you win!', lose: n => `${n} wins`, firstTo: 'first to 7, and it was you', nextTime: 'one more match?', longRally: n => `longest rally ${n}`, newBestRally: 'new best rally!', bestRally: n => `best rally ${n}`,
     again: 'play again', waitAgain: 'the host starts the next one', dock: 'drag here', newAch: a => `★ ${a} (new)`,
@@ -24,14 +24,14 @@ const STR = {
     aria: 'boop: lily pond rally'
   },
   tr: {
-    tagline: 'Nilüfer gölünde burunla sektirmece.', coop: 'ortak ralli', coopDesc: 'tek ralli, ortak kalpler. oynadıkça göl kararır.',
+    who: 'kim oynuyor?', coop: 'ortak ralli', coopDesc: 'tek ralli, ortak kalpler. oynadıkça göl kararır.',
     versus: 'karşılıklı', versusDesc: "7'ye ilk varan kazanır. ortada bir kaplumbağa süzülür.", bot: 'bot', diffs: { easy: 'kolay', normal: 'normal', hard: 'zor' },
     partner: 'kurbağa moss seninle oynar.', withFriend: n => `${n} ile oynuyorsun`, start: 'başla', hostPicks: 'oda sahibi seçer',
-    keysL: 'W S veya ↑ ↓ ile hareket, açı için kenarla dokun, P ile mola', keysP: 'A D veya ← → ile hareket, açı için kenarla dokun, P ile mola',
+    keysL: 'w s veya ↑ ↓ ile hareket, açı için kenarla dokun, p ile mola', keysP: 'a d veya ← → ile hareket, açı için kenarla dokun, p ile mola',
     keysTouch: 'iskelede sürükle, açı için kenarla dokun', rally: 'ralli', level: n => `sv ${n}`,
     stages: ['altın saat', 'alacakaranlık', 'akşam', 'gece', 'fener gecesi'], levelUp: n => `seviye ${n}`,
     gateIn: 'sazlar süzülüyor', gateNarrow: 'aralık daralıyor', gateHop: 'fenerlere bak', heartUp: '+1 ♥',
-    pausedBy: 'Oda sahibi ralliyi durdurdu.', paused: 'Mola', pause: 'mola', sound: 'ses', you: 'sen', host: 'oda sahibi', friend: 'arkadaş',
+    pausedBy: 'oda sahibi ralliyi durdurdu.', paused: 'mola', pause: 'mola', you: 'sen', host: 'oda sahibi', friend: 'arkadaş',
     restTitle: 'ralli dinleniyor', restLabel: 'birlikte vuruş', reached: (s, n) => `${s} vaktine vardınız, en uzun temiz seri ${n}`, newBadges: 'yeni rozetler',
     win: 'kazandın!', lose: n => `${n} kazandı`, firstTo: '7 sayıya ilk sen vardın', nextTime: 'bir maç daha?', longRally: n => `en uzun ralli ${n}`, newBestRally: 'yeni ralli rekoru!', bestRally: n => `ralli rekoru ${n}`,
     again: 'tekrar', waitAgain: 'sıradakini oda sahibi başlatır', dock: 'buradan sürükle', newAch: a => `★ ${a} (yeni)`,
@@ -49,8 +49,7 @@ const CSS = `
 .boop-sp{flex:1}
 .boop-hearts{display:inline-flex;gap:calc(var(--u)*1);align-items:center;align-self:center}
 .boop-icon{image-rendering:pixelated;display:block}
-.boop-hud .px-btn .boop-icon{width:calc(var(--u)*8);height:calc(var(--u)*7)}
-#boop-pause .boop-icon{width:calc(var(--u)*5)}
+#boop-pause .boop-icon{width:calc(var(--u)*5);height:calc(var(--u)*7)}
 .boop-hearts .boop-icon{width:calc(var(--u)*7);height:calc(var(--u)*6)}
 .boop-score.bump b{animation:px-pop .25s steps(3)}
 .boop-hearts.hurt{animation:boop-hurt .4s steps(4)}
@@ -64,7 +63,8 @@ const CSS = `
 .boop-pad.used span{visibility:hidden}
 .boop-knob{position:absolute;top:50%;width:calc(var(--u)*26);height:calc(var(--u)*24);margin:calc(var(--u)*-13) 0 0 calc(var(--u)*-13)}
 .boop-knob canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-.boop-title-art{display:block;margin:0 auto calc(var(--u)*2);image-rendering:pixelated}
+.boop .px-art canvas.boop-art{width:120px;height:112px}
+@media (max-width:640px){.boop .px-art canvas.boop-art{width:90px;height:84px}}
 .boop-bot{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*3);margin:calc(var(--u)*2) 0;font-size:18px}
 .boop-bot[hidden]{display:none}
 .boop-ach{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*2);margin:calc(var(--u)*2) 0}
@@ -98,9 +98,8 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const scoreOther = h('span', { class: 'boop-label' });
   const scorePlate = h('div', { class: 'px-plate boop-score', id: 'boop-score', 'aria-live': 'polite' }, scoreLabel, scoreValue, scoreOther);
   const hearts = h('div', { class: 'px-plate boop-hearts', role: 'img' });
-  const muteBtn = h('button', { class: 'px-btn small', type: 'button', id: 'boop-mute', 'aria-label': T.sound });
   const pauseBtn = h('button', { class: 'px-btn small', type: 'button', id: 'boop-pause', 'aria-label': T.pause }, icon(I.pause, true));
-  const hud = h('div', { class: 'boop-hud' }, modePlate, scorePlate, hearts, h('span', { class: 'boop-sp' }), muteBtn, pauseBtn);
+  const hud = h('div', { class: 'boop-hud' }, modePlate, scorePlate, hearts, h('span', { class: 'boop-sp' }), pauseBtn);
   const cv = h('canvas', { class: 'boop-cv', width: 320, height: 180, tabindex: '0', 'aria-label': T.aria });
   const stage = h('div', { class: 'boop-stage' }, cv);
   const knobArt = document.createElement('canvas'); knobArt.width = 26; knobArt.height = 24;
@@ -113,10 +112,6 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const ctx = crisp(cv.getContext('2d'));
   const ov = overlay(stage, { lang });
 
-  const renderMute = () => { muteBtn.replaceChildren(icon(sfxEnabled() ? I.sound : I.mute, true)); muteBtn.setAttribute('aria-pressed', String(!sfxEnabled())); };
-  renderMute();
-  const offSfx = onSfxChange(renderMute);
-  muteBtn.addEventListener('click', () => { setSfx(!sfxEnabled()); if (sfxEnabled()) sfx.click(); }, opt);
 
   // ---- state ------------------------------------------------------------------
   let s = C.create('rally', 'normal');
@@ -204,7 +199,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
         splash = { x, y, t: 0 };
         if (!still) shake = .22;
         mood(e.i, s.mode === 'versus' ? 'sad' : 'oops', 1.3); mood(1 - e.i, s.mode === 'versus' ? 'happy' : 'oops', 1);
-        sfx.back(-7); trail.length = 0; break;
+        lastMiss = e.i; sfx.back(-7); trail.length = 0; break;
       }
       case 'serve': sfx.pop(voice(s.serve)); break;
       case 'bump': turtleSpin = .4; burst(x, y, 5, ['lf4', 'lf3', 'go4'], 35); sfx.place(-5); break;
@@ -217,7 +212,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       }
     }
   }
-  let ballSq = { t: 0, a: 'h' }, splash = null;
+  let ballSq = { t: 0, a: 'h' }, splash = null, lastMiss = 0;
 
   // ---- input ----------------------------------------------------------------------------------
   const AXIS = { l: { ArrowUp: -1, w: -1, W: -1, ArrowDown: 1, s: 1, S: 1 }, p: { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 } };
@@ -314,16 +309,20 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   }
 
   // ---- overlays --------------------------------------------------------------------------------------
-  function titleArt() {
-    const c = document.createElement('canvas'); c.width = 72; c.height = 30; c.className = 'boop-title-art'; c.style.width = '216px'; c.style.height = '90px';
+  // Two little critter portraits for the overlay's art slot; moods tell the story.
+  function critterArt(kind, mood, splash) {
+    const c = document.createElement('canvas'); c.width = 30; c.height = 28; c.className = 'boop-art';
     const x = c.getContext('2d'); if (!x?.fillRect) return c;
-    crisp(x); const st = A.STAGES[0];
-    rect(x, 0, 0, 72, 30, st.water[1]); for (let i = 0; i < 14; i++) rect(x, (i * 23) % 70, 18 + (i * 7) % 11, 3, 1, st.water[2]);
-    A.critter(x, 0, 14, 16, { t: 0, axis: 'h', face: [2, 0], look: [1, 0], mood: 'happy' });
-    A.critter(x, 1, 58, 16, { t: 0, axis: 'h', face: [-2, 0], look: [-1, 0] });
-    A.ball(x, 36, 11, {}); rect(x, 30, 12, 2, 1, 'go3'); rect(x, 26, 13, 1, 1, 'go2');
+    crisp(x); const st = A.STAGES[0], look = kind ? -1 : 1;
+    A.ring(x, 15, 24, 12, 2, st.water[2]);
+    if (splash) {
+      A.ring(x, 15, 24, 14, 3, 'te4');
+      for (const [dx, dy, c2] of [[-13, -6, 'te5'], [-11, -9, 'cr0'], [12, -7, 'te5'], [10, -10, 'cr0'], [-14, -2, 'te4'], [13, -3, 'te4']]) rect(x, 15 + dx, 22 + dy, 1, 2, c2);
+    }
+    A.critter(x, kind, 15, splash ? 15 : 14, { t: kind * 2, axis: 'h', face: [look * 2, 0], look: [look, 0], mood });
     return c;
   }
+  const pairArt = (m0, m1, splash = -1) => [critterArt(0, m0, splash === 0), critterArt(1, m1, splash === 1)];
   function showTitle() {
     const conn = online(), isGuest = guest(), friend = info().names?.[seat() ? 0 : 1] || T.friend;
     let mode = pick.mode, diff = pick.diff;
@@ -340,14 +339,14 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     };
     render();
     const startBtn = h('button', { class: 'px-btn primary', type: 'button', id: 'boop-start', disabled: isGuest, onclick: () => { if (guest()) return; sfx.start(); begin(mode, diff); } }, isGuest ? T.hostPicks : T.start);
-    const panel = h('div', { class: 'px-panel dark' }, titleArt(), h('h2', {}, 'boop'), h('p', {}, T.tagline), list, botRow, note,
+    const panel = h('div', { class: 'px-panel dark' }, h('div', { class: 'px-art' }, pairArt('happy', 'idle')), h('h2', {}, T.who), list, botRow, note,
       h('div', { class: 'px-actions' }, startBtn), h('p', { class: 'px-keys' }, coarse ? T.keysTouch : lay.port ? T.keysP : T.keysL));
     ov.el.replaceChildren(panel); ov.el.hidden = false;
     requestAnimationFrame(() => (isGuest ? null : startBtn)?.focus?.({ preventScroll: true }));
   }
   function showPause() {
-    if (guest()) { ov.message(T.paused, T.pausedBy, []); return; }
-    ov.pause({ note: coarse ? T.keysTouch : lay.port ? T.keysP : T.keysL, onResume: () => togglePause(), onRestart: () => begin(s.mode, s.diff), onQuit: quit });
+    if (guest()) { ov.message(T.paused, T.pausedBy, [], pairArt('sleep', 'sleep')); return; }
+    ov.pause({ art: pairArt('sleep', 'sleep'), note: coarse ? T.keysTouch : lay.port ? T.keysP : T.keysL, onResume: () => togglePause(), onRestart: () => begin(s.mode, s.diff), onQuit: quit });
   }
   function showResult() {
     const me = seat(), fresh = achievements(), lines = [];
@@ -356,12 +355,14 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if (s.mode === 'rally') {
       const b = best('boop', 'rally', s.score);
       lines.unshift(T.reached(T.stages[A.stageFor('rally', s.level)], s.stats.bestStreak));
-      ov.result({ title: T.restTitle, score: s.score, label: T.restLabel, best: b.prev, isBest: b.isBest, lines, onAgain: again, onQuit: quit, againLabel: T.again });
+      const art = b.isBest ? pairArt('happy', 'happy') : lastMiss ? pairArt('sleep', 'sad', 1) : pairArt('sad', 'sleep', 0);
+      ov.result({ art, title: T.restTitle, score: s.score, label: T.restLabel, best: b.prev, isBest: b.isBest, lines, onAgain: again, onQuit: quit, againLabel: T.again });
     } else {
       const won = s.points[me] >= C.TO_WIN, other = online() ? (info().names?.[1 - me] || T.friend) : 'moss';
       const b = best('boop', 'versus-rally', s.longest);
       lines.unshift(...[T.longRally(s.longest), b.isBest ? T.newBestRally : b.prev ? T.bestRally(b.prev) : ''].filter(Boolean));
-      ov.result({ title: won ? T.win : T.lose(other), score: `${s.points[me]} : ${s.points[1 - me]}`, label: won ? T.firstTo : T.nextTime, lines, onAgain: again, onQuit: quit, againLabel: T.again });
+      const winner = won ? me : 1 - me, art = winner === 0 ? pairArt('happy', 'sad', 1) : pairArt('sad', 'happy', 0);
+      ov.result({ art, title: won ? T.win : T.lose(other), score: `${s.points[me]} : ${s.points[1 - me]}`, label: won ? T.firstTo : T.nextTime, lines, onAgain: again, onQuit: quit, againLabel: T.again });
     }
     // new badges sit together on one shelf above the buttons
     if (fresh.length) {
@@ -535,7 +536,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   syncOverlay();
 
   return {
-    destroy() { dead = true; cancelAnimationFrame(raf); abort.abort(); off?.(); offSfx?.(); ro?.disconnect(); ov.hide(); container.replaceChildren(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); abort.abort(); off?.(); ro?.disconnect(); ov.hide(); container.replaceChildren(); },
     pause() { keys.clear(); if (!guest() && (s.phase === 'play' || s.phase === 'serve') && !s.paused) { s.paused = true; sysPaused = true; broadcast(); } },
     resume() { last = performance.now(); if (!guest() && sysPaused) { sysPaused = false; s.paused = false; broadcast(); } },
     snapshot() { return !guest() && (s.phase === 'play' || s.phase === 'serve') ? structuredClone(s) : null; }

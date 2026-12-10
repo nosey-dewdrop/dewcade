@@ -75,6 +75,13 @@ test('wiggle: host applies only well-formed directions from the guest seat',()=>
   h.message({kind:'direction',d:[0,1]},0);h.step(14);assert.deepEqual(h.last('state').state.snakes[1].d,[-1,0],'malformed or wrong-seat input is ignored');
   h.message({kind:'direction',d:[0,1]});h.step(14);assert.deepEqual(h.last('state').state.snakes[1].d,[0,1]);h.game.destroy();
 });
+test('wiggle: an idle partner gets a gentle autopilot instead of spending the shared hearts',()=>{
+  const h=wigglePlaying();h.step(900);const st=h.last('state').state;
+  assert.equal(st.hearts,W.HEARTS,'idle worms keep out of walls and bushes');assert.deepEqual(st.snakes.map(a=>a.au),[true,true]);
+  h.message({kind:'direction',d:st.snakes[1].d[0]?[0,1]:[1,0]});h.step(14);assert.equal(h.last('state').state.snakes[1].au,false,'steering again hands control back');
+  h.game.destroy();
+  const solo=wigglePlaying('host',{connected:false});solo.step(400);assert.deepEqual(solo.last('state')?.state.snakes.map(a=>a.au)??[false,false],[false,false],'solo: fern stays the bot, no idle autopilot');solo.game.destroy();
+});
 test('wiggle: the last bite blooms the garden, reports once and offers a replay',()=>{
   const s=W.newGame(24,16,()=>0.3);s.on=true;s.bites=W.BLOOM_AT-1;s.stage=W.STAGE_AT.length-1;
   const [hx,hy]=s.snakes[0].body[0];s.food=[{x:hx+1,y:hy,k:'berry',t:0}];

@@ -44,9 +44,9 @@ function emit(s, k, i = 0, x = s.x, y = s.y) {
 }
 
 // ---- speeds ---------------------------------------------------------------
-export const baseSpeed = s => s.mode === 'versus' ? 138 : 128 + (s.level - 1) * 14;
+export const baseSpeed = s => s.mode === 'versus' ? 205 : 128 + (s.level - 1) * 14;
 export function hitSpeed(s) {
-  if (s.mode === 'versus') return Math.min(345, 150 + s.rally * 12);
+  if (s.mode === 'versus') return Math.min(400, 220 + s.rally * 28);
   return Math.min(300 + Math.max(0, s.level - 10) * 6, baseSpeed(s) + Math.min(40, s.rally * 2));
 }
 
