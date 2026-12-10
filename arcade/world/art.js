@@ -587,6 +587,55 @@ export function counter() {
   return P.c;
 }
 
+// coat rack by the door: a dripping yellow raincoat, a striped scarf, a hat
+export function coatRack() {
+  const P = pen(18, 42);
+  P.r(8, 4, 2, 35, 'wd2').r(8, 4, 1, 35, 'wd3');
+  P.r(7, 2, 4, 2, 'wd4').p(7, 2, 'wd5');
+  P.r(3, 6, 12, 1, 'wd2').p(3, 5, 'wd2').p(14, 5, 'wd2');
+  P.r(4, 39, 10, 1, 'wd2').r(3, 40, 3, 2, 'wd1').r(12, 40, 3, 2, 'wd1').r(7, 40, 4, 1, 'wd1');
+  // hat on the knob
+  P.g(['..aaaa..', '.abbbbc.', 'dddddddd'], { a: 'te3', b: 'te2', c: 'te1', d: 'te1' }, 5, 0);
+  // raincoat on the left hook
+  P.g(['..kggk...', '.kgGggk..', 'kgGgggggk', 'kgGgyggqk', 'kgGgggggk', 'kgGgyggqk', 'kgGgggqgk', 'kgGgggqgk', 'kgggggqgk', 'kgGgggqqk', 'kgGggggqk', 'kggggggqk', 'kgggggqqk', 'kgggggqqk', '.kqqqqqk.', '..kkkkk..'],
+    { k: 'go1', g: 'go3', G: 'go4', q: 'go2', y: 'wd1' }, 0, 6);
+  P.p(3, 23, 'nt4').p(5, 25, 'nt3');
+  // scarf on the right hook
+  for (let y = 7; y < 21; y++) {
+    P.r(12, y, 3, 1, y % 4 < 2 ? 'ro3' : 'cr1').p(14, y, y % 4 < 2 ? 'ro2' : 'cr2');
+  }
+  P.r(12, 21, 3, 1, 'cr2');
+  return P.c;
+}
+
+// small bench under the window with a cushion and a stack of comics
+export function bench() {
+  const P = pen(38, 18);
+  P.r(0, 6, 38, 1, 'wd5').r(0, 7, 38, 3, 'wd4').r(0, 10, 38, 2, 'wd2').r(0, 12, 38, 1, 'ink1');
+  P.r(2, 13, 3, 5, 'wd1').r(33, 13, 3, 5, 'wd1').r(2, 13, 1, 5, 'wd2').r(33, 13, 1, 5, 'wd2');
+  P.g(['.rrrrrrrr.', 'rRRrrrrrrq', 'rRrrrrrrrq', '.qqqqqqqq.'], { r: 'ro3', R: 'ro4', q: 'ro2' }, 3, 3);
+  P.r(22, 3, 10, 1, 'te3').r(22, 4, 10, 1, 'cr1').r(23, 5, 10, 1, 'ro2').r(22, 6, 10, 1, 'go3').p(22, 3, 'te4');
+  return P.c;
+}
+
+// low tea table on the rug: a card game in progress, two cups, a snack bowl
+export function lowTable() {
+  const P = pen(30, 14);
+  P.el(15, 6, 14, 5, 'wd2').el(15, 5, 14, 5, 'wd4').r(5, 1, 14, 1, 'wd5');
+  P.r(5, 10, 2, 4, 'wd1').r(23, 10, 2, 4, 'wd1').r(5, 13, 2, 1, 'ink1').r(23, 13, 2, 1, 'ink1');
+  P.r(8, 3, 4, 5, 'cr0').r(9, 4, 2, 1, 'ro3').p(9, 6, 'ro3').r(13, 4, 4, 5, 'cr1').p(14, 5, 'ink1').p(15, 7, 'ink1');
+  P.r(12, 2, 3, 2, 'te3').r(18, 3, 3, 3, 'cr0').r(18, 3, 3, 1, 'wd1').r(22, 4, 3, 3, 'cr0').r(22, 4, 3, 1, 'go2');
+  P.el(15, 8, 3, 1, 'co2').p(14, 7, 'go3').p(16, 7, 'go4');
+  return P.c;
+}
+export function floorCushion(k = 'go') {
+  const R = { go: ['go4', 'go3', 'go2', 'go1'], te: ['te4', 'te3', 'te2', 'te1'], ro: ['ro4', 'ro3', 'ro2', 'ro1'] }[k];
+  const P = pen(16, 10);
+  P.r(1, 0, 14, 1, R[3]).r(0, 1, 16, 6, R[3]).r(1, 1, 14, 5, R[1]).r(1, 1, 14, 1, R[0]).r(1, 1, 1, 4, R[0]);
+  P.r(0, 7, 16, 2, R[2]).r(1, 9, 14, 1, R[3]).p(7, 3, R[2]).p(8, 3, R[2]);
+  return P.c;
+}
+
 export function clock() {
   const P = pen(13, 13);
   P.el(6.5, 6.5, 6, 6, 'wd1').el(6.5, 6.5, 5, 5, 'cr1').el(6.5, 6.5, 4, 4, 'cr0');
@@ -840,32 +889,57 @@ const BACK_BODY = [
   '..kvvvvvvvvvvk..'
 ];
 const SIDE_HAT = [
-  '.........PP.....',
-  '........pPPp....',
-  '....ohhhhpho....',
-  '...ohHHhhhhho...',
-  '..ocRcRcRcRcRo..',
-  '..oRcRcRcRcRco..'
+  '........PP......',
+  '.......pPPp.....',
+  '.....ohhpphho...',
+  '....ohHHhhhhho..',
+  '...ocRcRcRcRco..',
+  '...oRcRcRcRcRo..'
 ];
 const SIDE_HEAD = [
-  '..kaaaaaaaaaaak.',
-  '.kssaaaaaaaaaak.',
-  '.ksssaaaaAaaaak.',
-  '.ksesaaaaaaaaak.',
-  'kSssCaaaaaaaak..',
-  '.kssmsaaaaaak...',
-  '..kSssssaaak....'
+  '...kaaaaaaaaaak.',
+  '..ksssaaaaaaaak.',
+  '..kssssaasSaaak.',
+  '.ksesssaaSsaaak.',
+  'kSssCssaaaaaak..',
+  '.ksmssaaaaaak...',
+  '..kSsssaaak.....'
 ];
-const SIDE_BLINK = SIDE_HEAD.slice();
-SIDE_BLINK[3] = '.ksssaaaaaaaaak.';
+const SIDE_BLINK = [
+  '...kaaaaaaaaaak.',
+  '..ksssaaaaaaaak.',
+  '..kssssaasSaaak.',
+  '.ksSsssaaSsaaak.',
+  'kSssCssaaaaaak..',
+  '.ksmssaaaaaak...',
+  '..kSsssaaak.....'
+];
 const SIDE_BODY = [
-  '...kfFFffffgk...',
-  '...kTtttttuuk...',
-  '...kTttuttuuk...',
-  '...kTttuttuuk...',
-  '...kTttsttuuk...',
-  '...kTttttttuk...',
-  '...kvvvvvvvvk...'
+  '...kfFFfffgk....',
+  '...kTttttuuk....',
+  '...kTttuttuk....',
+  '...kTttuttuk....',
+  '...kTttuttuk....',
+  '...kTttsttuk....',
+  '...kvvvvvvvk....'
+];
+const SIDE_BODY_A = [
+  '...kfFFfffgk....',
+  '...kTttttuuk....',
+  '...kTtutttuk....',
+  '...kTuttttuk....',
+  '...ksTtttttk....',
+  '...kTtttttuk....',
+  '...kvvvvvvvk....'
+];
+const SIDE_BODY_B = [
+  '...kfFFfffgk....',
+  '...kTttttuuk....',
+  '...kTttttutk....',
+  '...kTtttttuk....',
+  '...kTtttttsk....',
+  '...kTttttttk....',
+  '...kvvvvvvvk....'
 ];
 const LEG = {
   down: ['.knnk', '.knnk', 'kWwwk', 'kkkkk'],
@@ -876,9 +950,9 @@ function legsFront(l, r) {
   return [0, 1, 2, 3].map(i => '..' + L[i] + '..' + R[i] + '..');
 }
 const SIDE_LEGS = {
-  stand: ['....knnnk.......', '....knnnk.......', '...kWwwwk.......', '...kkkkkk.......'],
-  a: ['...knnkkNNk.....', '..knnk..kNNk....', '.kWwwk...kWwk...', '.kkkkk...kkkk...'],
-  b: ['....knNNk.......', '...knkkNk.......', '..kWwwkWwk......', '..kkkkkkkk......']
+  stand: ['....knnnnk......', '....knnnnk......', '...kWwwwwk......', '...kkkkkkk......'],
+  a: ['...kNNk.knnk....', '..kNNk...knnk...', '.kWwwk...kWwk...', '.kkkkk...kkkk...'],
+  b: ['...knnk.kNNk....', '..knnk...kNNk...', '.kWwwk...kWwk...', '.kkkkk...kkkk...']
 };
 export function playerFrames() {
   const mk = rows => {
@@ -886,12 +960,12 @@ export function playerFrames() {
   };
   const front = (head, legs) => mk([...HAT, ...head, ...FRONT_BODY, ...legs]);
   const back = legs => mk([...HAT, ...BACK_HEAD, ...BACK_BODY, ...legs]);
-  const side = (head, legs) => mk([...SIDE_HAT, ...head, ...SIDE_BODY, ...legs]);
+  const side = (head, legs, body = SIDE_BODY) => mk([...SIDE_HAT, ...head, ...body, ...legs]);
   const stand = legsFront('down', 'down'), wa = legsFront('up', 'down'), wb = legsFront('down', 'up');
   const F = {
     down: [front(FRONT_HEAD, stand), front(FRONT_HEAD, wa), front(FRONT_HEAD, stand), front(FRONT_HEAD, wb)],
     up: [back(stand), back(wa), back(stand), back(wb)],
-    left: [side(SIDE_HEAD, SIDE_LEGS.stand), side(SIDE_HEAD, SIDE_LEGS.a), side(SIDE_HEAD, SIDE_LEGS.stand), side(SIDE_HEAD, SIDE_LEGS.b)],
+    left: [side(SIDE_HEAD, SIDE_LEGS.stand), side(SIDE_HEAD, SIDE_LEGS.a, SIDE_BODY_A), side(SIDE_HEAD, SIDE_LEGS.stand), side(SIDE_HEAD, SIDE_LEGS.b, SIDE_BODY_B)],
     blinkDown: front(BLINK_HEAD, stand),
     blinkLeft: side(SIDE_BLINK, SIDE_LEGS.stand)
   };
@@ -903,84 +977,86 @@ export function playerFrames() {
 // *-*-*-*-*-*-*-*-*-*-*-* cat *-*-*-*-*-*-*-*-*-*-*-*
 // A ginger tabby that naps on its cushion. Frames: sleep a/b (breathing),
 // tail flick, sitting up (awake), stretch.
-const CK = { k: 'wd1', K: 'wd0', o: 'co3', O: 'co4', q: 'co2', c: 'cr1', C: 'cr0', e: 'wd0', w: 'wd1', n: 'ro3', E: 'lf4' };
+const CK = { K: 'wd1', o: 'co3', O: 'co4', q: 'co2', Q: 'co1', c: 'cr1', C: 'cr0', e: 'ink0', w: 'wd1', n: 'ro3' };
 const CAT = {
   sleepA: [
-    '....................',
-    '..k..k..............',
-    '.kOkkOk...kkkkk.....',
-    '.kOOOOOkkkOOoqokk...',
-    'kOOOoOOOkOoooqooqk..',
-    'kOwwOwwOOoqoooqooqk.',
-    'kOcncoooooqoooqoooqk',
-    '.kcccoooooooooooooqk',
-    '..kkkqqooooooooooqqk',
-    '..kCcqqqqqqqqqqqqqk.',
-    '...kkkkkkkkkkkkkkk..',
-    '....................'
-  ],
-  sleepB: [
-    '....................',
-    '..k..k....kkkk......',
-    '.kOkkOk..kOOoqkk....',
-    '.kOOOOOkkOOoooqokk..',
-    'kOOOoOOOkOoooqooqqk.',
-    'kOwwOwwOOoqoooqooqk.',
-    'kOcncoooooqoooqoooqk',
-    '.kcccoooooooooooooqk',
-    '..kkkqqooooooooooqqk',
-    '..kCcqqqqqqqqqqqqqk.',
-    '...kkkkkkkkkkkkkkk..',
-    '....................'
+    '......................',
+    '......................',
+    '..K...K...............',
+    '.KnK.KnK....KKKKKK....',
+    '.KOOKOOK..KKOOqOOqKK..',
+    'KOOOOOOOKKOOooqoooqooK',
+    'KOwwOOwwKOoooqoooqoooK',
+    'KOOOnOOOOooooqoooqooqK',
+    '.KOcccOOoooooooooooqqK',
+    '..KcccQQQQQQQQQQQQqqqK',
+    '..KCCcoqooqooqooooqqK.',
+    '...KKKKKKKKKKKKKKKKK..',
+    '......................',
+    '......................'
   ],
   flick: [
-    '....................',
-    '..k..k..............',
-    '.kOkkOk...kkkkk.....',
-    '.kOOOOOkkkOOoqokk...',
-    'kOOOoOOOkOoooqooqk.k',
-    'kOwwOwwOOoqoooqooqkC',
-    'kOcncoooooqoooqoooqk',
-    '.kcccoooooooooooooqk',
-    '..kkkqqooooooooooqqk',
-    '..kkqqqqqqqqqqqqqqk.',
-    '...kkkkkkkkkkkkkkk..',
-    '....................'
+    '......................',
+    '......................',
+    '..K...K...............',
+    '.KnK.KnK....KKKKKK....',
+    '.KOOKOOK..KKOOqOOqKK..',
+    'KOOOOOOOKKOOooqoooqooK',
+    'KOwwOOwwKOoooqoooqoooK',
+    'KOOOnOOOOooooqoooqooqK',
+    '.KOcccOOoooooooooooqqK',
+    '..KCCcQQQQQQQQQQQQqqqK',
+    '...KcoqooqooqooooqqK..',
+    '...KKKKKKKKKKKKKKKKK..',
+    '......................',
+    '......................'
   ],
   sit: [
-    '..k...k.............',
-    '.kOk.kOk............',
-    '.kOOkOOk............',
-    'kOOOOOOOk...........',
-    'koEeoeEok...........',
-    'kOocnooqk...........',
-    '.kccccooqk.....kk...',
-    '.kccoooooqk...kok...',
-    '.kcooooooqqk..kqk...',
-    '.kcooooooooqk.koqk..',
-    '.kCcooqoooooqkkoqk..',
-    '..kkkkkkkkkkkkkkk...'
+    '....K....K............',
+    '...KnK..KnK...........',
+    '...KOOKKOOK...........',
+    '..KOOOOOOOOK..........',
+    '..KOeOOOOeOK..........',
+    '..KOOcnncOOK..........',
+    '...KOccccOK......KK...',
+    '...KOOccOOOK....KoK...',
+    '..KOOOccOOOOK...KqK...',
+    '..KOOOccOqOOOK..KoK...',
+    '..KOOOccOqOOOOKKqK....',
+    '..KOcOOOOqqOOoooqK....',
+    '..KccKKKKKccKKKKKK....',
+    '......................'
   ],
   stretch: [
-    '....................',
-    '...............kk...',
-    '..k..k........kok...',
-    '.kOkkOk.....kkkqk...',
-    'kOOOOOOk..kkOoooqk..',
-    'koeEoeEokkOoooooqqk.',
-    'kOcnoooooOoooooooqk.',
-    '.kcccooooooqqoooqqk.',
-    '..kkkcoooqqkkkqqqk..',
-    '....kcck.kqk..kqk...',
-    '....kCck..kk..kqk...',
-    '....kkk........kk...'
+    '...................KK.',
+    '..................KoK.',
+    '..................KqK.',
+    '..K...K..........KoK..',
+    '.KnK.KnK.......KKKqK..',
+    '.KOOKOOK....KKKOOooK..',
+    'KOOOOOOOKKKKOOOqooqoK.',
+    'KOwwOOwwOOOOqoooqooqK.',
+    'KOOOnOOOOooqoooqoooqK.',
+    '.KOcccOOoooooqqqKqqqK.',
+    'KcccKKKQQQQK..KqK.KqK.',
+    'KCcK..........KcK.KcK.',
+    '.KK...........KK..KK..',
+    '......................'
   ]
 };
 export function catFrames() {
   const out = {};
   for (const [k, rows] of Object.entries(CAT)) {
-    const P = pen(20, 12); P.g(rows, CK); out[k] = P.c;
+    const P = pen(22, 14); P.g(rows, CK); out[k] = P.c;
   }
+  // breathing: the curled back rises one pixel, the head stays put
+  const B = CAT.sleepA.map(r => r.split(''));
+  for (let r = 2; r < 8; r++) {
+    for (let c = 10; c < 22; c++) {
+      B[r][c] = CAT.sleepA[r + 1][c];
+    }
+  }
+  const P = pen(22, 14); P.g(B.map(r => r.join('')), CK); out.sleepB = P.c;
   return out;
 }
 

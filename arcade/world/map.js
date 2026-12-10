@@ -184,7 +184,7 @@ function machine(id, def, x, base, use) {
 
 function wide() {
   const M = { W: 480, H: 272, capY: 20, wallY: 26, wainY: 60, floorY: 78, frontY: 252, left: 16, right: 458, seed: 7 };
-  M.core = { x: 80, y: 12, w: 320, h: 200 };
+  M.core = { x: 80, y: 17, w: 320, h: 190 };
   M.focusX = 240;
   M.top = 12;
   const win = A.windowFrame(48);
@@ -206,10 +206,10 @@ function wide() {
   M.floorDecor = [
     ctx => rug(ctx, 160, 110, 116, 62, ['ro1', 'ro2', 'ro3', 'go3', 'cr1']),
     ctx => mat(ctx, 220, 81, 32, 9),
-    ctx => puddle(ctx, 213, 99),
+    ctx => puddle(ctx, 257, 101), ctx => puddle(ctx, 205, 100),
     ctx => rug(ctx, 118, 196, 176, 40, ['te1', 'te2', 'te3', 'cr2', 'go3']),
     ctx => yarn(ctx, 270, 214),
-    ctx => token(ctx, 178, 104), ctx => token(ctx, 183, 107), ctx => token(ctx, 352, 176)
+    ctx => token(ctx, 178, 104), ctx => token(ctx, 183, 107), ctx => token(ctx, 352, 176), ctx => token(ctx, 150, 184), ctx => token(ctx, 284, 112)
   ];
   const m = {
     bitbybit: machine('bitbybit', A.bitbybit(), 140, 98, { x: 156, y: 108, face: 'up' }),
@@ -231,7 +231,12 @@ function wide() {
     prop('plant1', plantA, 62, 70, { fps: 0.8, foot: { x: 68, y: 98, w: 14, h: 6 } }),
     prop('plant2', plantA, 430, 70, { fps: 0.7, phase: 1, foot: { x: 436, y: 98, w: 14, h: 6 } }),
     prop('vending', [A.vending(0), A.vending(1)], 398, 42, { fps: 0.25, glow: true, foot: { x: 398, y: 86, w: 30, h: 12 } }),
-    prop('umbrella', A.umbrellaStand(), 204, 72, { foot: { x: 205, y: 92, w: 10, h: 6 } }),
+    prop('umbrella', A.umbrellaStand(), 251, 74, { foot: { x: 252, y: 94, w: 10, h: 6 } }),
+    prop('coats', A.coatRack(), 198, 57, { foot: { x: 201, y: 93, w: 12, h: 6 } }),
+    prop('bench', A.bench(), 91, 84, { foot: { x: 91, y: 92, w: 38, h: 10 } }),
+    prop('teatable', A.lowTable(), 203, 128, { foot: { x: 206, y: 134, w: 24, h: 8 } }),
+    prop('cushionL', A.floorCushion('go'), 184, 133, { foot: { x: 185, y: 135, w: 14, h: 7 } }),
+    prop('cushionR', A.floorCushion('te'), 236, 134, { foot: { x: 237, y: 136, w: 14, h: 7 } }),
     prop('chair', A.chair(), 76, 157, { foot: { x: 77, y: 168, w: 14, h: 8 } }),
     prop('stoolL', A.stool('co'), 276, 146, { foot: { x: 277, y: 154, w: 12, h: 8 } }),
     prop('stoolR', A.stool('co'), 346, 146, { foot: { x: 347, y: 154, w: 12, h: 8 } }),
@@ -246,7 +251,7 @@ function wide() {
     prop('plant4', plantA, 40, 200, { fps: 0.9, foot: { x: 46, y: 228, w: 14, h: 6 } }),
     prop('plant5', plantB, 438, 210, { fps: 0.5, phase: 1, foot: { x: 440, y: 228, w: 10, h: 8 } })
   ];
-  M.cat = { x: 246, y: 197, base: 211 };
+  M.cat = { x: 245, y: 197, base: 211 };
   M.steam = { x: 209, y: 182 };
   M.steam2 = { x: 369, y: 206 };
   M.actions = [
@@ -271,7 +276,7 @@ function wide() {
 
 function tall() {
   const M = { W: 220, H: 480, capY: 20, wallY: 26, wainY: 60, floorY: 78, frontY: 464, left: 4, right: 210, seed: 11 };
-  M.core = { x: 12, y: 12, w: 194, h: 400 };
+  M.core = { x: 12, y: 17, w: 194, h: 392 };
   M.focusX = 110;
   M.top = 12;
   const win = A.windowFrame(32);
@@ -293,7 +298,7 @@ function tall() {
     ctx => puddle(ctx, 81, 99),
     ctx => rug(ctx, 28, 338, 160, 62, ['te1', 'te2', 'te3', 'cr2', 'go3']),
     ctx => yarn(ctx, 88, 232),
-    ctx => token(ctx, 52, 106), ctx => token(ctx, 57, 109), ctx => token(ctx, 120, 244)
+    ctx => token(ctx, 52, 106), ctx => token(ctx, 57, 109), ctx => token(ctx, 178, 258), ctx => token(ctx, 92, 140), ctx => puddle(ctx, 149, 100)
   ];
   const m = {
     bitbybit: machine('bitbybit', A.bitbybit(), 15, 98, { x: 31, y: 108, face: 'up' }),
@@ -317,6 +322,10 @@ function tall() {
     prop('barstool2', A.stool('go'), 53, 300, { foot: { x: 51, y: 308, w: 12, h: 8 } }),
     prop('vending', [A.vending(0), A.vending(1)], 172, 128, { fps: 0.25, glow: true, foot: { x: 172, y: 172, w: 30, h: 12 } }),
     prop('umbrella', A.umbrellaStand(), 74, 72, { foot: { x: 75, y: 92, w: 10, h: 6 } }),
+    prop('coats', A.coatRack(), 142, 57, { foot: { x: 145, y: 93, w: 12, h: 6 } }),
+    prop('teatable', A.lowTable(), 118, 246, { foot: { x: 121, y: 252, w: 24, h: 8 } }),
+    prop('cushionL', A.floorCushion('go'), 99, 250, { foot: { x: 100, y: 252, w: 14, h: 7 } }),
+    prop('cushionR', A.floorCushion('ro'), 150, 251, { foot: { x: 151, y: 253, w: 14, h: 7 } }),
     prop('chair', A.chair(), 66, 157, { foot: { x: 67, y: 168, w: 14, h: 8 } }),
     prop('stoolL', A.stool('co'), 120, 200, { foot: { x: 121, y: 208, w: 12, h: 8 } }),
     prop('stoolR', A.stool('co'), 190, 200, { foot: { x: 191, y: 208, w: 12, h: 8 } }),
@@ -329,7 +338,7 @@ function tall() {
     prop('plant2', plantB, 186, 386, { fps: 0.6, foot: { x: 188, y: 404, w: 10, h: 8 } }),
     prop('plant3', plantB, 10, 70, { fps: 0.5, foot: { x: 12, y: 88, w: 10, h: 8 } })
   ];
-  M.cat = { x: 64, y: 217, base: 231 };
+  M.cat = { x: 63, y: 217, base: 231 };
   M.steam = { x: 101, y: 354 };
   M.steam2 = { x: 65, y: 271 };
   M.actions = [
@@ -360,7 +369,7 @@ function lights(M, tod) {
       lights.push({ ...a, lv: 0 });
     }
     for (const g of L.glows) {
-      lights.push({ ...g, lv: 0, soft: g.y < M.floorY ? 0.08 : 0.18 });
+      lights.push({ ...g, lv: 0, edge: g.y < M.floorY ? 1 : 2 });
     }
     lights.push({ x: M.left + 6, y: M.wallY, w: M.right - M.left - 6, h: 7, lv: 0 });
   }
@@ -374,7 +383,7 @@ function lights(M, tod) {
     lights.push({ ...w, lv: day ? 1 : 0 });
   }
   if (!day) {
-    shadows.push({ ...L.vignette, invert: true, lv: -1, soft: 0.06 });
+    shadows.push({ ...L.vignette, invert: true, lv: -1, edge: 2 });
   }
   // contact and cast shadows
   shadows.push({ x: M.left + 6, y: M.floorY, w: M.right - M.left - 6, h: 3, lv: -1 });
@@ -382,7 +391,7 @@ function lights(M, tod) {
   shadows.push({ x: M.left + 6, y: M.wallY, w: M.right - M.left - 6, h: 2, lv: -1 });
   for (const p of M.props) {
     const cx = p.x + p.w / 2 + 2, wallStanding = p.base < M.floorY + 24;
-    shadows.push({ x: cx, y: p.base - 1, rx: Math.max(5, p.w / 2), ry: 3, lv: -1, soft: 0 });
+    shadows.push({ x: cx, y: p.base - 1, rx: Math.max(5, p.w / 2), ry: 3, lv: -1, edge: 0 });
     if (wallStanding) {
       shadows.push({ x: p.x + p.w, y: Math.max(M.wallY, p.y + 4), w: 2, h: M.floorY - Math.max(M.wallY, p.y + 4), lv: -1 });
     }

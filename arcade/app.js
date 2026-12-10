@@ -191,6 +191,7 @@ $('quick-play').onclick=()=>{sfx.coin();activate('bitbybit',{quick:true});};$('b
 window.addEventListener('popstate',()=>{const id=location.pathname.split('/')[2];if(findGame(id))activate(id,{historyEntry:false});else goWorld(false);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){adapter?.pause();world?.pause?.();}else{adapter?.resume();if(view==='world')world?.resume?.();}});
 addEventListener('resize',()=>{drawWordmark();drawMarquee();});
+const hintDone=()=>{document.body.classList.add('hint-done');removeEventListener('pointerdown',hintDone);removeEventListener('keydown',hintDone);};addEventListener('pointerdown',hintDone);addEventListener('keydown',hintDone);setTimeout(hintDone,9000);
 document.addEventListener('pointerover',e=>{const b=e.target.closest?.('.px-btn,.px-seg button');if(b&&!(e.relatedTarget instanceof Node&&b.contains(e.relatedTarget)))sfx.hover();});
 words();
 const initial=location.pathname.split('/')[2];count(findGame(initial)?'direct':'world');

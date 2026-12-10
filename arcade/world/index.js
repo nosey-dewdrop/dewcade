@@ -111,7 +111,7 @@ function outside(M, tod) {
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* mount *-*-*-*-*-*-*-*-*-*-*-*
-export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, time } = {}) {
+export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, time, safeTop } = {}) {
   injectStyle();
   const abort = new AbortController(), on = { signal: abort.signal };
   const tod = ['day', 'evening', 'night'].includes(time) ? time : timeOfDay();
@@ -195,7 +195,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     for (const a of M.actions) {
       I.push({ id: a.action, kind: 'action', action: a.action, wall: true, x: a.x, y: a.y, w: a.spr.width, h: a.spr.height, base: M.floorY - 1, spr: a.spr, use: a.use });
     }
-    I.push({ id: 'cat', kind: 'cat', x: M.cat.x, y: M.cat.y, w: 20, h: 12, base: M.cat.base, spr: catArt.sleepA, use: { x: M.cat.x + 10, y: M.cat.base + 12, face: 'up' } });
+    I.push({ id: 'cat', kind: 'cat', x: M.cat.x, y: M.cat.y, w: catArt.sleepA.width, h: catArt.sleepA.height, base: M.cat.base, spr: catArt.sleepA, use: { x: M.cat.x + 11, y: M.cat.base + 12, face: 'up' } });
     for (const o of I) {
       o.ring = outline(o.spr, 'cr0');
       const d = o.spr.getContext('2d').getImageData(0, 0, o.w, o.h).data;
@@ -243,7 +243,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   let raf = 0, last = 0, clock = 0, fx = null;
   const held = new Set();
   const P = { x: 0, y: 0, dir: 'down', step: 0, moving: false, path: null, done: null, blinkAt: 2, still: 0 };
-  const cat = { state: 'sleepA', until: 0, next: 6, hearts: [] };
+  const cat = { state: 'sleepA', until: 0, next: 6, after: null, hearts: [] };
   const neonState = { next: 5, until: 0, k: 0 };
 
   function place(kind) {
@@ -270,13 +270,16 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     const dw = Math.round(cw * dpr), dh = Math.round(ch * dpr);
     // largest whole scale that still shows the core; if that leaves bleed
     // outside the map, step one closer when most of the core stays in view
-    let S = Math.max(1, Math.floor(Math.min(dw / M.core.w, dh / M.core.h)));
-    const bleeds = s => Math.ceil(dw / s) > M.W || Math.ceil(dh / s) > M.H;
-    if (bleeds(S) && Math.ceil(dw / (S + 1)) >= M.core.w * 0.9 && Math.ceil(dh / (S + 1)) >= M.core.h * 0.75) {
+    // the shell's HUD covers the top band; the room's core must fit below it
+    const hud = typeof safeTop === 'function' ? safeTop() : typeof safeTop === 'number' ? safeTop : (Math.min(cw, ch) < 500 ? 60 : 64);
+    const dhs = Math.max(dh * 0.5, dh - hud * dpr);
+    let S = Math.max(1, Math.floor(Math.min(dw / M.core.w, dhs / M.core.h)));
+    if (Math.ceil(dw / S) > M.W && Math.ceil(dw / (S + 1)) >= M.core.w * 0.9 && Math.ceil(dhs / (S + 1)) >= M.core.h * 0.75) {
       S += 1;
     }
     const vw = Math.ceil(dw / S), vh = Math.ceil(dh / S);
     view = { w: vw, h: vh, S, dpr, k: S / dpr, ox: -Math.floor((vw * S - dw) / 2) / dpr, oy: -Math.floor((vh * S - dh) / 2) / dpr };
+    view.safe = Math.ceil(hud / view.k);
     cv.width = vw; cv.height = vh;
     cv.style.width = (vw * S / dpr) + 'px'; cv.style.height = (vh * S / dpr) + 'px';
     cv.style.left = view.ox + 'px'; cv.style.top = view.oy + 'px';
@@ -292,13 +295,8 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     } else {
       x = Math.max(0, Math.min(M.W - view.w, Math.round(M.focusX - view.w / 2)));
     }
-    if (view.h >= M.H) {
-      y = -Math.floor((view.h - M.H) / 2);
-    } else if (view.h > M.H - M.top) {
-      y = M.H - view.h;
-    } else {
-      y = M.top;
-    }
+    // the band under the HUD shows ceiling; the wall's top trim sits just below it
+    y = Math.min(M.capY - view.safe - 3, M.H - view.h);
     cam.x = x; cam.y = y;
   }
   const toWorld = (clientX, clientY) => {
@@ -390,7 +388,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       const g = games.find(x => x.id === o.game);
       return [g.name, g[lang] || g.en];
     }
-    if (o.kind === 'cat' && cat.state === 'sit') {
+    if (o.kind === 'cat' && (cat.state === 'sit' || cat.state === 'stretch')) {
       return [T.cat[0], T.meow];
     }
     return [T[o.id][0], T[o.id][1]];
@@ -596,8 +594,13 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   }
   function pet() {
     sfx.meow();
-    cat.state = 'sit'; cat.until = clock + 3.2; cat.next = clock + 9;
-    cat.hearts.push({ x: M.cat.x + 4, y: M.cat.y - 4, t: 0 });
+    if (still) {
+      cat.state = 'sit'; cat.until = clock + 3; cat.after = null;
+    } else {
+      cat.state = 'stretch'; cat.until = clock + 0.7; cat.after = 'sit';
+    }
+    cat.next = clock + 10;
+    cat.hearts.push({ x: M.cat.x + 6, y: M.cat.y - 2, t: 0 });
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -704,26 +707,50 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       }
     }
   }
+  // name tag: above the object if it fits under the HUD band, otherwise
+  // below, right or left; never over the visitor or the machine's screen
   function drawTag(c, o, bob) {
     const [name, hook] = label(o);
     const nw = measure(name, { font: 'sign' }), hw = measure(hook, { font: 'sign' });
     const w = Math.max(nw, hw) + 10, h = 24;
-    let x = Math.round(o.x + o.w / 2 - w / 2), y = o.y + bob - h - 5;
-    const vx0 = cam.x + 2, vx1 = cam.x + view.w - 2, vy0 = cam.y + 2;
-    let below = false;
-    if (y < vy0) {
-      y = o.y + o.h + 6; below = true;
+    const L = cam.x + 2, Rt = cam.x + view.w - 2, T = cam.y + view.safe + 2, B = cam.y + view.h - 2;
+    const cx = Math.round(o.x + o.w / 2), oy = o.y + bob, ob = o.kind === 'machine' ? o.base : o.y + o.h;
+    const avoid = [{ x: Math.round(P.x) - 9, y: Math.round(P.y) - 24, w: 18, h: 26 }];
+    if (o.kind === 'machine') {
+      const s = o.ref.screen;
+      avoid.push({ x: o.x + s.x - 1, y: oy + s.y - 1, w: s.w + 2, h: s.h + 2 });
     }
-    x = Math.max(vx0, Math.min(vx1 - w, x));
-    const px = Math.max(x + 4, Math.min(x + w - 5, Math.round(o.x + o.w / 2)));
+    const clampX = x => Math.max(L, Math.min(Rt - w, x)), clampY = y => Math.max(T, Math.min(B - h, y));
+    const cands = [
+      { x: clampX(cx - w / 2), y: oy - h - 5, dir: 'down' },
+      { x: clampX(cx - w / 2), y: ob + 6, dir: 'up' },
+      { x: o.x + o.w + 6, y: clampY(oy + 2), dir: 'left' },
+      { x: o.x - w - 6, y: clampY(oy + 2), dir: 'right' }
+    ];
+    const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    let best = null, bestCost = Infinity;
+    for (const k of cands) {
+      const r = { x: Math.round(k.x), y: Math.round(k.y), w, h };
+      const outside = r.x < L || r.x + w > Rt || r.y < T || r.y + h > B;
+      const cost = (outside ? 1e6 : 0) + avoid.reduce((a, v) => a + overlap(r, v), 0) * 10 + overlap(r, { x: o.x, y: oy, w: o.w, h: o.h });
+      if (cost < bestCost) {
+        bestCost = cost; best = { ...r, dir: k.dir };
+      }
+      if (cost === 0) {
+        break;
+      }
+    }
+    const { x, y, dir } = best;
     R(c, x + 1, y, w - 2, h, 'ink0'); R(c, x, y + 1, w, h - 2, 'ink0');
     R(c, x + 1, y + 1, w - 2, h - 2, 'ink1'); R(c, x + 1, y + 1, w - 2, 1, 'ink2');
-    if (below) {
-      R(c, px - 2, y - 1, 5, 1, 'ink0'); R(c, px - 1, y - 2, 3, 1, 'ink0'); R(c, px, y - 3, 1, 1, 'ink0');
-      R(c, px - 1, y - 1, 3, 1, 'ink1'); R(c, px, y - 2, 1, 1, 'ink1');
+    if (dir === 'down' || dir === 'up') {
+      const px = Math.max(x + 4, Math.min(x + w - 5, cx)), ey = dir === 'down' ? y + h : y - 1, sy = dir === 'down' ? 1 : -1;
+      R(c, px - 2, ey, 5, 1, 'ink0'); R(c, px - 1, ey + sy, 3, 1, 'ink0'); R(c, px, ey + 2 * sy, 1, 1, 'ink0');
+      R(c, px - 1, ey - sy, 3, 1, 'ink1'); R(c, px - 1, ey, 3, 1, 'ink1'); R(c, px, ey + sy, 1, 1, 'ink1');
     } else {
-      R(c, px - 2, y + h, 5, 1, 'ink0'); R(c, px - 1, y + h + 1, 3, 1, 'ink0'); R(c, px, y + h + 2, 1, 1, 'ink0');
-      R(c, px - 1, y + h - 1, 3, 1, 'ink1'); R(c, px - 1, y + h, 3, 1, 'ink1'); R(c, px, y + h + 1, 1, 1, 'ink1');
+      const py = y + 6, ex = dir === 'left' ? x - 1 : x + w, sx = dir === 'left' ? -1 : 1;
+      R(c, ex, py - 2, 1, 5, 'ink0'); R(c, ex + sx, py - 1, 1, 3, 'ink0'); R(c, ex + 2 * sx, py, 1, 1, 'ink0');
+      R(c, ex, py - 1, 1, 3, 'ink1'); R(c, ex + sx, py, 1, 1, 'ink1');
     }
     const accent = o.kind === 'machine' ? ({ bitbybit: 'ro3', ucuca: 'go3', boop: 'te4', wiggle: 'lf4' })[o.game] : 'go3';
     R(c, x + 3, y + 4, 2, 2, accent);
@@ -865,6 +892,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     ctx.translate(-sx * z, -sy * z);
     ctx.fillRect(sx * z, sy * z, view.w, view.h);
     ctx.restore();
+    if (sy < 0) {
+      // repeat the lit top row of the ceiling upward, pixel for pixel
+      const cw = M.right + 6 - M.left;
+      ctx.drawImage(M.lit, M.left, 0, cw, 1, (M.left - sx) * z, 0, cw * z, -sy * z);
+    }
     if (z === 1) {
       ctx.drawImage(wcv, -sx, -sy);
     } else {
@@ -892,6 +924,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   function update(dt) {
     clock += dt;
     stepPlayer(dt);
+    if (still && (cat.state === 'sit') && clock > cat.until) {
+      cat.state = 'sleepA';
+    }
     if (!still) {
       for (const id of Object.keys(acc)) {
         acc[id] += dt;
@@ -903,15 +938,20 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       // cat life: breathe, flick the tail, stretch now and then
       if (cat.state === 'sit' || cat.state === 'stretch' || cat.state === 'flick') {
         if (clock > cat.until) {
-          cat.state = 'sleepA';
+          if (cat.after) {
+            cat.state = cat.after; cat.until = clock + 2.6; cat.after = null;
+          } else {
+            cat.state = 'sleepA';
+          }
         }
       } else {
-        cat.state = Math.floor(clock / 1.3) % 2 ? 'sleepB' : 'sleepA';
+        // slow breathing; now and then a tail flick, rarely a stretch
+        cat.state = Math.floor(clock / 1.6) % 2 ? 'sleepB' : 'sleepA';
         if (clock > cat.next) {
           const r = Math.random();
-          cat.state = r < 0.25 ? 'stretch' : 'flick';
-          cat.until = clock + (cat.state === 'stretch' ? 1.4 : 0.35);
-          cat.next = clock + 5 + Math.random() * 9;
+          cat.state = r < 0.15 ? 'stretch' : 'flick';
+          cat.until = clock + (cat.state === 'stretch' ? 1.1 : 0.4);
+          cat.next = clock + 6 + Math.random() * 9;
         }
       }
       cat.hearts = cat.hearts.filter(h => (h.t += dt) < 1.3);

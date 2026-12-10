@@ -89,22 +89,19 @@ export const shift = (src, lv) => (lv ? relight(src, () => lv) : src);
 // *-*-*-*-*-*-*-*-*-*-*-* light map *-*-*-*-*-*-*-*-*-*-*-*
 // A per-pixel level grid for a map: base level, then lights (max), then
 // shadows (added), then emissive areas (forced to a level).
-// 4x4 ordered dither: light edges fall off in a checker band, never a blur
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const dith = (x, y, t) => BAYER[(y & 3) * 4 + (x & 3)] / 16 < t;
-
 export function lightMap(W, H, { base = 0, lights = [], shadows = [], force = [] }) {
   const L = new Int8Array(W * H).fill(base);
   const each = (s, fn) => {
     if (s.rx) {
       const x0 = Math.max(0, Math.floor(s.x - s.rx)), x1 = Math.min(W - 1, Math.ceil(s.x + s.rx));
       const y0 = Math.max(0, Math.floor(s.y - s.ry)), y1 = Math.min(H - 1, Math.ceil(s.y + s.ry));
-      const soft = s.soft === undefined ? 0.22 : s.soft;
+      // a stepped band: solid inside, a checker ring `edge` pixels thick
+      const edge = s.edge === undefined ? 2 : s.edge, band = edge / Math.min(s.rx, s.ry);
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const dx = (x + 0.5 - s.x) / s.rx, dy = (y + 0.5 - s.y) / s.ry;
           const d = Math.sqrt(dx * dx + dy * dy);
-          let inside = d <= 1 - soft || (d <= 1 && dith(x, y, (1 - d) / soft));
+          const inside = d <= 1 - band || (d <= 1 && ((x + y) & 1) === 0);
           if (inside !== !!s.invert) {
             fn(y * W + x);
           }
@@ -122,7 +119,7 @@ export function lightMap(W, H, { base = 0, lights = [], shadows = [], force = []
     } else if (s.skew !== undefined) {
       // parallelogram: top edge x..x+w at y, sliding right by skew per row
       for (let r = 0; r < s.h; r++) {
-        const y = s.y + r, off = Math.round(r * s.skew), fade = r / s.h;
+        const y = s.y + r, off = Math.round(r * s.skew);
         if (y < 0 || y >= H) {
           continue;
         }
@@ -130,7 +127,9 @@ export function lightMap(W, H, { base = 0, lights = [], shadows = [], force = []
           if (x < 0 || x >= W) {
             continue;
           }
-          if (fade > 0.55 && !dith(x, y, (1 - fade) / 0.45)) {
+          // checker only on the last two rows and the two side columns
+          const edgeRow = r >= s.h - 2, edgeCol = x === s.x + off || x === s.x + off + s.w - 1;
+          if ((edgeRow || edgeCol) && ((x + y) & 1)) {
             continue;
           }
           if (s.gaps && s.gaps.some(g => x - off - s.x >= g[0] && x - off - s.x < g[0] + g[1])) {

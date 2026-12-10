@@ -31,6 +31,8 @@ body.on-records #quick-play,body.on-records #records-button{display:none}
 #dew-world{position:fixed;inset:0;z-index:5;pointer-events:none}
 .world-hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);margin:0;pointer-events:none;background:rgba(23,19,31,.78);color:var(--cr1);padding:4px 12px 6px;font-size:18px;clip-path:var(--step);white-space:nowrap;transition:opacity .4s}
 body.world-failed .world-hint,body:not(.world-ready) .world-hint{display:none}
+body.hint-done .world-hint{opacity:0}
+@media (max-height:500px){.world-hint{display:none}}
 #game-list{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 body.world-failed #game-list{position:fixed!important;width:auto;height:auto;clip:auto;inset:96px 16px auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;pointer-events:auto;max-width:1100px;margin:auto}
 body.world-failed #game-list a{display:grid;gap:4px;padding:16px;text-decoration:none;background:var(--ink1);border-left:6px solid var(--game-color);font-size:18px}
