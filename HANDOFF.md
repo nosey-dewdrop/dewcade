@@ -1,17 +1,17 @@
-# Resume dewcade V0
+# Resume dewcade: product quality correction
 
-Worktree: /Users/damummyphus/damla_projects_2026/idkname, branch dewcade/v0. Original local folder /Users/damummyphus/idkname is not this repository. Do not operate on the home-directory Git repository.
+Branch `dewcade/world` (pushed to origin) continues from the reviewed V0 checkpoint `83ae00b`. It is the product-quality correction of V0: the arcade is now a walkable pixel room and the four games run inside cabinet screens. `dewcade/v0` was left to a separate Codex session that was working in `~/damla_projects_2026/idkname` with uncommitted changes; do not reset or overwrite that checkout. Merging `dewcade/world` into `dewcade/v0` is the owner's call.
 
-Read PROJECT.md, ARCHITECTURE.md, REPORTS.md, ART_DIRECTION.md and original CLAUDE.md. Source ucuca unchanged under sibling kelimezinciri. Do not restart audit.
+To work: `git fetch && git worktree add <dir> dewcade/world`, symlink `node_modules` from the main checkout, serve the folder with `python3 -m http.server <port> --bind 127.0.0.1`.
 
-Local development server during this session: 127.0.0.1:18765. Existing user port 8765 was occupied and left untouched. Stop only owned processes.
+Read first: PROJECT.md, ROADMAP.md, ARCHITECTURE.md, REPORTS.md (section "Product quality correction"), CLAUDE.md (bitbybit decisions).
 
-Implementation in progress; no V0 completion claim. Verify shared room switching, media transmission consent, categorized scores, bridge lifecycle and new game adapters before release. Browser checks use Google Chrome executable and playwright-core from sibling vocalprint/node_modules. Physical device / separate-network checks still not done.
+Where things are:
+- `games/common/` shared studio kit: `pixel.js` (one palette, text-grid sprites, bitmap fonts, integer scaling), `sfx.js` (synthesized effects, one mute switch `dewcade-sfx`), `screens.js` (title/pause/result/message cards with a character-art slot, device bests).
+- `arcade/world/` the room: tile-built 3/4 map, sprites, attract screens, visitor, cat, light, zoom transitions; separate phone map. API `mountWorld(host,{lang,onEnter,onAction})`.
+- `arcade/app.js`, `arcade/style.css`, `arcade/ui.css`, `arcade/icons.js` the shell: hanging-sign keys in the room, one game bar on the stage, cabinet stage with marquee, game menu, room bar that stays in the room, chalkboard records, invite chooser and ticket.
+- `games/boop`, `games/wiggle`, `games/ucuca` rebuilt games; bitbybit stays root `app.js`/`style.css`/`bitbybit.html` plus `arcade/bitbybit-skin.css`.
 
-Latest implementation checkpoint fd7af64 is pushed. Dictionary optimization checkpoint 2f2e6d4 precedes it. Preview currently https://idkname-9fxleyg7h-nosey-dewdrops-projects.vercel.app (account protected). Hardened relay is separately deployed at https://dewcade-relay-preview.damummyphus.workers.dev, original relay untouched. Tests now use that preview by default via net.js. Final evidence/report commit follows QA; consult git log for newest SHA.
+Checks: `node --test test/*.test.* games/ucuca/*.test.mjs`; `node test/engine.test.js`; `node tools/build-routes.mjs --check`; `node seo/build.js --check`; `UCUCA_SOURCE=~/damla_projects_2026/kelimezinciri node tools/sync-ucuca.mjs --check`. Browser (NODE_PATH with playwright-core from `../vocalprint/node_modules`, jsQR from `/tmp/dewcade-qa/node_modules`): `test/dewcade.mjs <base>`, `test/room-switch.mjs <base>`, `test/report-flow.mjs <base>`, `test/invite-preservation.mjs <base>`, `test/performance.mjs <base> <out.json>`, `test/e2e.js <base>/play/bitbybit/` (the root is now the room, not bitbybit).
 
-Commands: node tools/build-routes.mjs --check; node seo/build.js --check; node tools/sync-ucuca.mjs --check; node --test test/*.test.* games/ucuca/*.test.mjs; node test/engine.test.js. Browser tests require sibling vocalprint/node_modules playwright-core. jsqr installed only /tmp/dewcade-qa/node_modules for pixel QR tests. Never replace package type globally: legacy API and engine are CommonJS, arcade has its own module boundary.
-
-Final source checkpoint: 01e5052 (after be1f235 reporting/draft preservation). 54 combined tests plus1 polling test pass. Original E2E, WebKit phone/QR, all shared-room/invite/report flows and authenticated deployed browser check passed; consult final REPORTS.md. The last code change only gates hidden-game score polling, with a focused regression test. Do not mistake historical failure screenshots for current results; final *-results.json files state pass. All test browsers closed.
-
-Final preview URL: https://idkname-j3a0sh4hb-nosey-dewdrops-projects.vercel.app (Vercel login may be required). Source01e5052 is deployed and its app.js hash verified. Browser evidence from be1f235 differs only by the later, tested hidden-score polling guard. Reports/evidence checkpoint is the newest Git commit. Original ucuca repository remains unchanged. Local development server is shut down at handoff; restart with `python3 -m http.server 18765 --bind 127.0.0.1`.
+Open next: the second independent critique's remaining defects (REPORTS.md), physical phone and separate-network checks, TURN, real soundtrack files. Production is untouched.
