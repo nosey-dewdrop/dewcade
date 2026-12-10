@@ -1297,6 +1297,7 @@
     }
   }
   function fetchScores() {
+    if (suspended) { return; }
     fetch('/api/scores', { cache: 'no-store' }).then(function (r) {
       return r.ok ? r.json() : Promise.reject();
     }).then(function (j) {
@@ -1344,6 +1345,7 @@
     livePulse();
   }
   function livePulse() {
+    if (suspended && !liveSent) { return; }
     const running = !suspended && activeGame === 'bitbybit' && role === 'host' && view && !view.over && (view.score > 0 || seeking());
     let opt = { cache: 'no-store' };
     liveTick++;
