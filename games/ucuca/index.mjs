@@ -1,4 +1,4 @@
-import { dene, sonHarf, hataYazisi, ILK_KELIMELER } from './core/kural.mjs';
+import { dene, duzelt, sonHarf, hataYazisi, ILK_KELIMELER } from './core/kural.mjs';
 import { ipucuSec, ipucuGoster, IPUCU_HAKKI } from './core/ipucu.mjs';
 
 const KEY = 'ucuca.zincirler.v1';
@@ -25,9 +25,9 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   let words, rights, hinted, hintStep, hintWord, dictionary, candidates, paused = false, dead = false, loadId = 0;
   const role = () => session?.info().role || null;
   const host = () => role() === null || role() === 'host';
-  let synchronized = host(), recorded = false, recordId = new Date().toISOString();
+  let synchronized = host(), recorded = false, recordId = new Date().toISOString(), remoteRoundId = null, pendingSubmission = null;
   const send = payload => {if(role() && new TextEncoder().encode(JSON.stringify(payload)).length <= 14000)session.send(payload);};
-  function broadcast() { if(role()==='host') send({type:'ucuca-state',language,words:[...words],rights,hinted:[...hinted],hintStep,hintWord}); }
+  function broadcast() { if(role()==='host') send({type:'ucuca-state',language,words:[...words],rights,hinted:[...hinted],hintStep,hintWord,recordId}); }
   let storage;
   try { storage = window.localStorage; } catch {}
   const root = document.createElement('section');
@@ -131,15 +131,15 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   form.onsubmit=e=>{
     e.preventDefault(); if(paused || dead || !synchronized || role()==='watch')return;
     if(!dictionary){status.textContent=copy[language].loading;focus();return;}
-    if(session && !host()){send({type:'ucuca-word',word:input.value});focus();return;}
+    if(session && !host()){pendingSubmission={word:duzelt(input.value,language),length:words.length};send({type:'ucuca-word',word:input.value});focus();return;}
     submit(input.value);
   };
-  function submit(word) {
+  function submit(word, remote = false) {
     if(paused || !dictionary || typeof word!=='string' || word.length>40 || words.length>=101)return;
     const result=dene(words,word,language,dictionary);
     if('hata' in result){status.textContent=hataYazisi(result.hata,words,language);send({type:'ucuca-error',error:result.hata});focus();return;}
     if(hintStep>0)hinted.push(words.length);
-    words.push(result.kelime); recorded=false;input.value=''; hintWord=null;hintStep=0;hint.textContent='';status.textContent='';refresh();focus();broadcast();
+    words.push(result.kelime); recorded=false;if(!remote)input.value=''; hintWord=null;hintStep=0;hint.textContent='';status.textContent='';refresh();if(!remote)focus();broadcast();
     if(words.length>=101){finish();status.textContent=language==='tr'?'100 kelime! Yeni bir zincir başlat.':'100 words! Start a new chain.';refresh();}
   }
   hintButton.onclick=()=>{
@@ -167,22 +167,30 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     if(dead || !payload || typeof payload!=='object')return;
     if(host()) {
       if(payload.type==='ucuca-ready')broadcast();
-      if(player===1 && payload.type==='ucuca-word')submit(payload.word);
+      if(player===1 && payload.type==='ucuca-word')submit(payload.word,true);
       if(player===1 && payload.type==='ucuca-hint')takeHint();
       return;
     }
     if(player!==0)return;
     if(payload.type==='ucuca-state' && validSnapshot(payload)) {
-      synchronized=true;
       const changed=language!==payload.language;
+      const incomingRoundId=typeof payload.recordId==='string' && payload.recordId.length<=40 && Number.isFinite(Date.parse(payload.recordId))?payload.recordId:null;
+      const resetChain=changed || (synchronized && (!words.every((word,index)=>payload.words[index]===word) || (incomingRoundId && remoteRoundId && incomingRoundId!==remoteRoundId)));
+      const accepted=pendingSubmission && !resetChain && payload.words.slice(pendingSubmission.length).includes(pendingSubmission.word);
+      // Ready/duplicate/hint snapshots must not erase a draft typed between messages.
+      // Even an acknowledgement must preserve a newer draft typed after submission.
+      if(resetChain || (accepted && duzelt(input.value,language)===pendingSubmission.word))input.value='';
+      if(resetChain || accepted)pendingSubmission=null;
+      if(incomingRoundId)remoteRoundId=incomingRoundId;
+      synchronized=true;
       language=payload.language;words=[...payload.words];rights=payload.rights;hinted=[...payload.hinted];hintStep=payload.hintStep;hintWord=payload.hintWord;
-      input.value='';status.textContent='';hint.textContent='';
+      status.textContent='';hint.textContent='';
       if(hintWord && hintStep)letters(hint,ipucuGoster(hintWord,hintStep).join(' '));
       if(changed){dictionary=null;loadDictionary();}
       refresh();
       if(words.length>=101)status.textContent=language==='tr'?'100 kelime! Yeni bir zincir başlat.':'100 words! Start a new chain.';
     }
-    if(payload.type==='ucuca-error' && ['bos','harf','kisa','baslangic','tekrar','sozluk'].includes(payload.error))status.textContent=hataYazisi(payload.error,words,language);
+    if(payload.type==='ucuca-error' && ['bos','harf','kisa','baslangic','tekrar','sozluk'].includes(payload.error)){pendingSubmission=null;status.textContent=hataYazisi(payload.error,words,language);}
   });
   if(session){if(host())broadcast();else send({type:'ucuca-ready'});}
   return {

@@ -198,6 +198,8 @@ def recordshop():
 
 if __name__=='__main__':
  for path,fn in [('assets/dewcade/room',room),('art/studies/01-attic-workshop',room),('art/studies/02-glasshouse',greenhouse),('art/studies/03-record-shop',recordshop)]:fn().export(path)
+ # Social image: exact 2x pixels, centered crop; replaces the historic product name.
+ room().im.resize((1280,720),Image.Resampling.NEAREST).crop((40,45,1240,675)).save(ROOT/'og.png',optimize=True)
  # One contact sheet at integer scale. Not part of initial page load.
  sheet=Image.new('RGB',(640,3*392),'#302c37');d=ImageDraw.Draw(sheet)
  for i,name in enumerate(['01-attic-workshop','02-glasshouse','03-record-shop']):

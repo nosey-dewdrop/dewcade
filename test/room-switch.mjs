@@ -63,7 +63,7 @@ try{
  await guest.waitForFunction(()=>window.__roomMessages.some(m=>m.game==='ucuca'&&m.payload?.type==='ucuca-state'));
  const initial=await host.locator('.ucuca-chain').textContent();assert.equal(await guest.locator('.ucuca-chain').textContent(),initial,'initial shared chain');
  const valid=await guest.evaluate(async()=>{const l=document.querySelector('.ucuca-languages [aria-pressed="true"]').textContent;const {KELIMELER}=await (await import(`/games/ucuca/core/${l}.mjs`)).load();const letter=document.querySelector('.ucuca-required').textContent;const used=[...document.querySelectorAll('.ucuca-chain li')].map(el=>el.textContent);return KELIMELER.split('\n').find(w=>w.length>=2&&w.startsWith(letter)&&!used.includes(w));});
- assert(valid);await guest.locator('.ucuca-input').fill(valid);await guest.locator('.ucuca-add').click();
+ assert(valid);report.attemptedWord=valid;await guest.locator('.ucuca-input').fill(valid);report.inputBeforeSubmit=await guest.locator('.ucuca-input').inputValue();await guest.locator('.ucuca-add').click();
  for(const page of [host,guest])await page.waitForFunction(word=>[...document.querySelectorAll('.ucuca-chain li')].some(el=>el.textContent===word),valid);
  assert.equal(await host.locator('.ucuca-chain').textContent(),await guest.locator('.ucuca-chain').textContent());pass('ucuca guest submits a valid word into identical shared chains');
  assert.deepEqual(await host.evaluate(()=>window.__idkname.view().players.map(p=>p.locks)),originalLocks,'old bitbybit engine did not lock pieces during other games');pass('bitbybit simulation suspended throughout other games');
@@ -73,5 +73,5 @@ try{
  await host.keyboard.press('Space');await host.waitForFunction(n=>window.__idkname.view().players[0].locks>n,originalLocks[0]);pass('bitbybit resumes and chat survives round trip');
  await shot(host,'returned-host');await shot(guest,'returned-guest');
  assert.deepEqual(report.pageErrors,[],'no uncaught JavaScript errors');pass('no uncaught JavaScript errors');report.status='passed';
-}catch(e){report.status='failed';report.failure=e.stack;console.error(e);process.exitCode=1;await shot(host,'failure-host').catch(()=>{});await shot(guest,'failure-guest').catch(()=>{});}
+}catch(e){report.status='failed';report.failure=e.stack;report.diagnostics=[];for(const p of[host,guest])report.diagnostics.push(await p.evaluate(()=>({info:window.DewSession?.info(),status:document.querySelector('.ucuca-status')?.textContent,input:document.querySelector('.ucuca-input')?.value,messages:(window.__roomMessages||[]).filter(m=>m.game==='ucuca').slice(-12)})).catch(()=>null));console.error(e);process.exitCode=1;await shot(host,'failure-host').catch(()=>{});await shot(guest,'failure-guest').catch(()=>{});}
 finally{await browser.close();report.finished=new Date().toISOString();await writeFile(resolve(out,'room-switch-results.json'),JSON.stringify(report,null,2)+'\n');}

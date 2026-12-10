@@ -23,7 +23,7 @@ async function ensureLegacy(){
  const css=document.createElement('link');css.rel='stylesheet';css.href='/style.css';document.head.insertBefore(css,document.querySelector('link[href="/arcade/style.css"]'));
  try{if(!localStorage.getItem('idkname-palette'))localStorage.setItem('idkname-palette','meadow');localStorage.setItem('idkname-lang',lang);}catch{}
  for(const src of ['vendor/qrcode.min.js','net.js','engine.js','bot.js','app.js'])await script(src);
- session=window.DewSession;session.onChange?.(info=>{if(active&&active!=='bitbybit')media(true);$('session-label').textContent=info.code?text('room ','oda ')+info.code:'';$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;activate(game,{...options,fromSession:true});});
+ session=window.DewSession;session.onChange?.(info=>{if(active!=='bitbybit')media(true);$('session-label').textContent=info.code?text('room ','oda ')+info.code:'';$('game-switch').disabled=!!info.role&&info.role!=='host';updateRoomActions(info);});session.onSwitch(({game})=>{const options=switchOptions||{};switchOptions=null;activate(game,{...options,fromSession:true});});
  for(const id of ['chat','face-0','face-1']){const el=$(id),anchor=document.createComment(id+' home');el.before(anchor);mediaHomes.set(el,anchor);}
  // Keep the original canvas logo's home behavior within this document.
  $('logo-link').addEventListener('click',e=>e.preventDefault());
@@ -31,7 +31,7 @@ async function ensureLegacy(){
  return session;
  })();return legacyPromise;
 }
-function updateRoomActions(info){let controls=$('room-actions');if(!controls){controls=document.createElement('span');controls.id='room-actions';const leave=document.createElement('button');leave.textContent=text('Leave room','Odadan ayrıl');leave.onclick=()=>{session.leave();world();};const block=document.createElement('button');block.textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');block.onclick=()=>{session.blockPeer();status(text('Peer disconnected. This room is closed to new arrivals.','Bağlantı kesildi. Bu oda yeni katılımlara kapalı.'));};controls.append(leave,block);$('dew-stage').querySelector('.stage-nav').append(controls);}controls.hidden=!info.code;}
+function updateRoomActions(info){let controls=$('room-actions');if(!controls){controls=document.createElement('span');controls.id='room-actions';const leave=document.createElement('button');leave.textContent=text('Leave room','Odadan ayrıl');leave.onclick=()=>{session.leave();world();};const block=document.createElement('button');block.textContent=text('Disconnect & block','Bağlantıyı kes ve engelle');block.onclick=()=>{session.blockPeer();status(text('Peer disconnected. This room is closed to new arrivals.','Bağlantı kesildi. Bu oda yeni katılımlara kapalı.'));};const report=document.createElement('button');report.id='report-room';report.textContent=text('Report','Bildir');report.onclick=reportRoom;controls.append(leave,block,report);$('dew-stage').querySelector('.stage-nav').append(controls);}controls.hidden=!info.code;}
 function media(away){if(!session)return;for(const [el,anchor]of mediaHomes){if(away)$('session-media').append(el);else anchor.after(el);}$('session-media').hidden=!away||!session.info().connected;}
 function stop(){if(active&&adapter?.snapshot)snapshots.set(active,adapter.snapshot());adapter?.destroy();adapter=null;session?.suspend();media(false);$('legacy-root').hidden=true;document.body.classList.remove('dew-bitbybit');}
 function path(game){return game?`/play/${game}/`:'/';}
@@ -39,7 +39,7 @@ function updatePath(game){const u=new URL(location.href);u.pathname=path(game);i
 async function activate(id,{fromSession=false,quick=false,historyEntry=true}={}){
  if(!findGame(id))return;
  if(session&&!fromSession&&session.info().game!==id){switchOptions={quick,historyEntry};if(!session.requestSwitch(id)){switchOptions=null;status(text('The room host chooses the next game.','Sonraki oyunu oda sahibi seçer.'));$('game-switch').value=active;return;}return;}
- const token=++generation;if(active&&active!==id)count('switch');stop();active=id;status('');$('dew-world').hidden=true;$('dew-records').hidden=true;$('dew-stage').hidden=false;$('game-switch').value=id;
+ const token=++generation;if(active&&active!==id)count('switch');stop();active=id;status('');$('dew-world').hidden=true;$('dew-records').hidden=true;$('dew-stage').hidden=false;$('active-game').hidden=false;$('game-switch').value=id;
  if(historyEntry)updatePath(id);document.title=`${id} — dewcade`;
  try{
  if(id==='bitbybit'){await ensureLegacy();if(token!==generation)return;document.body.classList.add('dew-bitbybit');$('legacy-root').hidden=false;session.resume();if(quick&&$('home')&&!$('home').hidden)$('solo').click();}
@@ -47,8 +47,8 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true}={})
  if(session){const i=session.info();$('session-label').textContent=i.code?text('room ','oda ')+i.code:'';$('game-switch').disabled=!!i.role&&i.role!=='host';}
  }catch(e){status(text('The game could not load. Please try again.','Oyun yüklenemedi. Lütfen tekrar dene.'));console.error(e);}
 }
-function world(historyEntry=true){const roomImage=document.querySelector('[data-world-src]');if(roomImage&&!roomImage.src)roomImage.src=roomImage.dataset.worldSrc;++generation;stop();active=null;$('dew-world').hidden=false;$('dew-stage').hidden=true;$('dew-records').hidden=true;document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');}
-function records(){++generation;stop();$('dew-world').hidden=true;$('dew-stage').hidden=true;$('dew-records').hidden=false;$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
+function world(historyEntry=true){const roomImage=document.querySelector('[data-world-src]');if(roomImage&&!roomImage.src)roomImage.src=roomImage.dataset.worldSrc;++generation;stop();active=null;$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('active-game').hidden=true;media(true);$('dew-records').hidden=true;document.title='dewcade — a cozy corner to play together';if(historyEntry)updatePath(null);status('');}
+function records(){++generation;stop();active=null;$('dew-world').hidden=true;$('dew-stage').hidden=!session?.info().code;$('active-game').hidden=true;media(true);$('dew-records').hidden=false;$('records-list').replaceChildren();let rows=[];try{rows=JSON.parse(localStorage.getItem('dewcade-results-v1')||'[]');}catch{}if(!Array.isArray(rows))rows=[];
  const best=new Map();rows.filter(r=>r&&findGame(r.game)&&Number.isFinite(r.score)).forEach(r=>{const key=[r.game,r.mode,r.difficulty].join(' / ');if(!best.has(key)||best.get(key).score<r.score)best.set(key,r);});
  for(const [key,r]of best){const a=document.createElement('article'),h=document.createElement('h2'),p=document.createElement('p');h.textContent=key;p.textContent=String(r.score);a.append(h,p);$('records-list').append(a);}if(!best.size)$('records-list').textContent=text('Your first record is one game away.','İlk rekorun bir oyun uzakta.');
  mountLeaderboard();
@@ -60,6 +60,13 @@ function mountLeaderboard(){
  function options(){const g=findGame(game.value);mode.replaceChildren(...g.modes.map(v=>new Option(v,v)));difficulty.replaceChildren(...(g.id==='ucuca'?['tr','en']:g.id==='bitbybit'?['normal','easy','hard','mixed']:['normal']).map(v=>new Option(v,v)));load();}
  async function load(){const id=++requestId;note.textContent=text('Loading unverified scores…','Doğrulanmamış skorlar yükleniyor…');list.replaceChildren();try{const q=new URLSearchParams({game:game.value,mode:mode.value,difficulty:difficulty.value});const r=await fetch('/api/results?'+q);if(!r.ok)throw Error('unavailable');const b=await r.json();if(id!==requestId||!section.isConnected)return;if(!Array.isArray(b.top))throw Error('invalid');note.textContent=text('Player-submitted, unverified scores.','Oyuncuların gönderdiği, doğrulanmamış skorlar.');if(!b.top.length)note.textContent+=' '+text('No records in this category yet.','Bu kategoride henüz kayıt yok.');b.top.forEach(row=>{if(!Array.isArray(row.players)||!Number.isFinite(row.score))return;const li=document.createElement('li');li.textContent=row.players.join(' + ')+' — '+row.score;list.append(li);});}catch{if(id===requestId)note.textContent=text('Shared scores are unavailable. Your device records are safe.','Ortak skorlar şu an alınamıyor. Cihazındaki rekorlar korunuyor.');}}
  game.onchange=options;mode.onchange=load;difficulty.onchange=load;options();
+}
+function reportRoom(){
+ const info=session?.info();if(!info?.code)return;
+ const dialog=document.createElement('dialog');dialog.id='report-dialog';const title=document.createElement('h2');title.textContent=text('Report this room','Bu odayı bildir');const note=document.createElement('p');note.textContent=text('Only the room code and reason are saved privately. No messages, photos or recordings are included. Sending a report also disconnects the other player.','Yalnızca oda kodu ve neden özel olarak kaydedilir. Mesaj, fotoğraf veya kayıt eklenmez. Bildirim gönderildiğinde diğer oyuncunun bağlantısı da kesilir.');
+ const reason=document.createElement('select');reason.ariaLabel=text('Reason','Neden');[['harassment','Harassment','Taciz'],['unsafe-media','Unsafe media','Uygunsuz medya'],['spam','Spam','Spam'],['other','Other','Diğer']].forEach(([value,en,tr])=>reason.add(new Option(text(en,tr),value)));
+ const message=document.createElement('p');message.setAttribute('role','status');const send=document.createElement('button');send.textContent=text('Send report & disconnect','Bildir ve bağlantıyı kes');send.onclick=async()=>{send.disabled=true;try{const response=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:info.code,reason:reason.value}),signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('report unavailable');session.blockPeer();message.textContent=text('Report saved privately for review. The other player is disconnected.','Bildirim incelenmek üzere özel olarak kaydedildi. Diğer oyuncunun bağlantısı kesildi.');}catch{message.textContent=text('Could not send. You can still disconnect using room controls.','Gönderilemedi. Oda kontrollerinden bağlantıyı yine de kesebilirsin.');send.disabled=false;}};
+ const close=document.createElement('button');close.textContent=text('Close','Kapat');close.onclick=()=>{dialog.close();dialog.remove();};dialog.append(title,note,reason,send,message,close);document.body.append(dialog);dialog.showModal();
 }
 async function invite(){
  count('invite');
@@ -76,6 +83,7 @@ async function invite(){
  }catch(e){status(text('Could not open a room. Please try again.','Oda açılamadı. Lütfen tekrar dene.'));console.error(e);}
 }
 
+$('dew-world').before($('dew-stage'));
 words();
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-game],a[data-route]');if(!a||e.ctrlKey||e.metaKey)return;e.preventDefault();if(a.dataset.game)activate(a.dataset.game);else world();});
 $('quick-play').onclick=()=>activate('bitbybit',{quick:true});$('back-world').onclick=()=>world();$('records-back').onclick=()=>world();$('records-button').onclick=records;$('game-switch').onchange=e=>activate(e.target.value);$('invite-button').onclick=invite;

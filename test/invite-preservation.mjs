@@ -37,7 +37,7 @@ try{
  await host.locator('#game-switch').selectOption('wiggle');for(const p of[host,guest,watcher])await p.locator('#wiggle-start').waitFor();
  const h=await host.evaluate(()=>history.length);await host.goBack();for(const p of[host,guest,watcher])await p.locator('#boop-start').waitFor();
  assert.equal(new URL(host.url()).pathname,'/play/boop/');assert.equal(await host.evaluate(()=>history.length),h,'back must not append history');
- await host.goBack();for(const p of[host,guest,watcher])await p.locator('.ucuca-input').waitFor();await host.waitForFunction(expected=>document.querySelector('.ucuca-chain').textContent===expected,joined);
+ await host.goBack();for(const p of[host,guest,watcher])await p.locator('.ucuca-input').waitFor();for(const p of[host,guest,watcher])await p.waitForFunction(expected=>document.querySelector('.ucuca-chain').textContent===expected,joined);
  assert.equal(new URL(host.url()).pathname,'/play/ucuca/');assert.equal(await host.evaluate(()=>history.length),h);assert.equal(await guest.locator('.ucuca-chain').textContent(),joined);assert.equal(await watcher.locator('.ucuca-chain').textContent(),joined);pass('browser back returns through games without history trap, retaining room and word chain');
  assert.deepEqual(report.pageErrors,[]);pass('no uncaught JavaScript errors');report.status='passed';
 }catch(e){report.status='failed';report.failure=e.stack;console.error(e);process.exitCode=1;await shot(host,'failure-host').catch(()=>{});await shot(guest,'failure-guest').catch(()=>{});await shot(watcher,'failure-watcher').catch(()=>{});}
