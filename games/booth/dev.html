@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>booth dev</title>
+<link rel="stylesheet" href="/arcade/ui.css"><link rel="stylesheet" href="/arcade/style.css">
+<style>
+body{margin:0;background:#17131f;overflow:hidden}
+.solo{position:fixed;inset:0}
+.pair{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pair>div{position:relative;overflow:hidden}
+#log{position:fixed;left:4px;bottom:4px;z-index:99;font:12px monospace;color:#9fc566;pointer-events:none;white-space:pre}
+</style></head>
+<body class="dew">
+<!-- dev page: ?pair=1 two booths joined by an in-page room bus, ?src=portrait a drawn portrait instead of the camera, ?lang=tr -->
+<video id="face-0" muted autoplay playsinline hidden></video>
+<video id="face-1" muted autoplay playsinline hidden></video>
+<div id="log"></div>
+<script type="module">
+import { mount } from './index.js';
+const q = new URLSearchParams(location.search), lang = q.get('lang') || 'en';
+// A drawn person, so the pixel filter can be judged on skin, hair and clothes.
+function portrait({ skin = '#d9a07a', hair = '#3b2418', top = '#c84b5a', wall = ['#3f6f78', '#a7c9c0'], seed = 0 } = {}) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 480; const x = c.getContext('2d');
+  const draw = t => {
+    const g = x.createLinearGradient(0, 0, 640, 480); g.addColorStop(0, wall[1]); g.addColorStop(1, wall[0]); x.fillStyle = g; x.fillRect(0, 0, 640, 480);
+    x.fillStyle = 'rgba(255,240,200,.35)'; x.fillRect(430, 40, 150, 210);
+    const bob = Math.sin(t / 600 + seed) * 10, cx = 320 + Math.sin(t / 900 + seed) * 18, cy = 220 + bob;
+    x.fillStyle = top; x.beginPath(); x.ellipse(cx, 520, 210, 170, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = skin; x.fillRect(cx - 38, cy + 70, 76, 80);
+    x.fillStyle = hair; x.beginPath(); x.ellipse(cx, cy - 10, 125, 140, 0, 0, Math.PI * 2); x.fill();
+    const fg = x.createRadialGradient(cx - 30, cy - 30, 10, cx, cy, 120); fg.addColorStop(0, '#f3c9a6'); fg.addColorStop(1, skin);
+    x.fillStyle = fg; x.beginPath(); x.ellipse(cx, cy + 10, 92, 112, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = hair; x.beginPath(); x.ellipse(cx - 20, cy - 80, 100, 45, -.3, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#2a1a14'; const blink = (t % 3000) < 120 ? 2 : 10;
+    x.fillRect(cx - 42, cy - 2, 18, blink); x.fillRect(cx + 24, cy - 2, 18, blink);
+    x.fillStyle = 'rgba(220,90,100,.45)'; x.beginPath(); x.ellipse(cx - 55, cy + 35, 20, 12, 0, 0, Math.PI * 2); x.ellipse(cx + 55, cy + 35, 20, 12, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#8a3a3a'; x.lineWidth = 7; x.beginPath(); x.arc(cx, cy + 40, 30, .2, Math.PI - .2); x.stroke();
+  };
+  const loop = t => { draw(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); draw(0);
+  return c.captureStream(30);
+}
+if (q.get('src') === 'portrait') {
+  navigator.mediaDevices.getUserMedia = async () => portrait();
+}
+// error paths: ?src=deny (permission refused), ?src=none (no camera), ?src=busy (camera in use)
+const fail = { deny: 'NotAllowedError', none: 'NotFoundError', busy: 'NotReadableError' }[q.get('src')];
+if (fail) { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('dev', fail); }; }
+const log = [];
+window.__busLog = log;
+function bus(names) {
+  const ls = [new Set(), new Set()];
+  const mk = seat => ({
+    info: () => ({ role: seat ? 'guest' : 'host', me: seat, connected: true, names, code: 'TEST', game: 'booth' }),
+    send(p) { const copy = JSON.parse(JSON.stringify(p)); log.push({ from: seat, at: Math.round(performance.now()), payload: copy }); setTimeout(() => ls[1 - seat].forEach(f => f({ payload: copy, player: seat })), 80); document.getElementById('log').textContent = log.slice(-4).map(m => `${m.from} ${JSON.stringify(m.payload)}`).join('\n'); return true; },
+    onData(f) { ls[seat].add(f); return () => ls[seat].delete(f); }
+  });
+  return [mk(0), mk(1)];
+}
+window.__adapters = [];
+if (q.get('pair')) {
+  document.body.insertAdjacentHTML('beforeend', '<div class="pair"><div id="a"></div><div id="b"></div></div>');
+  // room videos: face-0 = host's room cam (the fake camera), face-1 = guest's room cam (a drawn friend)
+  const f0 = document.getElementById('face-0'), f1 = document.getElementById('face-1');
+  f1.srcObject = portrait({ skin: '#b9825e', hair: '#1c1420', top: '#e2b649', wall: ['#5b3a6e', '#d9b8e8'], seed: 2 }); f1.play();
+  if (q.get('guestcam') !== 'off') { navigator.mediaDevices.getUserMedia({ video: true }).then(s => { f0.srcObject = s; f0.play(); }); }
+  const [host, guest] = bus(['damla', 'ece']);
+  window.__adapters.push(mount(document.getElementById('a'), { lang, session: host, onQuit: () => console.log('quit host') }));
+  window.__adapters.push(mount(document.getElementById('b'), { lang, session: guest, onQuit: () => console.log('quit guest') }));
+} else {
+  document.body.insertAdjacentHTML('beforeend', '<div class="solo" id="a"></div>');
+  window.__adapters.push(mount(document.getElementById('a'), { lang, onQuit: () => console.log('quit') }));
+}
+</script>
+</body></html>
