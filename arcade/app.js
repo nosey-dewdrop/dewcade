@@ -130,7 +130,7 @@ let presenceOff=null,chatWatch=null;
 function presence(){
  presenceOff?.();presenceOff=null;world?.setPeers?.([]);lastPeer=null;love.theirs=false;love.asking=0;
  if(!session||!sharedArcade())return;
- presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){sendPos(world?.here?.());return;}const i=session.info();if(i.role==='host'&&player!==1)return;if(LOVE_KINDS.includes(payload?.kind)){if(i.role!=='watch')onLove(payload.kind);return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const other=i.role==='host'?1:0;love.theirs=payload.love===true;lastPeer={id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl',av:typeof payload.av==='string'?payload.av.slice(0,48):null};showPeer();});
+ presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){sendPos(world?.here?.());return;}const i=session.info();if(i.role==='host'&&player!==1)return;if(LOVE_KINDS.includes(payload?.kind)){if(i.role!=='watch')onLove(payload.kind);return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const other=i.role==='host'?1:0;love.theirs=payload.love===true;const first=!lastPeer;lastPeer={id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl',av:typeof payload.av==='string'?payload.av.slice(0,48):null};showPeer();if(first)world?.stepAside?.(lastPeer.id,i.role==='host'?-1:1);});
  {sendPos(world?.here?.());session.send({kind:'pos-ask'});}
  if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const who=li.querySelector('b')?.textContent||'',what=li.querySelector('span')?.textContent||'';if(!what)continue;const mine=who===String(i.names?.[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
 }
@@ -138,8 +138,8 @@ function presence(){
 // A click on the friend's visitor opens an invite card on their screen. Each side
 // remembers its own yes by the friend's name; the pair counts once both said yes,
 // and then a click walks over for a kiss that both rooms play.
-const LOVE_KEY='dewcade-love-v1',LOVE_KINDS=['love-ask','love-yes','love-no','kiss'];
-const love={theirs:false,asking:0,quiet:0,busy:false,with:null};
+const LOVE_KEY='dewcade-love-v1',LOVE_KINDS=['love-ask','love-yes','love-no','kiss','heart'];
+const love={theirs:false,asking:0,quiet:0,busy:false,with:null,thrown:0};
 let lastPeer=null,toastTimer=0;
 const friendIndex=()=>session?.info().role==='host'?1:0;
 const friendKey=()=>String(session?.info().names?.[friendIndex()]||'').trim().toLowerCase().slice(0,12);
@@ -154,6 +154,8 @@ function toast(s){status(s);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{
 const ASK_TEXT=()=>text('be my sweetheart?','sevgilim olur musun?');
 async function lovePeer(id){
  if(!session||!sharedArcade()||session.info().role==='watch')return;
+ // sweethearts within reach walk over for a kiss; from farther away a heart flies over, like petting the cat
+ if(couple()&&!world?.canKiss?.(id)){const now=Date.now();if(now-love.thrown<250)return;love.thrown=now;if(world?.throwHeart?.('me',id))session.send({kind:'heart'});return;}
  if(couple()){if(love.busy)return;love.busy=true;try{const ok=await world?.approach?.(id);if(ok&&sharedArcade()&&couple()&&world?.kiss?.(id)){sendPos(world.here());session.send({kind:'kiss'});}}finally{love.busy=false;}return;}
  if(Date.now()-love.asking<60000){toast(text('waiting for an answer','cevap bekleniyor'));return;}
  if(Date.now()<love.quiet){toast(text('give it a little time','biraz zaman tanı'));return;}
@@ -163,7 +165,8 @@ function onLove(kind){const id='p'+friendIndex();
  if(kind==='love-ask'){if(couple()){session.send({kind:'love-yes'});return;}if(Date.now()-love.asking<60000){acceptLove();return;}world?.say?.(id,ASK_TEXT());loveCard();return;}
  if(kind==='love-yes'){if(!(Date.now()-love.asking<60000)&&!couple())return;love.asking=0;love.theirs=true;loveSave();world?.say?.(id,text('yes!','evet!'));together();return;}
  if(kind==='love-no'){if(!love.asking)return;love.asking=0;love.quiet=Date.now()+8000;world?.say?.(id,text('not now','şimdi değil'));return;}
- if(kind==='kiss'&&couple())world?.kiss?.(id);}
+ if(kind==='kiss'&&couple())world?.kiss?.(id);
+ if(kind==='heart'&&couple())world?.throwHeart?.(id,'me');}
 function acceptLove(){love.asking=0;love.theirs=true;loveSave();session.send({kind:'love-yes'});world?.say?.('me',text('yes!','evet!'));together();}
 function together(){const who=friendLabel();showPeer();sendPos(world?.here?.());world?.celebrate?.('p'+friendIndex());toast(text(`you and ${who} are sweethearts now. click to kiss`,`${who} ile artık sevgilisiniz. öpüşmek için tıkla`));}
 function loveCard(){const who=friendLabel();sfx.chime();

@@ -21,7 +21,7 @@ const WORDS = {
     records: ['records', 'your little victories.', 'Records'],
     invite: ['invite a friend', 'pick a machine together.', 'Invite a friend'],
     cat: ['mochi', 'shh, napping.', 'Pet the cat'], meow: 'meow!',
-    love: { ask: 'send a sweetheart invite', kiss: 'give a kiss', askAria: n => `Ask ${n} to be your sweetheart`, kissAria: n => `Kiss ${n}` }
+    love: { ask: 'send a sweetheart invite', kiss: 'give a kiss', heart: 'send a heart', askAria: n => `Ask ${n} to be your sweetheart`, kissAria: n => `Kiss ${n}, or send a heart from afar` }
   },
   tr: {
     play: n => `${n} oyna`, room: 'Oyun salonu',
@@ -29,7 +29,7 @@ const WORDS = {
     records: ['rekorlar', 'küçük zaferlerin.', 'Rekorlar'],
     invite: ['arkadaşını çağır', 'birlikte bir makine seçin.', 'Arkadaşını çağır'],
     cat: ['mochi', 'şşş, uyuyor.', 'Kediyi sev'], meow: 'miyav!',
-    love: { ask: 'sevgililik daveti gönder', kiss: 'öpücük ver', askAria: n => `${n} için sevgililik daveti`, kissAria: n => `${n} ile öpüş` }
+    love: { ask: 'sevgililik daveti gönder', kiss: 'öpücük ver', heart: 'kalp at', askAria: n => `${n} için sevgililik daveti`, kissAria: n => `${n} ile öpüş, uzaktaysan kalp at` }
   }
 };
 
@@ -633,7 +633,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       return [name, hook];
     }
     if (o.kind === 'peer') {
-      return [o.name, o.couple ? T.love.kiss : T.love.ask];
+      return [o.name, !o.couple ? T.love.ask : o.far ? T.love.heart : T.love.kiss];
     }
     if (o.kind === 'cat' && (cat.state === 'sit' || cat.state === 'stretch')) {
       return [T.cat[0], T.meow];
@@ -1347,7 +1347,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   // A click on a friend goes to the shell (onPeer). The shell sends the
   // invite; once both said yes it walks this visitor beside the friend
   // (approach) and both rooms play the same kiss.
-  const KISS_GAP = 18;
+  const KISS_GAP = 18, KISS_RANGE = 40;
   let kissing = null, peerHover = null, peerFocus = null;
   const loveHearts = [];
   function peerAt(x, y, slack = 0) {
@@ -1399,6 +1399,80 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     const go = walkTo(at.x, at.y, at.dir);
     kick();
     return go;
+  }
+  // close enough to walk over for a kiss; farther away a heart is thrown instead
+  function canKiss(id) {
+    const pr = peers.get(id);
+    return !!pr && Math.hypot(pr.tx - P.x, pr.ty - P.y) <= KISS_RANGE;
+  }
+  // a heart flies in an arc from one visitor's head to the other's, following
+  // them if they move, and bursts into little hearts over the one it reaches
+  const flights = [], pops = [];
+  const posOf = id => (id === 'me' ? P : peers.get(id) || null);
+  function throwHeart(from, to) {
+    const a = posOf(from), b = posOf(to);
+    if (!a || !b || flights.length > 16) {
+      return false;
+    }
+    if (from === 'me' && !P.path && !held.size && !P.sit) {
+      P.dir = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? (b.x < a.x ? 'left' : 'right') : (b.y < a.y ? 'up' : 'down');
+    }
+    flights.push({ from, to, t: 0, dur: still ? 0 : 0.35 + Math.hypot(b.x - a.x, b.y - a.y) / 260 });
+    sfx.pop();
+    kick();
+    return true;
+  }
+  function flightsStep(dt) {
+    for (let i = flights.length - 1; i >= 0; i--) {
+      const f = flights[i], b = posOf(f.to);
+      f.t += dt;
+      if (!b || !posOf(f.from)) {
+        flights.splice(i, 1);
+      } else if (f.t >= f.dur) {
+        flights.splice(i, 1);
+        pops.push({ to: f.to, t: 0 });
+        for (let n = 0; n < (still ? 1 : 3); n++) {
+          loveHearts.push({ x: Math.round(b.x) - 2 + (n - 1) * 4, y: Math.round(b.y) - 30, t: -n * 0.14, ph: n * 2.1 });
+        }
+        sfx.chime();
+      }
+    }
+    for (let i = pops.length - 1; i >= 0; i--) {
+      if ((pops[i].t += dt) > 0.7 || !posOf(pops[i].to)) {
+        pops.splice(i, 1);
+      }
+    }
+  }
+  function drawFlights(W) {
+    for (const f of flights) {
+      const a = posOf(f.from), b = posOf(f.to), u = Math.min(1, f.t / (f.dur || 1));
+      const d = Math.hypot(b.x - a.x, b.y - a.y), h = Math.min(28, 8 + d * 0.25);
+      const x = a.x + (b.x - a.x) * u, y = a.y - 28 + (b.y - a.y) * u - Math.sin(Math.PI * u) * h;
+      W.drawImage(heartArt, Math.round(x) - 2, Math.round(y) - 2);
+    }
+    for (const p of pops) {
+      const b = posOf(p.to);
+      W.drawImage(bigHeartArt, Math.round(b.x) - 5, Math.round(b.y) - 38 - (still ? 0 : Math.floor(p.t * 6)));
+    }
+  }
+  // two visitors standing on one spot: whoever sees it steps aside, the host to
+  // one side (side -1) and the friend to the other (+1), so even if both move
+  // they end up apart
+  function stepAside(id, side = 1) {
+    const pr = peers.get(id);
+    if (!pr || !M || busy || P.path || P.sit || held.size || Math.hypot(P.x - pr.tx, P.y - pr.ty) > 12) {
+      return false;
+    }
+    const g = KISS_GAP + 4;
+    for (const [dx, dy] of [[side * g, 0], [-side * g, 0], [0, 12], [side * g, 8], [-side * g, 8]]) {
+      const x = Math.round(pr.tx + dx), y = Math.round(pr.ty + dy);
+      if (M.free(x, y)) {
+        walkTo(x, y, dx > 0 ? 'left' : dx < 0 ? 'right' : 'up');
+        kick();
+        return true;
+      }
+    }
+    return false;
   }
   // both rooms: the two turn to each other, lean in, a heart pops between them
   function kiss(id) {
@@ -1528,6 +1602,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         loveHearts.splice(i, 1);
       }
     }
+    flightsStep(dt);
     if (!kissing) {
       return;
     }
@@ -1547,6 +1622,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
   }
   function drawLove(W) {
+    drawFlights(W);
     for (const h of loveHearts) {
       if (h.t < 0 || (h.t > 1.1 && !still && Math.floor(h.t * 16) % 2)) {
         continue;
@@ -1928,9 +2004,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       }
     }
     // a friend under the pointer or keyboard focus: what a click will do
-    const ph = onPeer && !hl && !fx && !hold && peers.get(peerFocus || peerHover);
+    // (hidden while a heart is on its way or popping, so the tag never covers it)
+    const ph = onPeer && !hl && !fx && !hold && !flights.length && !pops.length && peers.get(peerFocus || peerHover);
     if (ph && !(kp === ph && kissing.t < 2)) {
-      drawTag(W, { kind: 'peer', name: ph.name, couple: ph.couple, x: Math.round(ph.x) - 7, y: Math.round(ph.y) - 24, w: 14, h: 25 }, 0);
+      drawTag(W, { kind: 'peer', name: ph.name, couple: ph.couple, far: !canKiss(peerFocus || peerHover), x: Math.round(ph.x) - 7, y: Math.round(ph.y) - 24, w: 14, h: 25 }, 0);
     }
     positionPeers();
     // highlight ring and name tag
@@ -2285,6 +2362,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     approach,
     kiss,
     celebrate,
+    canKiss,
+    throwHeart,
+    stepAside,
     // the local visitor's look: an avatar string, or 'girl' / 'boy' for a default
     setLook(l) {
       myAv = avOf(l); kick();
@@ -2292,6 +2372,6 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     // where the local visitor stands now, in the shared spot encoding (null before the map exists)
     here() { return M ? encodePos() : null; },
     // for tests and the dev page
-    _debug: () => ({ kind: M.kind, view, cam, player: { x: P.x, y: P.y, dir: P.dir }, tod, peers: [...peers].map(([id, pr]) => ({ id, x: pr.x, y: pr.y, tx: pr.tx, ty: pr.ty, moving: pr.moving, couple: !!pr.couple })), kissing: kissing && { ...kissing } })
+    _debug: () => ({ kind: M.kind, view, cam, player: { x: P.x, y: P.y, dir: P.dir }, tod, peers: [...peers].map(([id, pr]) => ({ id, x: pr.x, y: pr.y, tx: pr.tx, ty: pr.ty, moving: pr.moving, couple: !!pr.couple })), kissing: kissing && { ...kissing }, flights: flights.length, pops: pops.length })
   };
 }
