@@ -927,6 +927,41 @@ export function bookcase() {
   return P.c;
 }
 
+// an upright piano in plum with gold candle sconces, a sheet on the stand and a vase on the lid
+export function piano() {
+  const P = pen(40, 36);
+  // vase of flowers on the lid
+  P.r(31, 1, 3, 4, 'ink1').r(32, 2, 1, 2, 'te3').p(31, 0, 'ro3').p(33, 0, 'go4').p(32, 0, 'lf3').p(30, 1, 'lf3');
+  // lid
+  P.r(0, 4, 40, 3, 'ink1').r(1, 4, 38, 2, 'pu2').r(1, 4, 38, 1, 'pu3');
+  // upper case with the music stand and a sheet
+  P.r(0, 7, 40, 13, 'ink1').r(1, 7, 38, 12, 'pu1').r(1, 7, 1, 12, 'pu2');
+  P.r(4, 8, 32, 10, 'pu0').r(5, 9, 30, 8, 'pu1');
+  P.r(13, 8, 14, 8, 'cr0').r(13, 15, 14, 1, 'cr2');
+  for (const y of [10, 12, 14]) {
+    P.r(14, y, 12, 1, 'mt3');
+  }
+  P.p(16, 9, 'ink1').p(17, 9, 'ink1').p(19, 11, 'ink1').p(22, 13, 'ink1').p(24, 11, 'ink1').p(24, 10, 'ink1');
+  P.r(11, 16, 18, 1, 'pu3').r(11, 17, 18, 1, 'pu0');
+  P.r(6, 10, 2, 3, 'go2').p(6, 9, 'go4').r(32, 10, 2, 3, 'go2').p(33, 9, 'go4');
+  // key slip and keys
+  P.r(0, 19, 40, 2, 'ink1').r(1, 19, 38, 1, 'pu3');
+  P.r(1, 21, 38, 3, 'cr0').r(1, 23, 38, 1, 'cr2');
+  for (let x = 4; x < 38; x += 3) {
+    P.r(x, 21, 1, 3, 'cr2');
+  }
+  for (const x of [3, 6, 12, 15, 18, 24, 27, 33, 36]) {
+    P.r(x, 21, 2, 2, 'ink1');
+  }
+  P.r(0, 21, 1, 3, 'ink1').r(39, 21, 1, 3, 'ink1');
+  // lower case, panels, pedals and feet
+  P.r(0, 24, 40, 10, 'ink1').r(1, 24, 38, 9, 'pu1').r(1, 24, 38, 1, 'pu2');
+  P.r(4, 26, 14, 5, 'pu0').r(22, 26, 14, 5, 'pu0').r(5, 27, 12, 3, 'pu1').r(23, 27, 12, 3, 'pu1');
+  P.r(16, 32, 2, 1, 'go3').r(19, 32, 2, 1, 'go3').r(22, 32, 2, 1, 'go3');
+  P.r(1, 34, 4, 2, 'ink1').r(35, 34, 4, 2, 'ink1');
+  return P.c;
+}
+
 export function vending(f = 0) {
   const P = pen(30, 56);
   P.r(0, 0, 30, 55, 'co1').r(1, 1, 28, 53, 'co2').r(1, 1, 28, 1, 'co3').r(1, 1, 2, 53, 'co3').r(27, 2, 2, 52, 'co1');

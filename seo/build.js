@@ -670,7 +670,7 @@ LANGS.forEach(function (lang) {
 // *-*-*-*-*-*-*-*-*-*-*-* sitemap and robots *-*-*-*-*-*-*-*-*-*-*-*
 let sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n';
 sm += '  <url><loc>' + SITE + '/</loc></url>\n';
-for (const game of ['bitbybit', 'ucuca', 'boop', 'wiggle', 'chess', 'hamsi', 'booth', 'jukebox', 'sudoku']) { sm += '  <url><loc>' + SITE + '/play/' + game + '/</loc></url>\n'; }
+for (const game of ['bitbybit', 'ucuca', 'boop', 'wiggle', 'chess', 'hamsi', 'booth', 'jukebox', 'sudoku', 'piano']) { sm += '  <url><loc>' + SITE + '/play/' + game + '/</loc></url>\n'; }
 urls.forEach(function (u) {
   sm += '  <url><loc>' + SITE + base(u[0]) + u[1] + '</loc>' +
     '<xhtml:link rel="alternate" hreflang="en" href="' + SITE + base('en') + u[1] + '"/>' +
@@ -731,4 +731,4 @@ Object.keys(out).forEach(function (f) {
   fs.writeFileSync(file, out[f]);
 });
 if (stale) { process.exit(1); }
-console.log((CHECK ? 'checked ' : 'wrote ') + urls.length + ' guide pages (' + urls.length / 2 + ' per language), sitemap with ' + (urls.length + 10) + ' addresses');
+console.log((CHECK ? 'checked ' : 'wrote ') + urls.length + ' guide pages (' + urls.length / 2 + ' per language), sitemap with ' + (urls.length + 11) + ' addresses');

@@ -39,6 +39,7 @@ const EXTRA = {
   chess: { en: ['chess', 'a game at the tea table.', 'Play chess'], tr: ['satranç', 'çay masasında bir oyun.', 'Satranç oyna'], accent: 'cr1' },
   hamsi: { en: ['hamsilyon', 'dive for rare answers.', 'Play hamsilyon'], tr: ['hamsilyon', 'nadir cevaplar için dal.', 'hamsilyon oyna'], accent: 'te4' },
   sudoku: { en: ['sudoku', 'solve together or race.', 'Play sudoku'], tr: ['sudoku', 'birlikte çöz ya da yarış.', 'Sudoku oyna'], accent: 'cr1' },
+  piano: { en: ['piano', 'four octaves, play together.', 'Play the piano'], tr: ['piyano', 'dört oktav, birlikte çalın.', 'Piyano çal'], accent: 'go4' },
   jukebox: { en: ['jukebox', 'make a tune, press it on a record.', 'Play the jukebox'], tr: ['müzik kutusu', 'bir ezgi yap, plağa bas.', 'Müzik kutusunu çal'], accent: 'go4' }
 };
 const ACCENT = { bitbybit: 'ro3', ucuca: 'go3', boop: 'te4', wiggle: 'lf4' };
@@ -52,7 +53,7 @@ function entryInfo(id, lang) {
   return [g.name, g[lang] || g.en, (WORDS[lang] || WORDS.en).play(g.name)];
 }
 // named places that exist in both rooms, used to share where a visitor is
-const SPOTS = ['door', 'bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'hamsi', 'sudoku', 'jukebox', 'records', 'invite', 'cat', 'lounge'];
+const SPOTS = ['door', 'bitbybit', 'ucuca', 'boop', 'wiggle', 'booth', 'chess', 'hamsi', 'sudoku', 'piano', 'jukebox', 'records', 'invite', 'cat', 'lounge'];
 const DIRS = ['up', 'down', 'left', 'right'];
 function cleanPos(p) {
   if (!p || typeof p !== 'object' || !SPOTS.includes(p.spot) || !DIRS.includes(p.dir)) {
@@ -259,7 +260,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       p.lit = p.frames.map(f => shift(f, lv));
       if (p.kind === 'machine') {
         p.screen = p.def.screen;
-        if (!p.def.booth && !p.def.chess && !p.def.fish && !p.def.jukebox && !p.def.sudoku) {
+        if (!p.def.booth && !p.def.chess && !p.def.fish && !p.def.jukebox && !p.def.sudoku && !p.def.piano) {
           p.loop = attract(p.id, p.screen.w, p.screen.h);
           for (let i = 0; i < (p.id === 'bitbybit' ? 230 : 60); i++) {
             p.loop.step();

@@ -247,6 +247,9 @@ export function buildLayout(kind, tod) {
   return M;
 }
 
+function pianoDef() {
+  return { frames: [A.piano()], fps: 0, piano: true, screen: { x: 13, y: 8, w: 14, h: 8 }, bg: 'cr0' };
+}
 function sudokuDef() {
   return { frames: [A.sudokuDesk()], fps: 0, sudoku: { x: 18, y: 13 }, screen: { x: 14, y: 4, w: 13, h: 13 }, bg: 'cr1' };
 }
@@ -300,8 +303,10 @@ function wide() {
     chess: machine('chess', chessDef(), 200, 144, { x: 176, y: 146, face: 'right' }),
     hamsi: machine('hamsi', A.fishbowl(), 64, 142, { x: 76, y: 152, face: 'up' }),
     jukebox: machine('jukebox', jukeDef(), 276, 98, { x: 290, y: 108, face: 'up' }),
-    sudoku: machine('sudoku', sudokuDef(), 384, 158, { x: 366, y: 160, face: 'right' })
+    sudoku: machine('sudoku', sudokuDef(), 384, 158, { x: 366, y: 160, face: 'right' }),
+    piano: machine('piano', pianoDef(), 72, 234, { x: 92, y: 246, face: 'up' })
   };
+  m.piano.foot = { x: 72, y: 222, w: 40, h: 12 };
   m.jukebox.foot = { x: 276, y: 86, w: 28, h: 12 };
   m.sudoku.foot = { x: 386, y: 146, w: 34, h: 12 };
   m.sudoku.sit = { x: 375, y: 142, face: 'right', base: 159 };
@@ -317,7 +322,7 @@ function wide() {
   M.machines = m;
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox, m.sudoku,
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox, m.sudoku, m.piano,
     prop('sstoolL', A.stool('go'), 368, 141, { foot: { x: 369, y: 150, w: 12, h: 8 } }),
     prop('sstoolR', A.stool('go'), 422, 141, { foot: { x: 423, y: 150, w: 12, h: 8 } }),
     prop('bookcase', A.bookcase(), 26, 34, { foot: { x: 26, y: 84, w: 36, h: 12 } }),
@@ -406,8 +411,10 @@ function tall() {
     chess: machine('chess', chessDef(), 114, 264, { x: 94, y: 266, face: 'right' }),
     hamsi: machine('hamsi', A.fishbowl(), 118, 150, { x: 130, y: 160, face: 'up' }),
     jukebox: machine('jukebox', jukeDef(), 178, 308, { x: 192, y: 318, face: 'up' }),
-    sudoku: machine('sudoku', sudokuDef(), 104, 344, { x: 86, y: 346, face: 'right' })
+    sudoku: machine('sudoku', sudokuDef(), 104, 344, { x: 86, y: 346, face: 'right' }),
+    piano: machine('piano', pianoDef(), 22, 448, { x: 42, y: 460, face: 'up' })
   };
+  m.piano.foot = { x: 22, y: 436, w: 40, h: 12 };
   m.jukebox.foot = { x: 178, y: 296, w: 28, h: 12 };
   m.sudoku.foot = { x: 106, y: 332, w: 34, h: 12 };
   m.sudoku.sit = { x: 95, y: 328, face: 'right', base: 345 };
@@ -423,7 +430,7 @@ function tall() {
   M.machines = m;
   const plantA = [A.monstera(0), A.monstera(1)], plantB = [A.snakePlant(0), A.snakePlant(1)];
   M.props = [
-    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox, m.sudoku,
+    m.bitbybit, m.wiggle, m.ucuca, m.boop, m.booth, m.chess, m.hamsi, m.jukebox, m.sudoku, m.piano,
     prop('sstoolL', A.stool('go'), 88, 327, { foot: { x: 89, y: 336, w: 12, h: 8 } }),
     prop('sstoolR', A.stool('go'), 142, 327, { foot: { x: 143, y: 336, w: 12, h: 8 } }),
     prop('records', A.easel(), 128, 262, { kind: 'action', action: 'records', use: { x: 148, y: 318, face: 'up' }, foot: { x: 130, y: 298, w: 36, h: 10 } }),
