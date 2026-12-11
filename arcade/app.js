@@ -117,7 +117,7 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
 }
 async function ensureWorld(){
  if(worldPromise)return worldPromise;
- worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,look,onMove:pos=>{if(sharedArcade())session.send({kind:'pos',pos,look});},onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
+ worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,look,onMove:pos=>{if(sharedArcade())sendPos(pos);},onPeer:id=>lovePeer(id),onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');if(navigator.webdriver)window.__dewWorld=world;return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
 }
 async function goWorld(historyEntry=true,{fromSession=false}={}){if(session&&!fromSession){const i=session.info();if(i.code&&i.role==='host'&&i.game!=='arcade'&&session.requestSwitch('arcade'))return;if(i.code&&i.role==='guest'&&i.connected&&i.game!=='arcade')session.send({kind:'want',game:'arcade'});}const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade - a cozy corner to play together';if(historyEntry)updatePath(null);status('');
  const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);presence();}
@@ -125,12 +125,54 @@ async function goWorld(historyEntry=true,{fromSession=false}={}){if(session&&!fr
 const sharedArcade=()=>view==='world'&&!!session?.info().code&&session.info().game==='arcade';
 let presenceOff=null,chatWatch=null;
 function presence(){
- presenceOff?.();presenceOff=null;world?.setPeers?.([]);
+ presenceOff?.();presenceOff=null;world?.setPeers?.([]);lastPeer=null;love.theirs=false;love.asking=0;
  if(!session||!sharedArcade())return;
- presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const i=session.info();const other=i.role==='host'?1:0;if(i.role==='host'&&player!==1)return;world?.setPeers?.([{id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'}]);});
- {const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});session.send({kind:'pos-ask'});}
+ presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){sendPos(world?.here?.());return;}const i=session.info();if(i.role==='host'&&player!==1)return;if(LOVE_KINDS.includes(payload?.kind)){if(i.role!=='watch')onLove(payload.kind);return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const other=i.role==='host'?1:0;love.theirs=payload.love===true;lastPeer={id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'};showPeer();});
+ {sendPos(world?.here?.());session.send({kind:'pos-ask'});}
  if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const who=li.querySelector('b')?.textContent||'',what=li.querySelector('span')?.textContent||'';if(!what)continue;const mine=who===String(i.names?.[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
 }
+// ---------- sweethearts ---------------------------------------------------------
+// A click on the friend's visitor opens an invite card on their screen. Each side
+// remembers its own yes by the friend's name; the pair counts once both said yes,
+// and then a click walks over for a kiss that both rooms play.
+const LOVE_KEY='dewcade-love-v1',LOVE_KINDS=['love-ask','love-yes','love-no','kiss'];
+const love={theirs:false,asking:0,quiet:0,busy:false,with:null};
+let lastPeer=null,toastTimer=0;
+const friendIndex=()=>session?.info().role==='host'?1:0;
+const friendKey=()=>String(session?.info().names?.[friendIndex()]||'').trim().toLowerCase().slice(0,12);
+const friendLabel=()=>String(session?.info().names?.[friendIndex()]||text('your friend','arkadaşın')).slice(0,12);
+function loveList(){try{const v=JSON.parse(localStorage.getItem(LOVE_KEY)||'[]');return Array.isArray(v)?v.filter(n=>typeof n==='string'):[];}catch{return [];}}
+const loveMine=()=>{const n=friendKey();return love.with===n||(!!n&&loveList().includes(n));};
+const couple=()=>loveMine()&&love.theirs;
+function loveSave(){const n=friendKey();love.with=n;if(!n)return;try{localStorage.setItem(LOVE_KEY,JSON.stringify([n,...loveList().filter(x=>x!==n)].slice(0,20)));}catch{}}
+function sendPos(pos){if(pos&&session)session.send({kind:'pos',pos,look,love:loveMine()});}
+function showPeer(){if(lastPeer)world?.setPeers?.([{...lastPeer,couple:couple()}]);}
+function toast(s){status(s);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{if($('dew-status').textContent===s)status('');},4000);}
+const ASK_TEXT=()=>text('be my sweetheart?','sevgilim olur musun?');
+async function lovePeer(id){
+ if(!session||!sharedArcade()||session.info().role==='watch')return;
+ if(couple()){if(love.busy)return;love.busy=true;try{const ok=await world?.approach?.(id);if(ok&&sharedArcade()&&couple()&&world?.kiss?.(id)){sendPos(world.here());session.send({kind:'kiss'});}}finally{love.busy=false;}return;}
+ if(Date.now()-love.asking<60000){toast(text('waiting for an answer','cevap bekleniyor'));return;}
+ if(Date.now()<love.quiet){toast(text('give it a little time','biraz zaman tanı'));return;}
+ love.asking=Date.now();sfx.click();session.send({kind:'love-ask'});world?.say?.('me',ASK_TEXT());toast(text('sweetheart invite sent','sevgililik daveti gönderildi'));
+}
+function onLove(kind){const id='p'+friendIndex();
+ if(kind==='love-ask'){if(couple()){session.send({kind:'love-yes'});return;}if(Date.now()-love.asking<60000){acceptLove();return;}world?.say?.(id,ASK_TEXT());loveCard();return;}
+ if(kind==='love-yes'){if(!(Date.now()-love.asking<60000)&&!couple())return;love.asking=0;love.theirs=true;loveSave();world?.say?.(id,text('yes!','evet!'));together();return;}
+ if(kind==='love-no'){if(!love.asking)return;love.asking=0;love.quiet=Date.now()+8000;world?.say?.(id,text('not now','şimdi değil'));return;}
+ if(kind==='kiss'&&couple())world?.kiss?.(id);}
+function acceptLove(){love.asking=0;love.theirs=true;loveSave();session.send({kind:'love-yes'});world?.say?.('me',text('yes!','evet!'));together();}
+function together(){const who=friendLabel();showPeer();sendPos(world?.here?.());world?.celebrate?.('p'+friendIndex());toast(text(`you and ${who} are sweethearts now. click to kiss`,`${who} ile artık sevgilisiniz. öpüşmek için tıkla`));}
+function loveCard(){const who=friendLabel();sfx.chime();
+ const {d,panel}=dialogShell('love-dialog',text(`${who} asks you to be their sweetheart`,`${who} sana sevgililik daveti gönderdi`));
+ const c=document.createElement('canvas');c.width=11;c.height=10;c.className='love-heart';c.setAttribute('aria-hidden','true');const x=px.crisp(c.getContext('2d'));
+ const K={k:'ink0',r:'ro3',R:'ro4',W:'cr0',q:'ro2'};['.kkk...kkk.','krrrk.krrrk','kRWrrkrrrqk','kRrrrrrrrqk','krrrrrrrrqk','.krrrrrrqk.','..krrrrqk..','...krrqk...','....kqk....','.....k.....'].forEach((row,Y)=>[...row].forEach((ch,X)=>{if(K[ch])px.rect(x,X,Y,1,1,K[ch]);}));
+ c.style.width='66px';c.style.height='60px';c.style.imageRendering='pixelated';c.style.display='block';c.style.margin='0 auto 8px';panel.prepend(c);
+ let answered=false;
+ const yes=document.createElement('button');yes.className='px-btn primary';yes.textContent=text('yes','evet');yes.onclick=()=>{answered=true;d.close();acceptLove();};
+ const no=document.createElement('button');no.className='px-btn ghost';no.textContent=text('not now','şimdi değil');no.onclick=()=>d.close();
+ d.addEventListener('close',()=>{if(!answered){answered=true;session?.send({kind:'love-no'});}});
+ const actions=document.createElement('div');actions.className='px-actions';actions.append(yes,no);panel.append(actions);d.showModal();yes.focus();}
 function askHost(id){const g=findGame(id),i=session.info(),who=String(i.names?.[1]||text('your friend','arkadaşın')).slice(0,12);sfx.chime();
  const {d,panel}=dialogShell('want-dialog',text(`${who} wants to play ${g.name}`,`${who} ${g.name} oynamak istiyor`));
  const go=document.createElement('button');go.className='px-btn primary';go.textContent=text("let's go","gidelim");go.onclick=()=>{d.close();activate(id);};
@@ -252,7 +294,7 @@ async function arriveByLink(id){
  const actions=document.createElement('div');actions.className='px-actions';actions.append(go,later);panel.append(p,name,...(id==='arcade'?[lk]:[]),actions);d.showModal();name.focus();name.select();
 }
 
-function setLook(v){look=v==='boy'?'boy':'girl';try{localStorage.setItem('dewcade-look',look);}catch{}world?.setLook?.(look);wardrobeLabel();if(sharedArcade()){const h=world?.here?.();if(h)session.send({kind:'pos',pos:h,look});}}
+function setLook(v){look=v==='boy'?'boy':'girl';try{localStorage.setItem('dewcade-look',look);}catch{}world?.setLook?.(look);wardrobeLabel();if(sharedArcade())sendPos(world?.here?.());}
 function wardrobeLabel(){const b=$('wardrobe');if(!b)return;b.replaceChildren(icon('invite'),Object.assign(document.createElement('span'),{className:'lbl',textContent:look==='girl'?text('girl','kız'):text('boy','oğlan')}));b.ariaLabel=text('Your look: ','Görünüşün: ')+(look==='girl'?text('girl','kız'):text('boy','oğlan'));}
 function lookChoice(){return seg(text('Your look','Görünüşün'),[['girl',text('girl','kız')],['boy',text('boy','oğlan')]],look,v=>setLook(v));}
 

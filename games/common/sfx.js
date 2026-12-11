@@ -70,7 +70,9 @@ export const sfx = {
   tick(p = 0) { if (once('tick', 40)) note(semis(1760, p), { d: .02, v: .05 }); },
   open() { noise({ d: .12, v: .06, hp: 400, lp: 2400 }); note(392, { d: .1, v: .06, type: 'triangle', slide: 200 }); },
   meow() { note(740, { d: .22, v: .05, type: 'triangle', slide: -260 }); },
-  chime() { [1568, 1976, 2349].forEach((f, i) => note(f, { t: i * .11, d: .5, v: .04, type: 'sine' })); }
+  chime() { [1568, 1976, 2349].forEach((f, i) => note(f, { t: i * .11, d: .5, v: .04, type: 'sine' })); },
+  // a soft smack and a rising note
+  kiss() { noise({ d: .03, v: .07, hp: 1800, lp: 6000 }); note(880, { t: .04, d: .16, v: .07, type: 'sine', slide: 700 }); note(1760, { t: .2, d: .3, v: .03, type: 'sine' }); }
 };
 
 // A quiet room tone for the arcade world: low hum plus soft rain, mixed far back.

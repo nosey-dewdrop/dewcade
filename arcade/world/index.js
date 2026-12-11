@@ -20,14 +20,16 @@ const WORDS = {
     music: ['jukebox', 'pick the music.', 'Music'],
     records: ['records', 'your little victories.', 'Records'],
     invite: ['invite a friend', 'pick a machine together.', 'Invite a friend'],
-    cat: ['mochi', 'shh, napping.', 'Pet the cat'], meow: 'meow!'
+    cat: ['mochi', 'shh, napping.', 'Pet the cat'], meow: 'meow!',
+    love: { ask: 'send a sweetheart invite', kiss: 'give a kiss', askAria: n => `Ask ${n} to be your sweetheart`, kissAria: n => `Kiss ${n}` }
   },
   tr: {
     play: n => `${n} oyna`, room: 'Oyun salonu',
     music: ['müzik kutusu', 'müziği seç.', 'Müzik'],
     records: ['rekorlar', 'küçük zaferlerin.', 'Rekorlar'],
     invite: ['arkadaşını çağır', 'birlikte bir makine seçin.', 'Arkadaşını çağır'],
-    cat: ['mochi', 'şşş, uyuyor.', 'Kediyi sev'], meow: 'miyav!'
+    cat: ['mochi', 'şşş, uyuyor.', 'Kediyi sev'], meow: 'miyav!',
+    love: { ask: 'sevgililik daveti gönder', kiss: 'öpücük ver', askAria: n => `${n} için sevgililik daveti`, kissAria: n => `${n} ile öpüş` }
   }
 };
 
@@ -146,7 +148,7 @@ function outside(M, tod) {
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-* mount *-*-*-*-*-*-*-*-*-*-*-*
-export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, onMove = null, look = 'girl', time, safeTop, hud } = {}) {
+export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = () => {}, onMove = null, onPeer = null, look = 'girl', time, safeTop, hud } = {}) {
   injectStyle();
   const abort = new AbortController(), on = { signal: abort.signal };
   const tod = ['day', 'evening', 'night'].includes(time) ? time : timeOfDay();
@@ -162,7 +164,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   const wcv = canvas(16, 16);
   let wctx = wcv.getContext('2d');
   const brick = ctx.createPattern(brickTile(), 'repeat');
-  const playerArt = A.playerFrames(), catArt = A.catFrames(), heartArt = A.heart(), neonArt = A.neon();
+  const playerArt = A.playerFrames(), catArt = A.catFrames(), heartArt = A.heart(), bigHeartArt = A.bigHeart(), neonArt = A.neon();
   // two looks; friends wear shifted colours (two variants, picked per friend)
   // so a friend never matches the local visitor or each other by default
   const ART = { boy: playerArt, girl: A.girlFrames() };
@@ -564,6 +566,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }, on);
     layer.append(eggBtn);
     egg.btn = eggBtn;
+    for (const pr of peers.values()) {
+      if (pr.el) {
+        pr.elKey = null; layer.append(pr.el);
+      }
+    }
     words();
   }
   function words() {
@@ -571,6 +578,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     layer.setAttribute('aria-label', T.room);
     if (egg.btn) {
       egg.btn.setAttribute('aria-label', lang === 'tr' ? 'bir fotoğraf şeridi' : 'a photo strip');
+    }
+    for (const pr of peers.values()) {
+      peerWords(pr);
     }
     for (const { o, el, desc } of els) {
       if (o.kind === 'machine') {
@@ -610,6 +620,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     if (o.kind === 'machine') {
       const [name, hook] = entryInfo(o.game, lang);
       return [name, hook];
+    }
+    if (o.kind === 'peer') {
+      return [o.name, o.couple ? T.love.kiss : T.love.ask];
     }
     if (o.kind === 'cat' && (cat.state === 'sit' || cat.state === 'stretch')) {
       return [T.cat[0], T.meow];
@@ -1225,15 +1238,69 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       if (!pr) {
         pr = { x: at.x, y: at.y, step: 0 };
         peers.set(id, pr);
+        peerButton(id, pr);
       }
-      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: at.x, ty: at.y, dir: at.dir, sit: at.sit, seatBase: at.base, wantMove: pos.moving, look: lookOf(raw.look), variant: hashId(id) % 2 });
+      // a friend standing still during a kiss keeps the place beside us
+      const keep = pr.kissAt && kissing && kissing.id === id && !pos.moving && !at.sit ? pr.kissAt : null;
+      if (!keep) {
+        pr.kissAt = null;
+      }
+      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: keep ? keep.x : at.x, ty: keep ? keep.y : at.y, dir: at.dir, sit: at.sit, seatBase: at.base, wantMove: pos.moving, look: lookOf(raw.look), variant: hashId(id) % 2, couple: raw.couple === true });
+      peerWords(pr);
     }
     for (const id of [...peers.keys()]) {
       if (!seen.has(id)) {
+        peers.get(id).el?.remove();
         peers.delete(id); bubbles.delete(id);
+        if (kissing && kissing.id === id) {
+          kissing = null;
+        }
+        if (peerHover === id) {
+          peerHover = null;
+        }
       }
     }
     kick();
+  }
+  // a real button over each friend, for keyboards and screen readers
+  function peerButton(id, pr) {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'dw-hit dw-peer';
+    el.addEventListener('focus', () => {
+      peerFocus = id; kick();
+    }, on);
+    el.addEventListener('blur', () => {
+      if (peerFocus === id) {
+        peerFocus = null;
+      }
+    }, on);
+    el.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      askPeer(id);
+    }, on);
+    pr.el = el;
+    layer.append(el);
+  }
+  function peerWords(pr) {
+    if (!pr.el) {
+      return;
+    }
+    const T = (WORDS[lang] || WORDS.en).love;
+    pr.el.setAttribute('aria-label', pr.couple ? T.kissAria(pr.name) : T.askAria(pr.name));
+  }
+  function positionPeers() {
+    for (const pr of peers.values()) {
+      if (!pr.el) {
+        continue;
+      }
+      const w = Math.max(44, 14 * view.k), h = Math.max(44, 24 * view.k);
+      const x = view.ox + (pr.x - cam.x) * view.k - w / 2, y = view.oy + (pr.y - 12 - cam.y) * view.k - h / 2;
+      const key = `${x.toFixed(0)},${y.toFixed(0)},${w.toFixed(0)}`;
+      if (pr.elKey !== key) {
+        pr.elKey = key;
+        Object.assign(pr.el.style, { left: x.toFixed(1) + 'px', top: y.toFixed(1) + 'px', width: w.toFixed(1) + 'px', height: h.toFixed(1) + 'px' });
+      }
+    }
   }
   function peersStep(dt) {
     for (const pr of peers.values()) {
@@ -1264,6 +1331,150 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     bubbles.set(key, { text: t, until: clock + 4 });
     kick();
   }
+
+  // *-*-*-*-*-*-*-*-*-*-*-* sweethearts *-*-*-*-*-*-*-*-*-*-*-*
+  // A click on a friend goes to the shell (onPeer). The shell sends the
+  // invite; once both said yes it walks this visitor beside the friend
+  // (approach) and both rooms play the same kiss.
+  const KISS_GAP = 18;
+  let kissing = null, peerHover = null, peerFocus = null;
+  const loveHearts = [];
+  function peerAt(x, y, slack = 0) {
+    let best = null;
+    for (const [id, pr] of peers) {
+      if (Math.abs(x - pr.x) <= 6 + slack && y >= pr.y - 24 - slack && y <= pr.y + 2 + slack && (!best || pr.y > best.y)) {
+        best = { id, y: pr.y };
+      }
+    }
+    return best ? best.id : null;
+  }
+  function askPeer(id) {
+    const pr = peers.get(id);
+    if (!onPeer || busy || !pr) {
+      return;
+    }
+    gesture();
+    try {
+      onPeer(id, !!pr.couple);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  function approach(id) {
+    const pr = peers.get(id);
+    if (!pr || !M || busy) {
+      return Promise.resolve(false);
+    }
+    const bx = Math.round(pr.tx), by = Math.round(pr.ty), near = P.x <= bx ? -1 : 1;
+    let at = null;
+    for (const side of [near, -near]) {
+      for (const dy of [0, 1, -1, 2, -2, 3, -3]) {
+        if (!at && M.free(bx + side * KISS_GAP, by + dy)) {
+          at = { x: bx + side * KISS_GAP, y: by + dy, dir: side < 0 ? 'right' : 'left' };
+        }
+      }
+    }
+    target = null;
+    if (!at) {
+      // no room beside a seated friend: get as close as the floor allows
+      const go = walkTo(bx, by + 6);
+      kick();
+      return go;
+    }
+    if (!P.sit && Math.hypot(P.x - at.x, P.y - at.y) < 1) {
+      P.dir = at.dir; kick();
+      return Promise.resolve(true);
+    }
+    const go = walkTo(at.x, at.y, at.dir);
+    kick();
+    return go;
+  }
+  // both rooms: the two turn to each other, lean in, a heart pops between them
+  function kiss(id) {
+    const pr = peers.get(id);
+    if (!pr || !M) {
+      return false;
+    }
+    // where the friend's spot reads differently on this map, they step beside us
+    const dx = pr.tx - P.x, dy = pr.ty - P.y;
+    const lined = Math.abs(Math.abs(dx) - KISS_GAP) <= 2 && Math.abs(dy) <= 3;
+    if (!lined && !pr.sit && !P.sit && !P.path && !held.size) {
+      const side = dx >= 0 ? 1 : -1;
+      for (const s of [side, -side]) {
+        const x = Math.round(P.x + s * KISS_GAP), y = Math.round(P.y);
+        if (M.free(x, y)) {
+          pr.tx = x; pr.ty = y; pr.kissAt = { x, y };
+          break;
+        }
+      }
+    }
+    if (!P.path && !held.size && !P.sit) {
+      P.dir = pr.tx >= P.x ? 'right' : 'left';
+    }
+    kissing = { id, t: 0, smack: false, puff: 0 };
+    kick();
+    return true;
+  }
+  // a little burst of hearts over both of them, when the invite is accepted
+  function celebrate(id) {
+    const pr = peers.get(id);
+    for (const v of [P, pr]) {
+      if (!v) {
+        continue;
+      }
+      for (let i = 0; i < (still ? 1 : 5); i++) {
+        loveHearts.push({ x: Math.round(v.x) - 2 + ((i * 5) % 9) - 4, y: Math.round(v.y) - 28, t: -i * 0.16, ph: i * 1.7 });
+      }
+    }
+    sfx.great();
+    kick();
+  }
+  const kissMid = pr => ({ x: Math.round((P.x + pr.x) / 2), y: Math.round(Math.min(P.y, pr.y)) - 30 });
+  function loveStep(dt) {
+    for (const h of loveHearts) {
+      h.t += dt;
+    }
+    for (let i = loveHearts.length - 1; i >= 0; i--) {
+      if (loveHearts[i].t > (still ? 2 : 1.4)) {
+        loveHearts.splice(i, 1);
+      }
+    }
+    if (!kissing) {
+      return;
+    }
+    const pr = peers.get(kissing.id);
+    kissing.t += dt;
+    if (!pr || kissing.t > 2.4 || held.size || (P.path && kissing.t > 0.1)) {
+      kissing = null;
+      return;
+    }
+    if (!kissing.smack && kissing.t >= 0.35) {
+      kissing.smack = true; sfx.kiss();
+    }
+    if (!still && kissing.t >= 0.5 && kissing.t < 1.7 && (kissing.puff += dt) >= 0.28) {
+      kissing.puff = 0;
+      const m = kissMid(pr);
+      loveHearts.push({ x: m.x - 2 + Math.round((Math.random() - 0.5) * 8), y: m.y - 2, t: 0, ph: Math.random() * 6 });
+    }
+  }
+  function drawLove(W) {
+    for (const h of loveHearts) {
+      if (h.t < 0 || (h.t > 1.1 && !still && Math.floor(h.t * 16) % 2)) {
+        continue;
+      }
+      const x = still ? h.x : Math.round(h.x + Math.sin(h.t * 6 + h.ph) * 1.5), y = still ? h.y : Math.round(h.y - h.t * 12);
+      W.drawImage(heartArt, x, y);
+    }
+    const pr = kissing && peers.get(kissing.id);
+    if (pr && kissing.t >= 0.35 && kissing.t < 1.9) {
+      const m = kissMid(pr);
+      if (kissing.t < 0.45 && !still) {
+        W.drawImage(heartArt, m.x - 2, m.y);
+      } else {
+        W.drawImage(bigHeartArt, m.x - 5, m.y - 4 - (still ? 0 : Math.floor((kissing.t - 0.45) * 3) % 2));
+      }
+    }
+  }
   // a visitor sprite: own art set, lit by the floor under their feet
   const litCache = new Map();
   function drawVisitor(W, art, v, moving, step) {
@@ -1282,10 +1493,13 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   }
   // name tag over a peer, and speech bubbles over anyone who just spoke
   function drawPeerTag(W, pr) {
-    const nm = pr.name.toUpperCase(), w = measure(nm) + 6;
+    const nm = pr.name.toUpperCase(), hw = pr.couple ? 7 : 0, w = measure(nm) + 6 + hw;
     const x = Math.max(cam.x + 2, Math.min(cam.x + view.w - w - 2, Math.round(pr.x - w / 2))), y = Math.max(cam.y + view.safe + 2, Math.round(pr.y) - 33);
-    R(W, x, y, w, 9, 'ink0'); R(W, x + 1, y + 1, w - 2, 7, 'lf1'); R(W, x + 1, y + 1, w - 2, 1, 'lf2');
-    text(W, nm, x + 3, y + 2, 'cr0');
+    R(W, x, y, w, 9, 'ink0'); R(W, x + 1, y + 1, w - 2, 7, pr.couple ? 'ro1' : 'lf1'); R(W, x + 1, y + 1, w - 2, 1, pr.couple ? 'ro2' : 'lf2');
+    if (pr.couple) {
+      W.drawImage(heartArt, x + 3, y + 2);
+    }
+    text(W, nm, x + 3 + hw, y + 2, 'cr0');
   }
   function wrap(str, maxW) {
     const lines = [];
@@ -1407,7 +1621,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       R(c, ex, py - 2, 1, 5, 'ink0'); R(c, ex + sx, py - 1, 1, 3, 'ink0'); R(c, ex + 2 * sx, py, 1, 1, 'ink0');
       R(c, ex, py - 1, 1, 3, 'ink1'); R(c, ex + sx, py, 1, 1, 'ink1');
     }
-    const accent = o.kind === 'machine' ? (ACCENT[o.game] || (EXTRA[o.game] && EXTRA[o.game].accent) || 'go3') : 'go3';
+    const accent = o.kind === 'machine' ? (ACCENT[o.game] || (EXTRA[o.game] && EXTRA[o.game].accent) || 'go3') : o.kind === 'peer' ? 'ro3' : 'go3';
     R(c, x + 3, y + 4, 2, 2, accent);
     text(c, name, x + 7, y + 2, 'cr0', { font: 'sign' });
     text(c, hook, x + 5, y + 13, 'cr2', { font: 'sign' });
@@ -1501,6 +1715,14 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       list.push({ base: pr.sit && pr.seatBase ? pr.seatBase : pr.y + (pr.sit ? 3 : 0), peer: pr });
     }
     list.sort((a, b) => a.base - b.base);
+    const kp = kissing && peers.get(kissing.id);
+    let lean = 0;
+    if (kp && kissing.t >= 0.3 && kissing.t < 1.8 && !P.sit && !kp.sit && !kp.moving) {
+      const dx = kp.x - P.x;
+      if (Math.abs(Math.abs(dx) - KISS_GAP) <= 3 && Math.abs(kp.y - P.y) <= 3) {
+        lean = dx > 0 ? 1 : -1;
+      }
+    }
     for (const it of list) {
       if (it.p) {
         const p = it.p, bob = p.kind === 'machine' && hl && hl.ref === p && !still && !fx && !hold && Math.floor(clock * 4) % 2 ? -1 : 0;
@@ -1541,9 +1763,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       } else if (it.cat) {
         W.drawImage(M.catLit[cat.state] || M.catLit.sleepA, M.cat.x, M.cat.y);
       } else if (it.peer) {
-        drawVisitor(W, peerLook(it.peer.look, it.peer.variant), it.peer, it.peer.moving && !it.peer.sit, it.peer.step);
+        const pr = it.peer, toUs = pr === kp && !pr.moving && !pr.sit;
+        drawVisitor(W, peerLook(pr.look, pr.variant), toUs ? { ...pr, x: pr.x - lean, dir: pr.x < P.x ? 'right' : 'left' } : pr, pr.moving && !pr.sit, pr.step);
       } else {
-        drawVisitor(W, ART[myLook], { x: P.x, y: P.y, dir: P.dir, sit: !!P.sit }, P.moving, P.step);
+        drawVisitor(W, ART[myLook], { x: P.x + lean, y: P.y, dir: P.dir, sit: !!P.sit }, P.moving, P.step);
       }
     }
     // lamps and plant baskets hanging from the beam, kept clear of the HUD signs
@@ -1582,6 +1805,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         W.drawImage(heartArt, Math.round(h.x + Math.sin(h.t * 6) * 1.5), Math.round(h.y - h.t * 10));
       }
     }
+    drawLove(W);
     // who is who, and who is talking
     if (!hold) {
       const placed = [];
@@ -1593,11 +1817,17 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         const b = bubbles.get(id);
         if (b) {
           drawBubble(W, pr.x, pr.y, b.text, placed);
-        } else {
+        } else if (!(kp === pr && kissing.t < 2) && !(onPeer && (peerHover === id || peerFocus === id) && !hl)) {
           drawPeerTag(W, pr);
         }
       }
     }
+    // a friend under the pointer or keyboard focus: what a click will do
+    const ph = onPeer && !hl && !fx && !hold && peers.get(peerFocus || peerHover);
+    if (ph && !(kp === ph && kissing.t < 2)) {
+      drawTag(W, { kind: 'peer', name: ph.name, couple: ph.couple, x: Math.round(ph.x) - 7, y: Math.round(ph.y) - 24, w: 14, h: 25 }, 0);
+    }
+    positionPeers();
     // highlight ring and name tag
     if (hl && !fx && !hold) {
       const bob = hl.kind === 'machine' && !still && Math.floor(clock * 4) % 2 ? -1 : 0;
@@ -1655,6 +1885,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     follow(dt);
     lifeStep(dt);
     peersStep(dt);
+    loveStep(dt);
     moved(false);
     if (still && (cat.state === 'sit') && clock > cat.until) {
       cat.state = 'sleepA';
@@ -1763,17 +1994,19 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     }
     const hitEl = e.target.closest && e.target.closest('.dw-hit');
     const w = toWorld(e.clientX, e.clientY);
-    const o = hitEl ? M.I.find(x => x.id === hitEl.dataset.world) : pick(w.x, w.y);
-    if (o !== hover) {
-      hover = o;
-      if (o) {
+    const onBtn = hitEl && hitEl.classList.contains('dw-peer') ? [...peers].find(([, pr]) => pr.el === hitEl) : null;
+    const pid = !onPeer ? null : onBtn ? onBtn[0] : hitEl ? null : peerAt(w.x, w.y);
+    const o = pid ? null : hitEl ? M.I.find(x => x.id === hitEl.dataset.world) || null : pick(w.x, w.y);
+    if (o !== hover || pid !== peerHover) {
+      if (o || (pid && pid !== peerHover)) {
         sfx.hover();
       }
+      hover = o; peerHover = pid;
     }
-    cv.style.cursor = o ? 'pointer' : 'default';
+    cv.style.cursor = o || pid ? 'pointer' : 'default';
   }, on);
   host.addEventListener('pointerleave', () => {
-    hover = null;
+    hover = null; peerHover = null;
   }, on);
   cv.addEventListener('click', e => {
     if (!M || busy) {
@@ -1783,7 +2016,12 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     if (egg.open) {
       closeEgg(); return;
     }
-    const w = toWorld(e.clientX, e.clientY), o = pick(w.x, w.y);
+    const w = toWorld(e.clientX, e.clientY);
+    const pid = onPeer ? peerAt(w.x, w.y, e.pointerType === 'touch' ? 3 : 0) : null;
+    if (pid) {
+      askPeer(pid); return;
+    }
+    const o = pick(w.x, w.y);
     if (o) {
       activate(o); return;
     }
@@ -1824,7 +2062,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     if (!isAct) {
       return;
     }
-    if (t && t.classList && t.classList.contains('dw-egg')) {
+    if (t && t.classList && (t.classList.contains('dw-egg') || t.classList.contains('dw-peer'))) {
       return;
     }
     const mine = t && t.classList && t.classList.contains('dw-hit') ? els.find(x => x.el === t) : null;
@@ -1844,7 +2082,18 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         bd = d; best = o;
       }
     }
-    if (best) {
+    let friend = null;
+    if (onPeer) {
+      for (const [id, pr] of peers) {
+        const d = Math.hypot(pr.x - fx0, pr.y - 6 - fy0);
+        if (d < Math.min(bd, 24)) {
+          bd = d; friend = id;
+        }
+      }
+    }
+    if (friend) {
+      e.preventDefault(); askPeer(friend);
+    } else if (best) {
       e.preventDefault(); activate(best);
     }
   }, on);
@@ -1921,6 +2170,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     // shared presence: other visitors in the room and speech bubbles
     setPeers,
     say,
+    // sweethearts: walk beside a friend, play the kiss, burst hearts for a yes
+    approach,
+    kiss,
+    celebrate,
     // the local visitor's look: 'girl' or 'boy'
     setLook(l) {
       myLook = lookOf(l); kick();
@@ -1928,6 +2181,6 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     // where the local visitor stands now, in the shared spot encoding (null before the map exists)
     here() { return M ? encodePos() : null; },
     // for tests and the dev page
-    _debug: () => ({ kind: M.kind, view, cam, player: { x: P.x, y: P.y, dir: P.dir }, tod })
+    _debug: () => ({ kind: M.kind, view, cam, player: { x: P.x, y: P.y, dir: P.dir }, tod, peers: [...peers].map(([id, pr]) => ({ id, x: pr.x, y: pr.y, tx: pr.tx, ty: pr.ty, moving: pr.moving, couple: !!pr.couple })), kissing: kissing && { ...kissing } })
   };
 }

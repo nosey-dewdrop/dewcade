@@ -1454,4 +1454,20 @@ export function heart() {
   return pen(5, 5).g(['.r.r.', 'rRrrr', 'rrrrq', '.rrq.', '..q..'], { r: 'ro3', R: 'ro4', q: 'ro2' }).c;
 }
 
+// the big heart that pops between two sweethearts when they kiss
+export function bigHeart() {
+  return pen(11, 10).g([
+    '.kkk...kkk.',
+    'krrrk.krrrk',
+    'kRWrrkrrrqk',
+    'kRrrrrrrrqk',
+    'krrrrrrrrqk',
+    '.krrrrrrqk.',
+    '..krrrrqk..',
+    '...krrqk...',
+    '....kqk....',
+    '.....k.....'
+  ], { k: 'ink0', r: 'ro3', R: 'ro4', W: 'cr0', q: 'ro2' }).c;
+}
+
 // name tag pointer and frame live in index.js (they depend on text length)
