@@ -8,7 +8,7 @@ import { sfxEnabled, onSfxChange } from '../common/sfx.js';
 import { theme, h } from '../common/screens.js';
 import * as S from './song.js';
 import * as A from './art.js';
-import { createEngine } from './synth.js';
+import { createEngine, renderSong, wavOf } from './synth.js';
 
 const STR = {
   en: {
@@ -17,7 +17,7 @@ const STR = {
     scales: { major: 'major', minor: 'minor', penta: 'penta' },
     knobs: ['wave', 'attack', 'release', 'cutoff', 'volume', 'echo'],
     waves: [['square', 'pulse 25', 'pulse 12', 'triangle'], ['triangle', 'square', 'saw', 'sine'], ['saw', 'square', 'triangle', 'sine'], ['warm kit', 'chip kit', 'tight kit', 'dusty kit']],
-    shelf: 'shelf', press: 'press', remix: 'remix', mine: 'mine', step: 'step', untitled: 'my tune', by: n => `by ${n}`, notPressed: 'not pressed yet', bpm: 'bpm',
+    shelf: 'shelf', press: 'press', remix: 'remix', mine: 'mine', save: 'download', saving: 'making the file...', saved: 'downloaded', saveFailed: 'could not make the file', step: 'step', untitled: 'my tune', by: n => `by ${n}`, notPressed: 'not pressed yet', bpm: 'bpm',
     hello: 'press play or tap the grid', playing: 'playing', recording: 'recording, play the keys', recOn: 'record on', recOff: 'record off',
     readOnly: 'remix it to change it', soundOff: 'sound is off in the arcade', cleared: t => `${t} cleared`, undone: 'undone', nothing: 'nothing to undo', full: 'this track is full',
     remixing: t => `remixing ${t}`, back: 'back to your tune', now: t => `now playing ${t}`, steps32: 'doubled to 32 steps', steps16: 'back to 16 steps',
@@ -35,7 +35,7 @@ const STR = {
     scales: { major: 'majör', minor: 'minör', penta: 'penta' },
     knobs: ['dalga', 'atak', 'salınım', 'filtre', 'ses', 'yankı'],
     waves: [['kare', 'darbe 25', 'darbe 12', 'üçgen'], ['üçgen', 'kare', 'testere', 'sinüs'], ['testere', 'kare', 'üçgen', 'sinüs'], ['sıcak set', 'çip set', 'sıkı set', 'tozlu set']],
-    shelf: 'raf', press: 'bas', remix: 'remiks', mine: 'benim', step: 'adım', untitled: 'şarkım', by: n => `${n} yaptı`, notPressed: 'henüz basılmadı', bpm: 'bpm',
+    shelf: 'raf', press: 'bas', remix: 'remiks', mine: 'benim', save: 'indir', saving: 'dosya hazırlanıyor...', saved: 'indirildi', saveFailed: 'dosya yapılamadı', step: 'adım', untitled: 'şarkım', by: n => `${n} yaptı`, notPressed: 'henüz basılmadı', bpm: 'bpm',
     hello: 'çal düğmesine bas ya da ızgaraya dokun', playing: 'çalıyor', recording: 'kayıtta, tuşlara çal', recOn: 'kayıt açık', recOff: 'kayıt kapalı',
     readOnly: 'değiştirmek için remiksle', soundOff: 'salonda ses kapalı', cleared: t => `${t} silindi`, undone: 'geri alındı', nothing: 'geri alınacak bir şey yok', full: 'bu kanal dolu',
     remixing: t => `${t} remiksleniyor`, back: 'kendi şarkına döndün', now: t => `şimdi çalıyor ${t}`, steps32: '32 adıma ikiye katlandı', steps16: '16 adıma döndü',
@@ -213,7 +213,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     const s = cur();
     switch (id) {
       case 'tempo': return { v: s.bpm, min: S.BPM_MIN, max: S.BPM_MAX, px: 1, name: T.dial.tempo, show: v => v + ' ' + T.bpm, set: v => { draft.bpm = v; eng.tempo(v); } };
-      case 'key': return { v: s.key, min: 0, max: 11, px: 5, name: T.dial.key, show: v => NOTES[v], set: v => { draft.key = v; } };
+      case 'key': return { v: s.key, min: 0, max: 11, px: 5, cycle: true, name: T.dial.key, show: v => NOTES[v], set: v => { draft.key = v; } };
       case 'scale': return { v: S.SCALE_IDS.indexOf(s.scale), min: 0, max: 2, px: 9, cycle: true, name: T.dial.scale, show: v => T.scales[S.SCALE_IDS[v]], set: v => { draft.scale = S.SCALE_IDS[v]; } };
       default: {
         const i = Number(id.slice(1)), max = S.KNOB_MAX[i];
@@ -222,9 +222,9 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     }
   }
   const describe = id => { const c = control(id); return c.name + ' ' + c.show(c.v); };
-  function nudge(id, d) {
+  function nudge(id, d, wrap = false) {
     if (locked()) return;
-    const c = control(id), v = c.cycle ? mod(c.v - c.min + d, c.max - c.min + 1) + c.min : Math.max(c.min, Math.min(c.max, c.v + d));
+    const c = control(id), v = c.cycle ? mod(c.v - c.min + d, c.max - c.min + 1) + c.min : wrap && c.v + d > c.max ? c.min : Math.max(c.min, Math.min(c.max, c.v + d));
     if (v === c.v) return;
     pushUndo(); c.set(v); changed(); say(describe(id), 1400);
   }
@@ -267,11 +267,12 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
   const inR = (r, x, y) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
   // Draft: shelf and press. Listening: shelf, remix, back to mine; in a narrow row the shelf key
   // keeps only its record icon so the two words stay whole.
+  // shelf and download become bare icons when the row is narrow or a listened tune needs room
   function actionCells() {
-    const a = L.actions, gap = 2;
-    if (!listen) { const w = Math.floor((a.w - gap) / 2); return [{ id: 'shelf', x: a.x, y: a.y, w, h: a.h }, { id: 'press', x: a.x + w + gap, y: a.y, w: a.w - w - gap, h: a.h }]; }
-    const small = a.w < 130, first = small ? 17 : Math.floor((a.w - 2 * gap) / 3), rest = Math.floor((a.w - first - 2 * gap) / 2);
-    return [{ id: 'shelf', x: a.x, y: a.y, w: first, h: a.h, bare: small }, { id: 'remix', x: a.x + first + gap, y: a.y, w: rest, h: a.h }, { id: 'mine', x: a.x + first + rest + 2 * gap, y: a.y, w: a.x + a.w - (a.x + first + rest + 2 * gap), h: a.h }];
+    const a = L.actions, gap = 2, small = a.w < 130, ids = listen ? ['shelf', 'save', 'remix', 'mine'] : ['shelf', 'save', 'press'];
+    const bare = id => (id === 'shelf' || id === 'save') && (small || !!listen), nb = ids.filter(bare).length, each = Math.floor((a.w - gap * (ids.length - 1) - nb * 17) / (ids.length - nb));
+    let x = a.x;
+    return ids.map((id, i) => { const w = bare(id) ? 17 : i === ids.length - 1 ? a.x + a.w - x : each, c = { id, x, y: a.y, w, h: a.h, bare: bare(id) }; x += w + gap; return c; });
   }
   const heartCell = () => listen ? { x: L.plaque.x + L.plaque.w - 25, y: L.plaque.y + 3, w: 22, h: 16 } : null;
   function keyCells() {
@@ -364,7 +365,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     drags.delete(e.pointerId);
     const t = d.t;
     if (t.kind === 'key') return release(e.pointerId);
-    if (t.kind === 'dial') { if (!d.moved && !cancel && d.c.cycle) nudge(t.id, 1); else if (!d.moved) say(describe(t.id), 1600); return; }
+    if (t.kind === 'dial') { if (!d.moved && !cancel && (d.c.cycle || t.id === 'tempo')) nudge(t.id, t.id === 'tempo' ? 4 : 1, t.id === 'tempo'); else if (!d.moved) say(describe(t.id), 1600); return; }
     if (t.kind === 'cell' && d.note && d.mode === 'tap' && !cancel) { const i = notesOf(track).indexOf(d.note); if (i >= 0) { notesOf(track).splice(i, 1); changed(); } return; }
     if (t.kind === 'cell' && d.note && d.mode === 'new') lastLen[track] = d.note[2];
     pressedUi = null;
@@ -383,6 +384,7 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
       case 'press': openPress(); break;
       case 'remix': remix(); break;
       case 'mine': backToMine(); break;
+      case 'save': download(); break;
       case 'heart': if (listen) vote(listen); break;
     }
   }
@@ -521,6 +523,19 @@ export function mount(container, { lang = 'en', onResult = () => {}, session = n
     undo.push(JSON.stringify(draft));
     draft = S.copy(listen.song); draftTitle = listen.title; const title = listen.title;
     listen = null; shelf.playing = null; changed(); say(T.remixing(title.toLocaleLowerCase(L10)), 2600);
+  }
+  // the tune on the vinyl (yours, or the one you are listening to) as a WAV file
+  let saving = false;
+  async function download() {
+    if (saving) return;
+    saving = true; say(T.saving, 6000);
+    try {
+      const song = S.copy(cur()), title = (listen ? listen.title : draftTitle) || T.untitled;
+      const blob = wavOf(await renderSong(song)), url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = 'dewcade-' + (String(title).toLowerCase().replace(/[^a-z0-9çğıöşü]+/g, '-').replace(/^-+|-+$/g, '') || 'tune') + '.wav';
+      document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+      say(T.saved, 2000);
+    } catch (e) { console.error(e); say(T.saveFailed, 2600); } finally { saving = false; }
   }
   function backToMine() { if (!listen) return; listen = null; shelf.playing = null; eng.tempo(draft.bpm); eng.mix(); say(T.back); if (!shelfEl.hidden) renderShelf(); }
 

@@ -13,9 +13,9 @@ const expo = (v, lo, hi) => lo * Math.pow(hi / lo, v / 15);
 const LOOKAHEAD = 0.12, WAKE_MS = 25, LEVEL = 0.8;
 export const WAVES = [['square', 'pulse25', 'pulse12', 'triangle'], ['triangle', 'square', 'sawtooth', 'sine'], ['sawtooth', 'square', 'triangle', 'sine'], ['warm', 'chip', 'tight', 'dusty']];
 
-export function createEngine({ song: getSong }) {
+export function createEngine({ song: getSong, context = null }) {
   let ctx = null, master, analyser, fxIn, delay, buses = [], sends = [], dusty, noise, pulses = {};
-  let muted = !sfxEnabled(), playing = false, dur = 0.15, anchorTime = 0, anchorStep = 0, nextStep = 0;
+  let muted = context ? false : !sfxEnabled(), playing = false, dur = 0.15, anchorTime = 0, anchorStep = 0, nextStep = 0;
   let worker = null, interval = 0, perfLevel = 0;
   const queue = [], hits = [], skip = new Set();
   const stats = { scheduled: 0, late: 0, minLead: Infinity, times: null };
@@ -26,9 +26,13 @@ export function createEngine({ song: getSong }) {
 
   // *-*-*-*-*-*-*-*-*-*-*-* the graph, made on the first gesture *-*-*-*-*-*-*-*-*-*-*-*
   function build() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    ctx = new AC({ latencyHint: 'interactive' });
+    if (context) {
+      ctx = context;
+    } else {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ctx = new AC({ latencyHint: 'interactive' });
+    }
     master = ctx.createGain(); master.gain.value = muted ? 0 : LEVEL;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
@@ -67,7 +71,7 @@ export function createEngine({ song: getSong }) {
   }
   // Moving from the page clock to the audio clock while playing keeps the beat where it was.
   function rebase(oldNow, newNow) { anchorTime = timeOf(nextStep) - oldNow + newNow; anchorStep = nextStep; queue.length = 0; }
-  const offSfx = onSfxChange(on => {
+  const offSfx = context ? () => {} : onSfxChange(on => {
     muted = !on;
     if (ctx) master.gain.setTargetAtTime(muted ? 0 : LEVEL, ctx.currentTime, 0.03);
     else if (!muted) ensure();
@@ -244,9 +248,41 @@ export function createEngine({ song: getSong }) {
       return { n, scheduled: n < nextStep };
     },
     skipOnce(n, t, row) { if (n >= nextStep) skip.add(n + ':' + t + ':' + row); },
+    // Offline only: every step of `loops` passes scheduled up front on the given context.
+    render(loops) {
+      if (!ctx && !build()) return false;
+      dur = 60 / getSong().bpm / 4; mix();
+      const total = getSong().len * loops;
+      for (let n = 0; n < total; n++) scheduleStep(n, 0.05 + n * dur);
+      return true;
+    },
     destroy() {
       stop(); offSfx(); worker?.terminate(); worker = null;
       if (ctx) { const c = ctx; ctx = null; master.gain.setTargetAtTime(0, c.currentTime, 0.02); setTimeout(() => c.close().catch(() => {}), 120); }
     }
   };
+}
+
+// *-*-*-*-*-*-*-*-*-*-*-* a tune as a file *-*-*-*-*-*-*-*-*-*-*-*
+// The same voices, echo and room rendered offline: about 24 seconds of loops plus the echo's tail.
+export async function renderSong(song, rate = 44100) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!OAC) throw new Error('offline audio is not available');
+  const loopSec = song.len * 60 / song.bpm / 4, loops = Math.max(2, Math.min(8, Math.round(24 / loopSec)));
+  const ctx = new OAC(2, Math.ceil((0.05 + loopSec * loops + 2.5) * rate), rate);
+  const eng = createEngine({ song: () => song, context: ctx });
+  if (!eng.render(loops)) throw new Error('could not build the voices');
+  return ctx.startRendering();
+}
+// 16-bit PCM WAV, which every phone and computer plays
+export function wavOf(buffer) {
+  const ch = buffer.numberOfChannels, n = buffer.length, rate = buffer.sampleRate, out = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); str(8, 'WAVE'); str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true);
+  out.setUint16(22, ch, true); out.setUint32(24, rate, true); out.setUint32(28, rate * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true);
+  str(36, 'data'); out.setUint32(40, n * ch * 2, true);
+  const data = Array.from({ length: ch }, (_, c) => buffer.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][i])); out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; }
+  return new Blob([out], { type: 'audio/wav' });
 }
