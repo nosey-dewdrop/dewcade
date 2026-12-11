@@ -354,7 +354,8 @@ function wide() {
   M.stringLights = [[24, 84], [84, 132], [134, 178], [178, 212], [260, 306], [306, 350], [350, 398], [398, 456]];
   M.hangers = [{ k: 'plant', x: 40 }, { k: 'lamp', x: 72 }, { k: 'plant', x: 120 }, { k: 'lamp', x: 166 }, { k: 'plant', x: 268 }, { k: 'lamp', x: 300 }, { k: 'plant', x: 412 }, { k: 'lamp', x: 446 }];
   M.scores = { x: 178, y: 32 };
-  M.egg = { x: 396, y: 30, occ: 'vending' };
+  // the photo stands as a tiny frame among the books on the bookcase's second shelf
+  M.egg = { x: 48, y: 55, on: 'bookcase' };
   M.start = { x: 236, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 222, y: 136, rx: 74, ry: 30 }],
@@ -455,7 +456,8 @@ function tall() {
   M.stringLights = [[10, 48], [48, 80], [128, 168], [168, 208]];
   M.hangers = [{ k: 'plant', x: 26 }, { k: 'lamp', x: 72 }, { k: 'lamp', x: 140 }, { k: 'plant', x: 186 }];
   M.scores = { x: 129, y: 266, prop: 'records' };
-  M.egg = { x: 160, y: 56, occ: 'wiggle' };
+  // no bookcase in the tall room: the tiny frame stands at the end of the counter
+  M.egg = { x: 76, y: 268, on: 'counter' };
   M.start = { x: 104, y: 104, dir: 'down' };
   M.lightsAt = {
     ambient: [{ x: 100, y: 205, rx: 70, ry: 34 }, { x: 100, y: 372, rx: 70, ry: 32 }],

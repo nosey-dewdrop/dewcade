@@ -617,13 +617,14 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px';
       el.style.width = w.toFixed(1) + 'px'; el.style.height = h.toFixed(1) + 'px';
     }
-    // the egg button covers only the print's visible top half
+    // the egg button covers the tiny frame, at least 28 px so a finger can find it
     const r = eggRect();
     if (egg.btn && r) {
-      egg.btn.style.left = (view.ox + (r.x - cam.x) * view.k).toFixed(1) + 'px';
-      egg.btn.style.top = (view.oy + (r.y - cam.y) * view.k).toFixed(1) + 'px';
-      egg.btn.style.width = (M.egg.occ === 'vending' ? 32 : 12) * view.k + 'px';
-      egg.btn.style.height = (M.egg.occ === 'vending' ? 12 : 24) * view.k + 'px';
+      const w = Math.max(28, r.w * view.k), h = Math.max(28, r.h * view.k);
+      egg.btn.style.left = (view.ox + (r.x + r.w / 2 - cam.x) * view.k - w / 2).toFixed(1) + 'px';
+      egg.btn.style.top = (view.oy + (r.y + r.h / 2 - cam.y) * view.k - h / 2).toFixed(1) + 'px';
+      egg.btn.style.width = w.toFixed(1) + 'px';
+      egg.btn.style.height = h.toFixed(1) + 'px';
     }
   }
   function label(o) {
@@ -1110,44 +1111,29 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   }
   const eggReady = () => egg.small && egg.small !== 'loading' && egg.small.width;
   function eggRect() {
-    return M && M.egg ? { x: M.egg.x, y: M.egg.y, w: 32, h: 24 } : null;
+    return M && M.egg ? { x: M.egg.x, y: M.egg.y, w: 10, h: 8 } : null;
   }
-  // is this world point on the visible part of the print (not behind its occluder)?
   function onEgg(x, y) {
     const r = eggRect();
-    if (!r || !eggReady() || x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) {
-      return false;
-    }
-    const occ = M.props.find(p => p.id === M.egg.occ);
-    if (occ) {
-      if (!occ.mask) {
-        const d = occ.frames[0].getContext('2d').getImageData(0, 0, occ.w, occ.h).data;
-        occ.mask = new Uint8Array(occ.w * occ.h);
-        for (let i = 0; i < occ.w * occ.h; i++) {
-          occ.mask[i] = d[i * 4 + 3] ? 1 : 0;
-        }
-      }
-      const i = Math.floor(x - occ.x), j = Math.floor(y - occ.y);
-      if (i >= 0 && j >= 0 && i < occ.w && j < occ.h && occ.mask[j * occ.w + i]) {
-        return false;
-      }
-    }
-    return true;
+    return !!r && !!eggReady() && x >= r.x - 1 && y >= r.y - 1 && x < r.x + r.w + 1 && y < r.y + r.h + 1;
   }
+  // a tiny gold frame with the photo in it, small enough to pass for one more thing on the shelf
   function drawEgg(W) {
     const r = eggRect();
     if (!r || !eggReady()) {
       return;
     }
-    W.drawImage(egg.small, r.x, r.y);
-    // tape sits just above the print, and a little heart doodle on the wall
-    R(W, r.x + 2, r.y - 2, 4, 2, 'cr2'); R(W, r.x + 3, r.y - 2, 2, 1, 'cr1');
-    R(W, r.x + 26, r.y - 2, 4, 2, 'cr2'); R(W, r.x + 27, r.y - 2, 2, 1, 'cr1');
-    const hx = r.x + 12, hy = r.y - 5;
-    R(W, hx, hy, 1, 1, 'ro3'); R(W, hx + 2, hy, 1, 1, 'ro3'); R(W, hx, hy + 1, 3, 1, 'ro3'); R(W, hx + 1, hy + 2, 1, 1, 'ro2');
+    if (!egg.tiny) {
+      const c = canvas(10, 8), x = c.getContext('2d');
+      x.fillStyle = col('go1'); x.fillRect(0, 0, 10, 8);
+      x.fillStyle = col('go3'); x.fillRect(0, 0, 10, 1); x.fillRect(0, 0, 1, 8);
+      x.imageSmoothingEnabled = true; x.drawImage(egg.small, 0, 0, 32, 24, 1, 1, 8, 6);
+      egg.tiny = c;
+    }
+    W.drawImage(egg.tiny, r.x, r.y);
     const glinting = (!still && clock > egg.glint && clock < egg.glint + 0.3) || egg.focused;
     if (glinting) {
-      R(W, r.x + 3 + (egg.focused ? 0 : Math.floor((clock - egg.glint) * 10)), r.y - 2, 1, 1, 'wh');
+      R(W, r.x + 1 + (egg.focused ? 0 : Math.floor((clock - egg.glint) * 20)), r.y, 1, 1, 'wh');
     }
     if (clock > egg.glint + 0.3) {
       egg.glint = clock + 18 + Math.random() * 6;
@@ -1169,7 +1155,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     if (!egg.open || !egg.big || !egg.big.width) {
       return;
     }
-    const s = Math.max(1, Math.floor(Math.min((view.w - 20) / 104, (view.h - view.safe - 24) / 96)));
+    const s = 1;
     const pw = 96 * s, ph = 72 * s, cw = pw + 8 * s, ch = ph + 22 * s;
     const x = Math.floor((view.w - cw) / 2), y = Math.floor(view.safe + (view.h - view.safe - ch) / 2);
     R(ctx, x + 2 * s, y + 2 * s, cw, ch, 'ink0');
@@ -1838,7 +1824,6 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     if (!M.scores.prop) {
       drawScores(W);
     }
-    drawEgg(W);
     // rain and stars in the panes
     const rc = tod === 'day' ? 'mt2' : tod === 'evening' ? 'pu3' : 'nt4', rh = tod === 'day' ? 'mt5' : 'pu4';
     M.drops.forEach((ds, i) => {
@@ -1908,6 +1893,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         W.drawImage(frameOf(p, t), p.x, p.y + bob);
         if (p.id === M.scores.prop) {
           drawScores(W);
+        }
+        if (M.egg && p.id === M.egg.on) {
+          drawEgg(W);
         }
         if (p.def && p.def.jukebox && hl && hl.ref === p && !still) {
           // a stronger pulse: bright beads run up both bubble tubes
