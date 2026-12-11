@@ -1161,18 +1161,39 @@ function legsFront(l, r) {
   const L = LEG[l], R = LEG[r].map(s => s.split('').reverse().join('').replace('wwW', 'Www'));
   return [0, 1, 2, 3].map(i => '..' + L[i] + '..' + R[i] + '..');
 }
+// what sits above the face: the beanie, or the visitor's own hair
+const NO_HAT = ['................', '................', '................'];
+const B_TOPS = {
+  beanie: { front: HAT, back: HAT, side: SIDE_HAT },
+  short: {
+    front: [...NO_HAT, '....kkkkkkkk....', '...kaAAaaaaak...', '..kaAaaaaaaaak..'],
+    back: [...NO_HAT, '....kkkkkkkk....', '...kaAAaaaaak...', '..kaAaaaaaaaak..'],
+    side: [...NO_HAT, '.....kkkkkkk....', '....kaAAaaaak...', '...kaAaaaaaaak..']
+  },
+  cap: {
+    front: ['................', '................', '.....kkkkkk.....', '....kHHhhhhk....', '...kHhhhhhhhk...', '..kkbbbbbbbbkk..'],
+    back: ['................', '................', '.....kkkkkk.....', '....kHhhhhhk....', '...kHhhhhhhhk...', '..kRhhbbbbhhRk..'],
+    side: ['................', '................', '......kkkkkk....', '.....kHHhhhhk...', '....kHhhhhhhhk..', 'kbbbbkhhhhhhhk..']
+  },
+  curly: {
+    front: ['................', '....kk.kk.kk....', '...kAakAakAak...', '..kaAaaAaaAaak..', '.kAaaAaaaaAaaAk.', '.kaaAaaaaAaaaak.'],
+    back: ['................', '....kk.kk.kk....', '...kAakAakAak...', '..kaAaaAaaAaak..', '.kAaaAaaaAaaAak.', '.kaaAaaaaAaaaak.'],
+    side: ['................', '.....kk.kk.k....', '....kAakAakAk...', '...kaAaaAaaAak..', '..kAaaAaaaAaaak.', '..kaaAaaaaAaaak.']
+  }
+};
 const SIDE_LEGS = {
   stand: ['....knnnnk......', '....knnnnk......', '...kWwwwwk......', '...kkkkkkk......'],
   a: ['...kNNk.knnk....', '..kNNk...knnk...', '.kWwwk...kWwk...', '.kkkkk...kkkk...'],
   b: ['...knnk.kNNk....', '..knnk...kNNk...', '.kWwwk...kWwk...', '.kkkkk...kkkk...']
 };
-export function playerFrames() {
+export function playerFrames(keys = PK, style = 'beanie') {
   const mk = rows => {
-    const P = pen(16, 24); P.g(rows, PK); return P.c;
+    const P = pen(16, 24); P.g(rows, keys); return P.c;
   };
-  const front = (head, legs) => mk([...HAT, ...head, ...FRONT_BODY, ...legs]);
-  const back = legs => mk([...HAT, ...BACK_HEAD, ...BACK_BODY, ...legs]);
-  const side = (head, legs, body = SIDE_BODY) => mk([...SIDE_HAT, ...head, ...body, ...legs]);
+  const top = B_TOPS[style] || B_TOPS.beanie;
+  const front = (head, legs) => mk([...top.front, ...head, ...FRONT_BODY, ...legs]);
+  const back = legs => mk([...top.back, ...BACK_HEAD, ...BACK_BODY, ...legs]);
+  const side = (head, legs, body = SIDE_BODY) => mk([...top.side, ...head, ...body, ...legs]);
   const stand = legsFront('down', 'down'), wa = legsFront('up', 'down'), wb = legsFront('down', 'up');
   const F = {
     down: [front(FRONT_HEAD, stand), front(FRONT_HEAD, wa), front(FRONT_HEAD, stand), front(FRONT_HEAD, wb)],
@@ -1317,10 +1338,148 @@ const G_SIDE_LEGS = {
   b: ['.....kskksk.....', '....ktkktk......', '...kNnkkNnk.....']
 };
 const G_LEG = { down: ['kssk', 'kttk', 'kNnk'], up: ['kttk', 'kNnk', '....'] };
+// hair styles: head rows (front, blink, back, side, side blink) and the two
+// shoulder rows where loose hair falls; the face rows are shared
+const blinkOf = rows => rows.map((r, j) => (j === 8 ? r.replace(/e/g, 's') : j === 9 ? r.replace(/Ce/, 'CS').replace(/eC/, 'SC') : r));
+const sideBlinkOf = rows => rows.map((r, j) => (j === 8 ? r.replace('e', 'S') : r));
+const G_FACE = G_FRONT_HEAD.slice(6);
+const G_LONG_FRONT = [
+  '.....KKKKKK.....',
+  '...KKhhhdhhKK...',
+  '..KhhhhhdHhhhK..',
+  '.KhhhhhdhHhhhhK.',
+  '.KhhhhhdhhHhhhK.',
+  '.KhhhhdsshhhhdK.',
+  ...G_FACE
+];
+const G_LONG_SIDE = [
+  '.....KKKKKKK....',
+  '....KhhhhhhHK...',
+  '...KhhhhhhhHhK..',
+  '...KhhhhhhhhHdK.',
+  '..KhhhhhhhhhhhdK',
+  '..KhhhhhhhhhhhdK',
+  ...G_SIDE_HEAD.slice(6, 11),
+  '..KsssKdhhhhhhdK',
+  '...KssKdhhhhhhdK'
+];
+const G_BUN_FRONT = [
+  '......KKKK......',
+  '.....KHhhdK.....',
+  '.....KhhhdK.....',
+  '....KKbbbbKK....',
+  '...KHHhhhhhhK...',
+  '..KHhhhhhhhhdK..',
+  '..KhhsssssshdK..',
+  '..KhssssssssdK..',
+  '..KssessssessK..',
+  '..KsCessssesCK..',
+  '..KssssmsssssK..',
+  '...KssssssssK...',
+  '....KSkssk.K....'
+];
+const G_BUN_SIDE = [
+  '.........KKKK...',
+  '........KHhhdK..',
+  '........KhhhdK..',
+  '.......KbbbbK...',
+  '....KKKhhhhhK...',
+  '...KHhhhhhhhhK..',
+  '..KssshhhhhhhdK.',
+  '.KssssshhhhhhdK.',
+  '.KsesssshhhhhdK.',
+  'KSsCsssshhhhhdK.',
+  '.KsmssssshhhdK..',
+  '..KsssKKdhhdK...',
+  '...KssK.KKKK....'
+];
+const G_BOB_FRONT = G_FRONT_HEAD.map((r, j) => (j === 5 ? '.KhhhhhhhhhhhdK.' : j === 6 ? '.KhhhhhhhhhhhdK.' : j === 12 ? '..KKKSkssk.KKK..' : r));
+const G_BOB_SIDE = G_SIDE_HEAD.map((r, j) => (j === 5 ? '..KhhhhhhhhhhhdK' : j === 11 ? '..KsssKdhhhhhdK.' : j === 12 ? '...KssKKKKKKK...' : r));
+const G_HAIR = {
+  bob: {
+    front: G_BOB_FRONT, blink: blinkOf(G_BOB_FRONT),
+    back: G_BACK_HEAD.map((r, j) => (j === 5 ? '.KhhhhhhhhhhhdK.' : j === 12 ? '..KKKKKKKKKKKK..' : r)),
+    side: G_BOB_SIDE, sideBlink: sideBlinkOf(G_BOB_SIDE),
+    frontBody: ['...KppwrrwppK...', '...kppwwwwppk...', ...G_FRONT_BODY.slice(2)],
+    backBody: ['...KppwwwwppK...', '...kppwwwwppk...', ...G_BACK_BODY.slice(2)],
+    sideBody: ['....Kwwppwk.....', '....KwWppWk.....', ...G_SIDE_BODY.slice(2)],
+    sway: false
+  },
+  flip: {
+    front: G_FRONT_HEAD, blink: G_BLINK, back: G_BACK_HEAD, side: G_SIDE_HEAD, sideBlink: G_SIDE_BLINK,
+    frontBody: G_FRONT_BODY, backBody: G_BACK_BODY, sideBody: G_SIDE_BODY, sway: true
+  },
+  long: {
+    front: G_LONG_FRONT, blink: blinkOf(G_LONG_FRONT),
+    back: G_BACK_HEAD.map((r, j) => (j === 5 ? '.KhhhhhhhhhhhdK.' : j === 12 ? '.KhhhhhhhhhhhhK.' : r)),
+    side: G_LONG_SIDE, sideBlink: sideBlinkOf(G_LONG_SIDE),
+    frontBody: ['KhhKppwrrwppKhhK', 'KhhkppwwwwppkhhK', 'KhdkSWwwwwWSkdhK', '.KKksWwwwwWskKK.', ...G_FRONT_BODY.slice(4)],
+    backBody: ['KhhhhhhhhhhhhhhK', 'KhhhhhhhhhhhhhdK', '...kShhhhhhSk...', '...ksKhhhhKsk...', ...G_BACK_BODY.slice(4)],
+    sideBody: ['....KwwppwkKhhdK', '....KwWppWkKhdK.', '....KwWsWWk.KK..', ...G_SIDE_BODY.slice(3)],
+    sway: true
+  },
+  bun: {
+    front: G_BUN_FRONT, blink: blinkOf(G_BUN_FRONT),
+    back: ['......KKKK......', '.....KHhhdK.....', '.....KhhhdK.....', '....KKbbbbKK....', '...KHHhhhhhhK...', '..KHhhhhhhhhdK..', '..KhhhhhhhhhdK..', '..KhHhhhhhhhdK..', '..KhHhhhhhhhdK..', '..KhhhhhhhhhdK..', '..KhhhhhhhhhdK..', '...KdhhhhhhdK...', '.....KSssSK.....'],
+    side: G_BUN_SIDE, sideBlink: sideBlinkOf(G_BUN_SIDE),
+    frontBody: ['...KppwrrwppK...', '...kppwwwwppk...', ...G_FRONT_BODY.slice(2)],
+    backBody: ['...KppwwwwppK...', '...kppwwwwppk...', ...G_BACK_BODY.slice(2)],
+    sideBody: ['....Kwwppwk.....', '....KwWppWk.....', ...G_SIDE_BODY.slice(2)],
+    sway: false
+  }
+};
+
+// *-*-*-*-*-*-*-*-*-*-*-* avatars *-*-*-*-*-*-*-*-*-*-*-*
+// An avatar is five choices, sent between friends as 'body.hair.colour.skin.outfit'.
+// Frames are drawn straight from the text grids with a key map per avatar, so
+// every combination is clean palette pixels.
+export const AVATAR = {
+  hair: { girl: ['flip', 'long', 'bun', 'bob'], boy: ['beanie', 'short', 'curly', 'cap'] },
+  // [highlight, base, shade]
+  hairColor: {
+    brown: ['wd3', 'wd2', 'wd1'], black: ['mt1', 'ink2', 'ink1'], blonde: ['go4', 'go3', 'go2'],
+    ginger: ['co3', 'co2', 'co1'], pink: ['ro4', 'ro3', 'ro2'], lilac: ['pu3', 'pu2', 'pu1'],
+    white: ['cr0', 'mt4', 'mt3'], blue: ['nt4', 'nt3', 'nt2']
+  },
+  // [light, shade]
+  skin: [['wd6', 'wd5'], ['wd5', 'wd4'], ['wd4', 'wd3'], ['wd3', 'wd2'], ['wd2', 'wd1']],
+  outfit: { rose: 'ro', teal: 'te', leaf: 'lf', lilac: 'pu', gold: 'go', night: 'nt', coral: 'co', grey: 'mt' },
+  item: ['none', 'balloon', 'puppy', 'flower', 'icecream']
+};
+export const DEFAULT_AVATAR = { girl: 'girl.flip.brown.1.rose', boy: 'boy.beanie.brown.1.teal' };
+export function parseAvatar(v) {
+  if (typeof v !== 'string' || v.length > 48) {
+    return null;
+  }
+  const [body, hair, hc, skin, fit, item = 'none', extra] = v.split('.');
+  const sk = Number(skin);
+  if (extra !== undefined || !AVATAR.hair[body] || !AVATAR.hair[body].includes(hair) || !AVATAR.hairColor[hc] || !Number.isInteger(sk) || !AVATAR.skin[sk] || !AVATAR.outfit[fit] || !AVATAR.item.includes(item)) {
+    return null;
+  }
+  return { body, hair, hc, skin: sk, fit, item };
+}
+export const avatarKey = a => [a.body, a.hair, a.hc, a.skin, a.fit, a.item || 'none'].join('.');
+const SCARF = { ro: 'te', te: 'ro', lf: 'ro', pu: 'te', go: 'ro', nt: 'ro', co: 'te', mt: 'ro' };
+export function avatarFrames(v) {
+  const a = parseAvatar(v) || parseAvatar(DEFAULT_AVATAR.girl);
+  const [hi, base, shade] = AVATAR.hairColor[a.hc], [sk, sks] = AVATAR.skin[a.skin], f = AVATAR.outfit[a.fit];
+  if (a.body === 'boy') {
+    const sc = SCARF[f], hat = f === 'go' ? 'ro' : 'go';
+    // the boy's hair sits a step darker; black stays off the ink outline
+    const [ha, hA] = shade === 'ink1' ? [base, hi] : [shade, base];
+    return playerFrames({
+      ...PK, a: ha, A: hA, s: sk, S: sks,
+      T: f + 4, t: f + 3, u: f + 2, v: f + 1, F: sc + 3, f: sc + 2, g: sc + 1,
+      H: hat + 4, h: hat + 3, b: hat + 2, c: hat + 2, R: hat + 1, o: hat + 1
+    }, a.hair);
+  }
+  return girlFrames({ ...GK, H: hi, h: base, d: shade, s: sk, S: sks, Q: f + 3, R: f + 2, q: f + 1, b: f + 3, r: f + 2 }, a.hair);
+}
+
 // a step: the hair flips lift a pixel and the hem swings a pixel
-function bounce(rows, hem) {
+function bounce(rows, hem, sway = true) {
   const out = rows.map(r => r.split(''));
-  for (let j = 10; j < 14; j++) {
+  for (let j = 10; j < (sway ? 14 : 10); j++) {
     for (const i of [0, 1, 2, 3, 12, 13, 14, 15]) {
       out[j][i] = rows[j + 1][i];
     }
@@ -1331,31 +1490,24 @@ function bounce(rows, hem) {
   }
   return out.map(r => r.join(''));
 }
-export function girlFrames() {
+export function girlFrames(keys = GK, style = 'flip') {
   const mk = rows => {
-    const P = pen(16, 24); P.g(rows, GK); return P.c;
+    const P = pen(16, 24); P.g(rows, keys); return P.c;
   };
+  const H = G_HAIR[style] || G_HAIR.flip;
+  const sway = (rows, hem) => (hem ? bounce(rows, hem, H.sway) : rows);
   const legs = (l, r) => [0, 1, 2].map(i => '....' + G_LEG[l][i] + G_LEG[r][i] + '....');
   const stand = legs('down', 'down'), wa = legs('up', 'down'), wb = legs('down', 'up');
-  const front = (head, lg, hem = 0) => {
-    const rows = [...head, ...G_FRONT_BODY, ...lg];
-    return mk(hem ? bounce(rows, hem) : rows);
-  };
-  const back = (lg, hem = 0) => {
-    const rows = [...G_BACK_HEAD, ...G_BACK_BODY, ...lg];
-    return mk(hem ? bounce(rows, hem) : rows);
-  };
-  const side = (head, lg, hem = 0) => {
-    const rows = [...head, ...G_SIDE_BODY, ...lg];
-    return mk(hem ? bounce(rows, hem) : rows);
-  };
+  const front = (head, lg, hem = 0) => mk(sway([...head, ...H.frontBody, ...lg], hem));
+  const back = (lg, hem = 0) => mk(sway([...H.back, ...H.backBody, ...lg], hem));
+  const side = (head, lg, hem = 0) => mk(sway([...head, ...H.sideBody, ...lg], hem));
   const F = {
-    down: [front(G_FRONT_HEAD, stand), front(G_FRONT_HEAD, wa, 1), front(G_FRONT_HEAD, stand), front(G_FRONT_HEAD, wb, -1)],
+    down: [front(H.front, stand), front(H.front, wa, 1), front(H.front, stand), front(H.front, wb, -1)],
     up: [back(stand), back(wa, 1), back(stand), back(wb, -1)],
-    left: [side(G_SIDE_HEAD, G_SIDE_LEGS.stand), side(G_SIDE_HEAD, G_SIDE_LEGS.a, 1), side(G_SIDE_HEAD, G_SIDE_LEGS.stand), side(G_SIDE_HEAD, G_SIDE_LEGS.b, -1)],
-    blinkDown: front(G_BLINK, stand),
-    blinkLeft: side(G_SIDE_BLINK, G_SIDE_LEGS.stand),
-    sitLeft: mk([...G_SIDE_HEAD, ...G_SIDE_BODY.slice(0, 4), ...G_SIT_BOTTOM])
+    left: [side(H.side, G_SIDE_LEGS.stand), side(H.side, G_SIDE_LEGS.a, 1), side(H.side, G_SIDE_LEGS.stand), side(H.side, G_SIDE_LEGS.b, -1)],
+    blinkDown: front(H.blink, stand),
+    blinkLeft: side(H.sideBlink, G_SIDE_LEGS.stand),
+    sitLeft: mk([...H.side, ...H.sideBody.slice(0, 4), ...G_SIT_BOTTOM])
   };
   F.right = F.left.map(flipX);
   F.blinkRight = flipX(F.blinkLeft);
@@ -1471,3 +1623,85 @@ export function bigHeart() {
 }
 
 // name tag pointer and frame live in index.js (they depend on text length)
+
+// *-*-*-*-*-*-*-*-*-*-*-* things to hold, and a puppy *-*-*-*-*-*-*-*-*-*-*-*
+const HK = { k: 'ink1', r: 'ro3', R: 'ro4', W: 'cr0', q: 'ro2', p: 'pu3', P: 'pu4', l: 'lf3', L: 'lf2', w: 'cr1', c: 'go3', C: 'go2', m: 'te4', M: 'te5' };
+// [rows, x and y of the pixel that sits in the hand]
+const HELD = {
+  balloon: [['..kkkkk..', '.kRRrrrk.', 'kRWRrrrrk', 'kRWrrrrrk', 'kRrrrrrqk', 'krrrrrrqk', '.krrrrqk.', '..krrqk..', '...kqk...', '....k....'], 4, 9],
+  flower: [['.kk.kk.', 'krRkpPk', 'krrkppk', '.kLlLk.', '..kLk..', '..wLw..', '...w...'], 3, 5],
+  icecream: [['.kkk.', 'kMmmk', 'kmmmk', 'kcCck', '.kck.', '.kc..', '..k..'], 2, 4]
+};
+const heldArt = {};
+export function heldThing(item) {
+  if (!HELD[item]) {
+    return null;
+  }
+  if (!heldArt[item]) {
+    const [rows] = HELD[item];
+    heldArt[item] = pen(rows[0].length, rows.length).g(rows, HK).c;
+  }
+  return heldArt[item];
+}
+// where the hand is, from the visitor's feet, per body and facing
+const HAND = { girl: { down: [4, -7], up: [-5, -7], left: [-2, -8], right: [1, -8] }, boy: { down: [5, -6], up: [-6, -6], left: [-2, -6], right: [1, -6] } };
+// what the visitor holds, in two passes around the sprite: layer 'back' before
+// it, 'front' after. The balloon always floats behind, beside the head, so its
+// string never crosses a face; t is a clock in seconds (0 for a still frame).
+export function drawHeld(ctx, x, y, body, dir, item, layer, t = 0, sit = false) {
+  const img = heldThing(item);
+  if (!img) {
+    return;
+  }
+  const [ox, oy] = (HAND[body] || HAND.girl)[dir] || HAND.girl.down;
+  const hx = Math.round(x) + ox, hy = Math.round(y) + oy + (sit ? 1 : 0);
+  if (item === 'balloon') {
+    if (layer !== 'back') {
+      return;
+    }
+    const sway = Math.round(Math.sin(t * 1.7) * 1.4), lift = Math.round(Math.sin(t * 2.3) * 0.6);
+    const side = dir === 'down' || dir === 'left' ? 1 : -1;
+    const bx = Math.round(x) + (side > 0 ? 5 : -14) + sway, by = Math.round(y) - 44 + lift, kx = bx + 4, ky = by + 9;
+    ctx.fillStyle = col('ink2');
+    const n = Math.max(1, Math.abs(kx - hx), Math.abs(ky - hy));
+    for (let i = 0; i <= n; i++) {
+      ctx.fillRect(Math.round(hx + (kx - hx) * i / n), Math.round(hy + (ky - hy) * i / n), 1, 1);
+    }
+    ctx.drawImage(img, bx, by);
+    return;
+  }
+  if ((layer === 'back') !== (dir === 'up')) {
+    return;
+  }
+  const [, ax, ay] = HELD[item];
+  ctx.drawImage(img, hx - ax, hy - ay);
+}
+// a cream puppy with a floppy ear that trots beside its person; facing right, then mirrored
+const DK = { k: 'ink1', f: 'wd5', F: 'wd6', E: 'wd2', e: 'ink0', N: 'ink0', t: 'ro3' };
+const PUP = [
+  '..........kk...',
+  '.........kEkkk.',
+  '........kEfFffk',
+  '........kEfefNk',
+  '..kk....kEffffk',
+  '.kfk...kkkttkk.',
+  '.kfkkkkffffk...',
+  '..kfFFffffffk..',
+  '..kfffffffffk..'
+];
+const PUP_LEGS = {
+  stand: ['..kfkk...kfkk..', '..kkk....kkk...'],
+  a: ['.kfk......kfk..', '.kk.......kkk..'],
+  b: ['...kfk..kfk....', '...kkk..kkk....']
+};
+export function puppyFrames() {
+  const mk = (wag, legs) => {
+    const rows = [...PUP, ...PUP_LEGS[legs]];
+    if (wag) {
+      rows[4] = '....' + rows[4].slice(4); rows[5] = '..kk' + rows[5].slice(4); rows[6] = '.kfk' + rows[6].slice(4);
+    }
+    return pen(15, 11).g(rows, DK).c;
+  };
+  const right = [mk(false, 'stand'), mk(true, 'stand'), mk(false, 'a'), mk(true, 'b')];
+  return { right, left: right.map(flipX) };
+}

@@ -166,6 +166,19 @@ body.on-records #dew-stage{position:fixed}
 /* ---------- dialogs ---------- */
 .px-dialog{border:0;padding:0;background:transparent;max-width:min(440px,calc(100vw - 24px));width:100%;color:var(--wd0)}
 .px-dialog::backdrop{background:rgba(23,19,31,.72)}
+.px-dialog.wide{max-width:min(820px,calc(100vw - 24px))}
+.av-pick{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;margin:12px 0 4px;text-align:left}
+.av-stage{display:grid;grid-template-columns:repeat(2,108px);gap:8px;padding:10px 12px 8px;background:#2a3f7a;box-shadow:inset 0 -34px 0 var(--wd2),inset 0 0 0 var(--u) var(--ink1);clip-path:var(--step)}
+.av-stage canvas{width:108px;height:144px;image-rendering:pixelated;image-rendering:crisp-edges}
+.av-opts{display:grid;gap:12px;min-width:0}
+.av-row{display:grid;gap:6px;justify-items:start}
+.av-label{font-size:20px;line-height:1;color:var(--wd1)}
+.av-opts .px-seg button{font-size:20px;min-height:38px}
+.av-sw{display:flex;flex-wrap:wrap;gap:6px}
+.av-sw button{appearance:none;width:38px;height:38px;border:0;padding:0;cursor:pointer;background:var(--sw);clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) var(--ink1)}
+.av-sw button[aria-checked="true"]{box-shadow:inset 0 0 0 var(--u) var(--ink1),inset 0 0 0 calc(var(--u)*2) var(--cr0),inset 0 0 0 calc(var(--u)*3) var(--ink1)}
+.av-sw button:focus-visible{outline:2px dashed var(--ink1);outline-offset:2px}
+@media (max-width:640px){.av-pick{grid-template-columns:1fr;gap:10px}.av-stage{grid-template-columns:repeat(4,72px);gap:4px;padding:8px 6px 6px;justify-content:center;box-shadow:inset 0 -24px 0 var(--wd2),inset 0 0 0 var(--u) var(--ink1)}.av-stage canvas{width:72px;height:96px}.av-sw button{width:32px;height:32px}.av-label{font-size:17px}.av-opts .px-seg button{font-size:18px;min-height:34px}}
 .px-dialog h2{font-weight:400;font-size:34px;margin:0 0 10px}
 .px-dialog p{margin:8px 0}
 .ticket{display:flex;gap:14px;align-items:center;background:var(--cr0);padding:10px;clip-path:var(--step);box-shadow:inset 0 0 0 var(--u) var(--wd3)}

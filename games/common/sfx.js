@@ -72,6 +72,8 @@ export const sfx = {
   meow() { note(740, { d: .22, v: .05, type: 'triangle', slide: -260 }); },
   chime() { [1568, 1976, 2349].forEach((f, i) => note(f, { t: i * .11, d: .5, v: .04, type: 'sine' })); },
   // a soft smack and a rising note
+  // a small puppy bark
+  woof() { note(520, { d: .07, v: .08, type: 'square', slide: -220 }); note(470, { t: .11, d: .09, v: .07, type: 'square', slide: -200 }); },
   kiss() { noise({ d: .03, v: .07, hp: 1800, lp: 6000 }); note(880, { t: .04, d: .16, v: .07, type: 'sine', slide: 700 }); note(1760, { t: .2, d: .3, v: .03, type: 'sine' }); }
 };
 

@@ -191,7 +191,18 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     return tinted[key];
   }
   const lookOf = v => (v === 'girl' ? 'girl' : 'boy');
-  let myLook = look === undefined ? 'girl' : lookOf(look);
+  // an avatar string ('girl.long.black.3.teal'), or a bare 'girl'/'boy' for its default
+  const avOf = v => (A.parseAvatar(v) ? v : A.DEFAULT_AVATAR[lookOf(v)]);
+  const avatarArt = new Map();
+  function artOf(v) {
+    const key = v.split('.').slice(0, 5).join('.');
+    if (!avatarArt.has(key)) {
+      avatarArt.set(key, A.avatarFrames(v));
+    }
+    return avatarArt.get(key);
+  }
+  const itemOf = v => (v && A.parseAvatar(v) ? A.parseAvatar(v).item : 'none');
+  let myAv = look === undefined ? A.DEFAULT_AVATAR.girl : avOf(look);
   const hashId = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const openArt = [A.openSign(false), A.openSign(true)];
 
@@ -1245,7 +1256,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       if (!keep) {
         pr.kissAt = null;
       }
-      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: keep ? keep.x : at.x, ty: keep ? keep.y : at.y, dir: at.dir, sit: at.sit, seatBase: at.base, wantMove: pos.moving, look: lookOf(raw.look), variant: hashId(id) % 2, couple: raw.couple === true });
+      Object.assign(pr, { name: cleanText(raw.name, 16) || '?', tx: keep ? keep.x : at.x, ty: keep ? keep.y : at.y, dir: at.dir, sit: at.sit, seatBase: at.base, wantMove: pos.moving, look: lookOf(raw.look), av: A.parseAvatar(raw.av) ? raw.av : null, variant: hashId(id) % 2, couple: raw.couple === true });
       peerWords(pr);
     }
     for (const id of [...peers.keys()]) {
@@ -1429,6 +1440,84 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     sfx.great();
     kick();
   }
+  // *-*-*-*-*-*-*-*-*-*-*-* puppies *-*-*-*-*-*-*-*-*-*-*-*
+  // A visitor holding 'puppy' has one trotting beside them: it walks to the
+  // side behind its person, faces them when it stops, wags, and answers a pat.
+  const pupArt = A.puppyFrames(), dogs = new Map();
+  function dogsStep(dt) {
+    if (!M) {
+      return;
+    }
+    const owners = [];
+    if (itemOf(myAv) === 'puppy') {
+      owners.push(['me', P]);
+    }
+    for (const [id, pr] of peers) {
+      if (itemOf(pr.av) === 'puppy') {
+        owners.push([id, pr]);
+      }
+    }
+    const keep = new Set(owners.map(o => o[0]));
+    for (const k of [...dogs.keys()]) {
+      if (!keep.has(k)) {
+        dogs.delete(k);
+      }
+    }
+    for (const [k, o] of owners) {
+      let d = dogs.get(k);
+      const side = o.dir === 'left' ? 1 : o.dir === 'right' ? -1 : (d && d.x > o.x ? 1 : -1);
+      let tx = Math.round(o.x + side * 12), ty = Math.round(o.y + 1);
+      if (!M.free(tx, ty)) {
+        tx = Math.round(o.x - side * 12);
+        if (!M.free(tx, ty)) {
+          tx = Math.round(o.x); ty = Math.round(o.y + 6);
+        }
+      }
+      if (!d) {
+        d = { x: tx, y: ty, dir: side > 0 ? 'left' : 'right', step: 0, moving: false, idle: 0, hearts: [] };
+        dogs.set(k, d);
+      }
+      const dx = tx - d.x, dy = ty - d.y, dist = Math.hypot(dx, dy);
+      if (dist > 100) {
+        d.x = tx; d.y = ty;
+      } else if (dist > 1.5) {
+        const m = Math.min(dist, Math.max(50, dist * 4) * dt);
+        d.x += dx / dist * m; d.y += dy / dist * m;
+        if (Math.abs(dx) > 0.5) {
+          d.dir = dx < 0 ? 'left' : 'right';
+        }
+        d.moving = true; d.idle = 0;
+      } else {
+        d.moving = false; d.idle += dt;
+        d.dir = o.x < d.x ? 'left' : 'right';
+      }
+      d.step = d.moving ? (d.step + dt * 10) % 4 : 0;
+      d.hearts = d.hearts.filter(h => (h.t += dt) < 1.2);
+    }
+  }
+  function drawDog(W, d) {
+    const fr = pupArt[d.dir];
+    const img = d.moving && !still ? fr[2 + (Math.floor(d.step) % 2)] : fr[!still && (d.idle < 2.5 || d.hearts.length) && Math.floor(clock * 6) % 2 ? 1 : 0];
+    shadowAt(W, d.x, d.y, 5, 1);
+    W.drawImage(img, Math.round(d.x) - 7, Math.round(d.y) - 10);
+    for (const h of d.hearts) {
+      W.drawImage(heartArt, Math.round(d.x + (d.dir === 'left' ? -5 : 3) + Math.sin(h.t * 6)), Math.round(d.y - 14 - h.t * 10));
+    }
+  }
+  function dogAt(x, y) {
+    for (const d of dogs.values()) {
+      if (Math.abs(x - d.x) <= 8 && y >= d.y - 11 && y <= d.y + 1) {
+        return d;
+      }
+    }
+    return null;
+  }
+  function patDog(d) {
+    sfx.woof();
+    d.hearts.push({ t: 0 });
+    d.idle = 0;
+    kick();
+  }
   const kissMid = pr => ({ x: Math.round((P.x + pr.x) / 2), y: Math.round(Math.min(P.y, pr.y)) - 30 });
   function loveStep(dt) {
     for (const h of loveHearts) {
@@ -1477,7 +1566,17 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   }
   // a visitor sprite: own art set, lit by the floor under their feet
   const litCache = new Map();
-  function drawVisitor(W, art, v, moving, step) {
+  function drawVisitor(W, art, v, moving, step, av) {
+    const a = av ? A.parseAvatar(av) : null, item = a && !v.sit ? a.item : 'none', t = still ? 0 : clock;
+    if (item !== 'none') {
+      A.drawHeld(W, v.x, v.y, a.body, v.dir, item, 'back', t);
+    }
+    drawSprite(W, art, v, moving, step);
+    if (item !== 'none') {
+      A.drawHeld(W, v.x, v.y, a.body, v.dir, item, 'front', t);
+    }
+  }
+  function drawSprite(W, art, v, moving, step) {
     const lv = Math.max(-1, Math.min(0, M.LM.at(v.x, v.y - 2)));
     shadowAt(W, v.x + 1, v.y, 5, 1);
     let img = v.sit ? (v.dir === 'left' ? art.sitLeft : art.sitRight) : art[v.dir][moving ? Math.floor(step) : 0];
@@ -1494,7 +1593,8 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
   // name tag over a peer, and speech bubbles over anyone who just spoke
   function drawPeerTag(W, pr) {
     const nm = pr.name.toUpperCase(), hw = pr.couple ? 7 : 0, w = measure(nm) + 6 + hw;
-    const x = Math.max(cam.x + 2, Math.min(cam.x + view.w - w - 2, Math.round(pr.x - w / 2))), y = Math.max(cam.y + view.safe + 2, Math.round(pr.y) - 33);
+    const lift = itemOf(pr.av) === 'balloon' ? 13 : 0;
+    const x = Math.max(cam.x + 2, Math.min(cam.x + view.w - w - 2, Math.round(pr.x - w / 2))), y = Math.max(cam.y + view.safe + 2, Math.round(pr.y) - 33 - lift);
     R(W, x, y, w, 9, 'ink0'); R(W, x + 1, y + 1, w - 2, 7, pr.couple ? 'ro1' : 'lf1'); R(W, x + 1, y + 1, w - 2, 1, pr.couple ? 'ro2' : 'lf2');
     if (pr.couple) {
       W.drawImage(heartArt, x + 3, y + 2);
@@ -1714,6 +1814,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     for (const pr of peers.values()) {
       list.push({ base: pr.sit && pr.seatBase ? pr.seatBase : pr.y + (pr.sit ? 3 : 0), peer: pr });
     }
+    for (const d of dogs.values()) {
+      list.push({ base: d.y, dog: d });
+    }
     list.sort((a, b) => a.base - b.base);
     const kp = kissing && peers.get(kissing.id);
     let lean = 0;
@@ -1764,9 +1867,11 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
         W.drawImage(M.catLit[cat.state] || M.catLit.sleepA, M.cat.x, M.cat.y);
       } else if (it.peer) {
         const pr = it.peer, toUs = pr === kp && !pr.moving && !pr.sit;
-        drawVisitor(W, peerLook(pr.look, pr.variant), toUs ? { ...pr, x: pr.x - lean, dir: pr.x < P.x ? 'right' : 'left' } : pr, pr.moving && !pr.sit, pr.step);
+        drawVisitor(W, pr.av ? artOf(pr.av) : peerLook(pr.look, pr.variant), toUs ? { ...pr, x: pr.x - lean, dir: pr.x < P.x ? 'right' : 'left' } : pr, pr.moving && !pr.sit, pr.step, pr.av);
+      } else if (it.dog) {
+        drawDog(W, it.dog);
       } else {
-        drawVisitor(W, ART[myLook], { x: P.x + lean, y: P.y, dir: P.dir, sit: !!P.sit }, P.moving, P.step);
+        drawVisitor(W, artOf(myAv), { x: P.x + lean, y: P.y, dir: P.dir, sit: !!P.sit }, P.moving, P.step, myAv);
       }
     }
     // lamps and plant baskets hanging from the beam, kept clear of the HUD signs
@@ -1886,6 +1991,7 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     lifeStep(dt);
     peersStep(dt);
     loveStep(dt);
+    dogsStep(dt);
     moved(false);
     if (still && (cat.state === 'sit') && clock > cat.until) {
       cat.state = 'sleepA';
@@ -1997,13 +2103,14 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     const onBtn = hitEl && hitEl.classList.contains('dw-peer') ? [...peers].find(([, pr]) => pr.el === hitEl) : null;
     const pid = !onPeer ? null : onBtn ? onBtn[0] : hitEl ? null : peerAt(w.x, w.y);
     const o = pid ? null : hitEl ? M.I.find(x => x.id === hitEl.dataset.world) || null : pick(w.x, w.y);
+    const onDog = !hitEl && !!dogAt(w.x, w.y);
     if (o !== hover || pid !== peerHover) {
       if (o || (pid && pid !== peerHover)) {
         sfx.hover();
       }
       hover = o; peerHover = pid;
     }
-    cv.style.cursor = o || pid ? 'pointer' : 'default';
+    cv.style.cursor = o || pid || onDog ? 'pointer' : 'default';
   }, on);
   host.addEventListener('pointerleave', () => {
     hover = null; peerHover = null;
@@ -2017,6 +2124,10 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
       closeEgg(); return;
     }
     const w = toWorld(e.clientX, e.clientY);
+    const dog = dogAt(w.x, w.y);
+    if (dog) {
+      patDog(dog); return;
+    }
     const pid = onPeer ? peerAt(w.x, w.y, e.pointerType === 'touch' ? 3 : 0) : null;
     if (pid) {
       askPeer(pid); return;
@@ -2174,9 +2285,9 @@ export function mountWorld(host, { lang = 'en', onEnter = () => {}, onAction = (
     approach,
     kiss,
     celebrate,
-    // the local visitor's look: 'girl' or 'boy'
+    // the local visitor's look: an avatar string, or 'girl' / 'boy' for a default
     setLook(l) {
-      myLook = lookOf(l); kick();
+      myAv = avOf(l); kick();
     },
     // where the local visitor stands now, in the shared spot encoding (null before the map exists)
     here() { return M ? encodePos() : null; },

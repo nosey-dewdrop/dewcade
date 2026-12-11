@@ -7,6 +7,9 @@ import * as px from '../games/common/pixel.js';
 const $=id=>document.getElementById(id);
 const arrivingGuest=new URLSearchParams(location.search).has('room');
 let lookChosen=false,look='girl';try{const v=localStorage.getItem('dewcade-look');lookChosen=v==='boy'||v==='girl';look=lookChosen?v:(arrivingGuest?'boy':'girl');}catch{look=arrivingGuest?'boy':'girl';}
+// The avatar: 'body.hair.colour.skin.outfit', kept on this device and shown to friends in the room.
+const AV_RE=/^(girl|boy)\.[a-z]+\.[a-z]+\.[0-9]\.[a-z]+(\.[a-z]+)?$/,AV_DEFAULT={girl:'girl.flip.brown.1.rose',boy:'boy.beanie.brown.1.teal'};
+let avatar=AV_DEFAULT[look];try{const a=localStorage.getItem('dewcade-avatar-v1');if(a&&AV_RE.test(a)){avatar=a;look=a.split('.')[0];}}catch{}
 let lang;try{lang=localStorage.getItem('dewcade-lang')||localStorage.getItem('idkname-lang')||'en';}catch{lang='en';}
 let active=null,adapter=null,legacyPromise=null,session=null,generation=0,world=null,worldPromise=null,view=null;
 const mediaHomes=new Map();
@@ -117,7 +120,7 @@ async function activate(id,{fromSession=false,quick=false,historyEntry=true,tran
 }
 async function ensureWorld(){
  if(worldPromise)return worldPromise;
- worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,look,onMove:pos=>{if(sharedArcade())sendPos(pos);},onPeer:id=>lovePeer(id),onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');if(navigator.webdriver)window.__dewWorld=world;return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
+ worldPromise=(async()=>{try{const m=await import('/arcade/world/index.js');world=m.mountWorld($('world-host'),{lang,look:avatar,onMove:pos=>{if(sharedArcade())sendPos(pos);},onPeer:id=>lovePeer(id),onEnter:id=>activate(id),onAction:a=>({records,music:toggleMusic,invite,language:toggleLang})[a]?.()});document.body.classList.add('world-ready');if(navigator.webdriver)window.__dewWorld=world;return world;}catch(e){console.error(e);document.body.classList.add('world-failed');return null;}})();return worldPromise;
 }
 async function goWorld(historyEntry=true,{fromSession=false}={}){if(session&&!fromSession){const i=session.info();if(i.code&&i.role==='host'&&i.game!=='arcade'&&session.requestSwitch('arcade'))return;if(i.code&&i.role==='guest'&&i.connected&&i.game!=='arcade')session.send({kind:'want',game:'arcade'});}const from=active;++generation;stop();active=null;setView('world');$('dew-world').hidden=false;$('dew-stage').hidden=!session?.info().code;$('dew-records').hidden=true;media(true);document.title='dewcade - a cozy corner to play together';if(historyEntry)updatePath(null);status('');
  const w=await ensureWorld();if(view!=='world')return;w?.resume?.();if(from&&w?.returnFrom&&!reduced())w.returnFrom(from);presence();}
@@ -127,7 +130,7 @@ let presenceOff=null,chatWatch=null;
 function presence(){
  presenceOff?.();presenceOff=null;world?.setPeers?.([]);lastPeer=null;love.theirs=false;love.asking=0;
  if(!session||!sharedArcade())return;
- presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){sendPos(world?.here?.());return;}const i=session.info();if(i.role==='host'&&player!==1)return;if(LOVE_KINDS.includes(payload?.kind)){if(i.role!=='watch')onLove(payload.kind);return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const other=i.role==='host'?1:0;love.theirs=payload.love===true;lastPeer={id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl'};showPeer();});
+ presenceOff=session.onData(({payload,player})=>{if(payload?.kind==='pos-ask'){sendPos(world?.here?.());return;}const i=session.info();if(i.role==='host'&&player!==1)return;if(LOVE_KINDS.includes(payload?.kind)){if(i.role!=='watch')onLove(payload.kind);return;}if(!payload||payload.kind!=='pos'||typeof payload.pos!=='object'||!payload.pos)return;const other=i.role==='host'?1:0;love.theirs=payload.love===true;lastPeer={id:'p'+other,name:String(i.names?.[other]||text('friend','arkadaş')).slice(0,12),pos:payload.pos,look:payload.look==='boy'?'boy':'girl',av:typeof payload.av==='string'?payload.av.slice(0,48):null};showPeer();});
  {sendPos(world?.here?.());session.send({kind:'pos-ask'});}
  if(!chatWatch&&$('chat-log')){chatWatch=new MutationObserver(ms=>{if(!sharedArcade())return;const i=session.info();for(const m of ms)for(const li of m.addedNodes){if(li.nodeType!==1)continue;const who=li.querySelector('b')?.textContent||'',what=li.querySelector('span')?.textContent||'';if(!what)continue;const mine=who===String(i.names?.[i.me]||'');world?.say?.(mine?'me':'p'+(i.role==='host'?1:0),what);}});chatWatch.observe($('chat-log'),{childList:true});}
 }
@@ -145,7 +148,7 @@ function loveList(){try{const v=JSON.parse(localStorage.getItem(LOVE_KEY)||'[]')
 const loveMine=()=>{const n=friendKey();return love.with===n||(!!n&&loveList().includes(n));};
 const couple=()=>loveMine()&&love.theirs;
 function loveSave(){const n=friendKey();love.with=n;if(!n)return;try{localStorage.setItem(LOVE_KEY,JSON.stringify([n,...loveList().filter(x=>x!==n)].slice(0,20)));}catch{}}
-function sendPos(pos){if(pos&&session)session.send({kind:'pos',pos,look,love:loveMine()});}
+function sendPos(pos){if(pos&&session)session.send({kind:'pos',pos,look,av:avatar,love:loveMine()});}
 function showPeer(){if(lastPeer)world?.setPeers?.([{...lastPeer,couple:couple()}]);}
 function toast(s){status(s);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{if($('dew-status').textContent===s)status('');},4000);}
 const ASK_TEXT=()=>text('be my sweetheart?','sevgilim olur musun?');
@@ -285,18 +288,49 @@ async function arriveByLink(id){
  const code=$('join-room').textContent.trim();const g=findGame(id)||{name:text('the arcade','salon')};
  const {d,panel}=dialogShell('join-dialog',text(`join room ${code}`,`${code} odasına katıl`));
  const p=document.createElement('p');p.textContent=id==='arcade'?text('A friend is waiting for you in the arcade. Pick a name and step in.','Bir arkadaşın seni salonda bekliyor. Bir ad seç ve gir.'):text(`A friend is waiting at the ${g.name} machine. Pick a name and step in.`,`Bir arkadaşın ${g.name} makinesinde bekliyor. Bir ad seç ve gir.`);
- const lk=lookChoice();lk.classList.add('join-look');
+ let lk=null;if(id==='arcade'){try{lk=await avatarPicker();}catch(e){console.error(e);}}
  const name=document.createElement('input');name.id='join-name';name.className='px-input';name.maxLength=12;name.autocomplete='off';name.spellcheck=false;name.value=$('name').value;name.ariaLabel=text('Your name','Adın');
  const go=document.createElement('button');go.id='join-go';go.className='px-btn primary';go.textContent=text('join','katıl');
  const later=document.createElement('button');later.className='px-btn ghost';later.textContent=text('play alone','tek oyna');later.onclick=()=>d.close();
  go.onclick=()=>{$('name').value=(name.value.trim()||$('name').value).slice(0,12);$('name').dispatchEvent(new Event('input',{bubbles:true}));sfx.coin();$('join').click();d.close();};
  name.addEventListener('keydown',e=>{if(e.key==='Enter')go.click();});
- const actions=document.createElement('div');actions.className='px-actions';actions.append(go,later);panel.append(p,name,...(id==='arcade'?[lk]:[]),actions);d.showModal();name.focus();name.select();
+ const actions=document.createElement('div');actions.className='px-actions';actions.append(go,later);if(lk)d.classList.add('wide');panel.append(p,name,...(lk?[lk]:[]),actions);d.showModal();name.focus();name.select();
 }
 
-function setLook(v){look=v==='boy'?'boy':'girl';try{localStorage.setItem('dewcade-look',look);}catch{}world?.setLook?.(look);wardrobeLabel();if(sharedArcade())sendPos(world?.here?.());}
-function wardrobeLabel(){const b=$('wardrobe');if(!b)return;b.replaceChildren(icon('invite'),Object.assign(document.createElement('span'),{className:'lbl',textContent:look==='girl'?text('girl','kız'):text('boy','oğlan')}));b.ariaLabel=text('Your look: ','Görünüşün: ')+(look==='girl'?text('girl','kız'):text('boy','oğlan'));}
-function lookChoice(){return seg(text('Your look','Görünüşün'),[['girl',text('girl','kız')],['boy',text('boy','oğlan')]],look,v=>setLook(v));}
+function setAvatar(a){if(!AV_RE.test(a))return;avatar=a;look=a.split('.')[0];try{localStorage.setItem('dewcade-avatar-v1',a);localStorage.setItem('dewcade-look',look);}catch{}world?.setLook?.(a);wardrobeLabel();if(sharedArcade())sendPos(world?.here?.());}
+function wardrobeLabel(){const b=$('wardrobe');if(!b)return;b.replaceChildren(icon('invite'),Object.assign(document.createElement('span'),{className:'lbl',textContent:text('look','görünüş')}));b.ariaLabel=text('Change your look','Görünüşünü değiştir');const m=document.querySelector('.hud-look');if(m)m.textContent=text('look','görünüş');}
+// The wardrobe: a live preview from four sides and the five choices; every pick applies at once.
+const AV_NAMES={flip:['flip','kabarık'],long:['long','uzun'],bun:['bun','topuz'],beanie:['beanie','bere'],short:['short','kısa'],curly:['curly','kıvırcık'],brown:['brown','kahverengi'],black:['black','siyah'],blonde:['blonde','sarı'],ginger:['ginger','kızıl'],pink:['pink','pembe'],lilac:['lilac','lila'],white:['white','beyaz'],blue:['blue','mavi'],bob:['bob','küt'],cap:['cap','kasket'],rose:['rose','pembe'],teal:['teal','turkuaz'],leaf:['leaf','yeşil'],gold:['mustard','hardal'],night:['navy','lacivert'],coral:['coral','mercan'],grey:['grey','gri'],none:['nothing','hiçbir şey'],balloon:['balloon','balon'],puppy:['puppy','köpek'],flower:['flowers','çiçek'],icecream:['ice cream','dondurma']};
+const avName=k=>AV_NAMES[k]?AV_NAMES[k][lang==='tr'?1:0]:k;
+async function avatarPicker(){
+ const A=await import('/arcade/world/art.js');
+ let cur=A.parseAvatar(avatar)||A.parseAvatar(AV_DEFAULT[look]);
+ const wrap=document.createElement('div');wrap.className='av-pick';
+ const stage=document.createElement('div');stage.className='av-stage';stage.setAttribute('aria-hidden','true');
+ const views=[0,1,2,3].map(()=>{const c=document.createElement('canvas');c.width=36;c.height=48;return c;});stage.append(...views);
+ const pup=A.puppyFrames();
+ // each view: the visitor from one side with what they hold, and the puppy at their heel
+ const draw=()=>{const key=A.avatarKey(cur),f=A.avatarFrames(key);['down','left','up','right'].forEach((dir,i)=>{const x=px.crisp(views[i].getContext('2d')),cx=18,cy=46;x.clearRect(0,0,36,48);
+  if(cur.item==='puppy'){const side=dir==='left'?1:-1;x.drawImage(pup[dir==='left'?'left':'right'][0],dir==='down'?cx-18:cx+side*10-7,cy-10);}
+  A.drawHeld(x,cx,cy,cur.body,dir,cur.item,'back',0);x.drawImage(f[dir][0],cx-8,cy-23);A.drawHeld(x,cx,cy,cur.body,dir,cur.item,'front',0);});};
+ const apply=()=>{draw();setAvatar(A.avatarKey(cur));};
+ const row=(label,el)=>{const r=document.createElement('div');r.className='av-row';const h=document.createElement('span');h.className='av-label';h.textContent=label;r.append(h,el);return r;};
+ const swatches=(label,items,get,set)=>{const g=document.createElement('div');g.className='av-sw';g.role='radiogroup';g.ariaLabel=label;const render=()=>g.replaceChildren(...items.map(([val,color,name])=>{const b=document.createElement('button');b.type='button';b.role='radio';b.ariaLabel=name;b.title=name;b.style.setProperty('--sw',color);b.setAttribute('aria-checked',String(get()===val));b.onclick=()=>{sfx.tick();set(val);render();apply();};return b;}));render();return g;};
+ const hairHost=document.createElement('div');
+ const hairSeg=()=>hairHost.replaceChildren(seg(text('Hair','Saç'),A.AVATAR.hair[cur.body].map(h=>[h,avName(h)]),cur.hair,v=>{cur={...cur,hair:v};apply();}));hairSeg();
+ const body=seg(text('Character','Karakter'),[['girl',text('girl','kız')],['boy',text('boy','oğlan')]],cur.body,v=>{if(v===cur.body)return;cur={...cur,body:v,hair:A.AVATAR.hair[v][0]};hairSeg();apply();});
+ const hc=swatches(text('Hair colour','Saç rengi'),Object.entries(A.AVATAR.hairColor).map(([k,r])=>[k,px.col(r[1]),avName(k)]),()=>cur.hc,v=>{cur={...cur,hc:v};});
+ const skin=swatches(text('Skin','Ten'),A.AVATAR.skin.map((r,i)=>[i,px.col(r[0]),text(`skin tone ${i+1}`,`ten rengi ${i+1}`)]),()=>cur.skin,v=>{cur={...cur,skin:v};});
+ const fit=swatches(text('Outfit','Kıyafet'),Object.entries(A.AVATAR.outfit).map(([k,f])=>[k,px.col(f+3),avName(k)]),()=>cur.fit,v=>{cur={...cur,fit:v};});
+ const item=seg(text('In hand','Elinde'),A.AVATAR.item.map(k=>[k,avName(k)]),cur.item,v=>{cur={...cur,item:v};apply();});item.classList.add('wrap');
+ const opts=document.createElement('div');opts.className='av-opts';
+ opts.append(row(text('character','karakter'),body),row(text('hair','saç'),hairHost),row(text('hair colour','saç rengi'),hc),row(text('skin','ten'),skin),row(text('outfit','kıyafet'),fit),row(text('in hand','elinde'),item));
+ wrap.append(stage,opts);draw();return wrap;
+}
+async function openWardrobe(){sfx.click();let pick;try{pick=await avatarPicker();}catch(e){console.error(e);return;}
+ const {d,panel}=dialogShell('wardrobe-dialog',text('your look','görünüşün'));d.classList.add('wide');
+ const done=document.createElement('button');done.className='px-btn primary';done.textContent=text('done','tamam');done.onclick=()=>d.close();
+ const actions=document.createElement('div');actions.className='px-actions';actions.append(done);panel.append(pick,actions);d.showModal();}
 
 // ---------- boot ------------------------------------------------------------------
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-game],a[data-route]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||a.closest('#world-host'))return;e.preventDefault();if(a.dataset.game){if(view==='world')enterFromWorld(a.dataset.game);else activate(a.dataset.game);}else goWorld();});
@@ -307,7 +341,7 @@ addEventListener('resize',()=>{drawWordmark();drawMarquee();});
 const hintDone=()=>{document.body.classList.add('hint-done');removeEventListener('pointerdown',hintDone);removeEventListener('keydown',hintDone);};addEventListener('pointerdown',hintDone);addEventListener('keydown',hintDone);setTimeout(hintDone,9000);
 document.addEventListener('pointerover',e=>{const b=e.target.closest?.('.px-btn,.px-seg button');if(b&&!(e.relatedTarget instanceof Node&&b.contains(e.relatedTarget)))sfx.hover();});
 for(const el of [...document.querySelectorAll('.hud-actions > .px-btn'),$('hud-more-wrap')]){const hang=document.createElement('span');hang.className='hang';el.before(hang);hang.append(el);}
-$('wardrobe').onclick=()=>{sfx.click();setLook(look==='girl'?'boy':'girl');};document.querySelector('.hud-look').onclick=()=>{sfx.click();setLook(look==='girl'?'boy':'girl');document.querySelector('.hud-look').textContent=look==='girl'?text('look: girl','görünüş: kız'):text('look: boy','görünüş: oğlan');};
+$('wardrobe').onclick=openWardrobe;document.querySelector('.hud-look').onclick=()=>{closeHudMenu();openWardrobe();};
 words();wardrobeLabel();
 const initial=location.pathname.split('/')[2];count(findGame(initial)?'direct':'world');
 if(new URLSearchParams(location.search).has('room')){if(!findGame(initial))arriveByLink('arcade');else if(initial!=='bitbybit')arriveByLink(initial);else activate('bitbybit',{historyEntry:false,transition:false});}else if(findGame(initial))activate(initial,{historyEntry:false,transition:false});else goWorld(false);
